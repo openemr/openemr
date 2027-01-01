@@ -38,7 +38,7 @@ $therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
 $id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
 // The rows below take the open encounter's date and appointment, so the form must be in it.
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'group_attendance', sessionEncounter: $encounter);
-GroupAttendanceForm::requireOwnRecord($id, $therapy_group);
+GroupAttendanceForm::requireOwnRecord($id, $therapy_group, $encounter);
 
 // Save only if has permission to edit
 $can_edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');

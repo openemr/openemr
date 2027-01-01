@@ -21,24 +21,13 @@ use OpenEMR\Services\FormService;
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
  *
+ * @deprecated since 8.7.0; use GroupAttendanceForm::findId(), which also matches the form to its record.
+ *
  * @return array|null
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
 {
-    $sql = <<<'SQL'
-    SELECT f.form_id
-    FROM forms AS f
-    INNER JOIN form_group_attendance AS a
-        ON
-            f.form_id = a.id
-            AND f.therapy_group_id = a.group_id
-            AND f.encounter = a.encounter_id
-    WHERE
-        f.encounter = ?
-        AND f.formdir = 'group_attendance'
-        AND f.therapy_group_id = ?
-        AND f.deleted = 0
-    SQL;
+    $sql = "SELECT form_id FROM forms WHERE encounter = ? AND formdir = 'group_attendance' AND therapy_group_id = ? AND deleted = 0;";
     return sqlQuery($sql, [$encounter, $group_id]);
 }
 

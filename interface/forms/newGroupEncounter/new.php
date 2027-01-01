@@ -21,7 +21,7 @@ use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Core\OEGlobalsBag;
 
 // A new encounter does not depend on the open one, so only the group and the permissions count.
-FormAclGuard::assertCanView('newGroupEncounter');
+FormAclGuard::assertCanSave('newGroupEncounter', 0);
 EncounterFormAccess::requireOpenGroup('newGroupEncounter', ['write']);
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).

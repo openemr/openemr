@@ -259,6 +259,30 @@ final class GroupFormPageAccessTest extends TestCase
         $this->assertSame(403, $this->saveGroupEncounter($http, $userToken, $saved['form'], 'Fixture stray')->getStatusCode(), 'newGroupEncounter/save.php');
     }
 
+    /**
+     * The blank group encounter form takes the appointments permission from the forms registry.
+     */
+    #[Test]
+    public function theGroupPageOffersAnEncounterOnlyToAUserWhoCanAddOne(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $group = $this->addGroup($admin, $token);
+
+        foreach ([200 => self::FORM_PERMISSIONS, 403 => array_slice(self::FORM_PERMISSIONS, 1)] as $status => $permissions) {
+            $username = $this->addUserHolding($admin, $token, 'write', [...$permissions, self::GROUPS, self::GROUP_LOG]);
+            [$http, $userToken] = $this->signIn($username, self::CLINICIAN_PASSWORD);
+            foreach (['groupDetails', 'groupParticipants'] as $method) {
+                $page = $http->get($this->baseUrl . '/interface/therapy_groups/index.php', ['query' => [
+                    'method' => $method, 'group_id' => $group, 'csrf_token_form' => $userToken,
+                ]]);
+                $this->assertSame(200, $page->getStatusCode(), $method);
+                $this->assertSame($status === 200, str_contains((string)$page->getBody(), 'Add encounter'), $method . ' for a user the form answers with ' . $status);
+            }
+            $blank = $http->get($this->baseUrl . self::GROUP_ENCOUNTER . 'new.php');
+            $this->assertSame($status, $blank->getStatusCode(), 'newGroupEncounter/new.php');
+        }
+    }
+
     #[Test]
     public function aGroupFormNeedsAnOpenGroup(): void
     {

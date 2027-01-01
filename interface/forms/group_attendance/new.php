@@ -34,7 +34,8 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $encounter = EncounterSessionUtil::getEncounter();
 $therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
 $form_id = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
-GroupAttendanceForm::requireOwnRecord($form_id, $therapy_group);
+$form_owner = EncounterFormAccess::fetchOpenFormOwner($form_id, 'group_attendance', 0, $encounter);
+GroupAttendanceForm::requireOwnRecord($form_id, $therapy_group, $form_owner['encounter'] ?? 0);
 
 // Check acl
 $can_view = AclMain::aclCheckCore("groups", "gadd", false, 'view');
@@ -50,8 +51,7 @@ $returnurl = 'encounter_top.php';
 
 // If editing form, get participants from therapy_groups_participant_attendance table. Otherwise get from therapy_groups_participants table.
 if ($form_id === 0) {// In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
-    $result = get_form_id_of_existing_attendance_form($encounter, $therapy_group);
-    $form_id = EncounterFormAccess::canonicalId($result['form_id'] ?? null) ?? 0;
+    $form_id = GroupAttendanceForm::findId($therapy_group, $encounter) ?? 0;
 }
 
 

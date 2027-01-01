@@ -116,8 +116,8 @@ final class GroupFormOwnerTest extends TestCase
         // What two saves at once could leave behind: one id, registered for both groups.
         $this->register($record, self::OTHER_GROUP, self::OTHER_ENCOUNTER);
 
-        $this->assertTrue(GroupAttendanceForm::hasOwnRecord($record, self::GROUP));
-        $this->assertFalse(GroupAttendanceForm::hasOwnRecord($record, self::OTHER_GROUP));
+        $this->assertTrue(GroupAttendanceForm::hasOwnRecord($record, self::GROUP, self::ENCOUNTER));
+        $this->assertFalse(GroupAttendanceForm::hasOwnRecord($record, self::OTHER_GROUP, self::OTHER_ENCOUNTER));
     }
 
     #[Test]
@@ -125,7 +125,25 @@ final class GroupFormOwnerTest extends TestCase
     {
         $record = $this->addRecord(self::GROUP, self::ENCOUNTER);
         $this->register($record, self::GROUP, self::OTHER_ENCOUNTER);
+        $this->assertFalse(GroupAttendanceForm::hasOwnRecord($record, self::GROUP, self::OTHER_ENCOUNTER));
 
-        $this->assertFalse(GroupAttendanceForm::hasOwnRecord($record, self::GROUP));
+        $this->register($record, self::GROUP, self::ENCOUNTER);
+        $this->assertTrue(GroupAttendanceForm::hasOwnRecord($record, self::GROUP, self::ENCOUNTER));
+        $this->assertFalse(GroupAttendanceForm::hasOwnRecord($record, self::GROUP, self::OTHER_ENCOUNTER), 'the other encounter still has no record');
+    }
+
+    #[Test]
+    public function anEncounterFindsItsOldestFormWithARecord(): void
+    {
+        $this->assertNull(GroupAttendanceForm::findId(self::GROUP, self::ENCOUNTER), 'no form yet');
+
+        $other = $this->addRecord(self::OTHER_GROUP, self::OTHER_ENCOUNTER);
+        $this->register($other, self::GROUP, self::ENCOUNTER);
+        $this->assertNull(GroupAttendanceForm::findId(self::GROUP, self::ENCOUNTER), "another group's record");
+
+        $first = $this->addRecord(self::GROUP, self::ENCOUNTER);
+        $this->register($first, self::GROUP, self::ENCOUNTER);
+        $this->register($this->addRecord(self::GROUP, self::ENCOUNTER), self::GROUP, self::ENCOUNTER);
+        $this->assertSame($first, GroupAttendanceForm::findId(self::GROUP, self::ENCOUNTER));
     }
 }
