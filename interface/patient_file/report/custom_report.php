@@ -613,7 +613,7 @@ function getContent()
                                     echo "<img src='$from_file_tmp_web_name'";
                                     // Flag images with excessive width for possible stylesheet action.
                                     $asize = getimagesize($from_file_tmp_web_name);
-                                    if ($asize[0] > 750) {
+                                    if (is_array($asize) && $asize[0] > 750) {
                                         echo " class='bigimage'";
                                     }
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
