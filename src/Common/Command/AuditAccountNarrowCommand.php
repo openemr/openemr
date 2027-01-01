@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use Composer\Pcre\Preg;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\ParameterType;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Logging\Audit\AuditDatabaseCredential;
 use OpenEMR\Common\Logging\Audit\AuditLogGrantPlan;
@@ -30,7 +32,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class AuditAccountNarrowCommand extends Command
 {
     /**
-     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, execute: \Closure(string): void, close: \Closure(): void} $connector
+     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>}, execute: \Closure(string): void, close: \Closure(): void} $connector
      * @param ?\Closure(string): DatabaseConnectionOptions $optionsReader
      */
     public function __construct(
@@ -196,6 +198,20 @@ final class AuditAccountNarrowCommand extends Command
                 return Command::SUCCESS;
             }
 
+            $existingGlobal = isset($session['checkGlobalPrivileges'])
+                ? ($session['checkGlobalPrivileges'])()
+                : [];
+            if ($existingGlobal !== []) {
+                $io->error(sprintf(
+                    "Application account '%s'@'%s' holds server-wide (*.*) privileges that can modify audit tables: %s. No grants were changed; narrow or replace those global grants manually first.",
+                    $options->user,
+                    $appHost,
+                    implode(', ', $existingGlobal),
+                ));
+
+                return Command::FAILURE;
+            }
+
             $revoked = false;
             foreach ($statements as $index => $statement) {
                 try {
@@ -219,18 +235,19 @@ final class AuditAccountNarrowCommand extends Command
                 }
             }
 
-            $remainingGlobal = isset($session['checkGlobalPrivileges'])
-                ? ($session['checkGlobalPrivileges'])()
-                : [];
-            if ($remainingGlobal !== []) {
-                $io->error(sprintf(
-                    "Application account '%s'@'%s' still holds server-wide (*.*) privileges that can modify audit tables: %s. They were not revoked automatically because other databases may depend on them; narrow or replace those global grants manually.",
-                    $options->user,
-                    $appHost,
-                    implode(', ', $remainingGlobal),
-                ));
+            if (isset($session['verifyEffectiveNarrowing'])) {
+                $verification = ($session['verifyEffectiveNarrowing'])($tables);
+                if ($verification['violations'] !== []) {
+                    $io->error(sprintf(
+                        "Effective privilege check failed for site connection CURRENT_USER() = %s (narrowed '%s'@'%s'). The application can still modify audit tables: %s. Check role grants and matching host entries in mysql.user.",
+                        $verification['currentUser'],
+                        $options->user,
+                        $appHost,
+                        implode('; ', $verification['violations']),
+                    ));
 
-                return Command::FAILURE;
+                    return Command::FAILURE;
+                }
             }
 
             if ($existingCredentialPath === null) {
@@ -266,7 +283,7 @@ final class AuditAccountNarrowCommand extends Command
     }
 
     /**
-     * @return array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, execute: \Closure(string): void, close: \Closure(): void}
+     * @return array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>}, execute: \Closure(string): void, close: \Closure(): void}
      */
     private function openSession(
         DatabaseConnectionOptions $options,
@@ -328,10 +345,10 @@ final class AuditAccountNarrowCommand extends Command
             'grantedTables' => $grantedTables,
             'auditHosts' => $auditHosts,
             'checkGlobalPrivileges' => static function () use ($conn, $grantee): array {
-                $placeholders = implode(', ', array_fill(0, count(AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES), '?'));
                 $rows = $conn->fetchAllAssociative(
-                    "SELECT PRIVILEGE_TYPE, IS_GRANTABLE FROM information_schema.user_privileges WHERE GRANTEE = ? AND (PRIVILEGE_TYPE IN ({$placeholders}) OR IS_GRANTABLE = 'YES') ORDER BY PRIVILEGE_TYPE ASC",
-                    [$grantee, ...AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES],
+                    "SELECT PRIVILEGE_TYPE, IS_GRANTABLE FROM information_schema.user_privileges WHERE GRANTEE = ? AND (PRIVILEGE_TYPE IN (?) OR IS_GRANTABLE = 'YES') ORDER BY PRIVILEGE_TYPE ASC",
+                    [$grantee, AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES],
+                    [ParameterType::STRING, ArrayParameterType::STRING],
                 );
                 $found = [];
                 $hasGrantOption = false;
@@ -350,6 +367,60 @@ final class AuditAccountNarrowCommand extends Command
 
                 return array_keys($found);
             },
+            'verifyEffectiveNarrowing' => static function (array $existingTables) use ($conn, $options): array {
+                $appConn = DriverManager::getConnection($options->toDbalParams());
+                try {
+                    $rawUser = $appConn->fetchOne('SELECT CURRENT_USER()');
+                    $currentUser = is_string($rawUser) && $rawUser !== '' ? $rawUser : 'unknown';
+                    $violations = [];
+                    $presentAuditTables = [];
+
+                    foreach (AuditLogGrantPlan::AUDIT_TABLES as $auditTable) {
+                        if (!in_array($auditTable, $existingTables, true)) {
+                            continue;
+                        }
+                        $presentAuditTables[] = $auditTable;
+                        $quotedTable = chr(96) . $auditTable . chr(96);
+
+                        try {
+                            $appConn->executeStatement('DELETE FROM ' . $quotedTable . ' WHERE 0');
+                            $violations[] = 'DELETE allowed on ' . $auditTable;
+                        } catch (DbalException) {
+                            // Expected: DELETE is denied on audit tables.
+                        }
+
+                        $column = $conn->fetchOne(
+                            'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION ASC LIMIT 1',
+                            [$options->dbname, $auditTable],
+                        );
+                        if (is_string($column) && Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $column)) {
+                            $quotedCol = chr(96) . $column . chr(96);
+                            try {
+                                $appConn->executeStatement('UPDATE ' . $quotedTable . ' SET ' . $quotedCol . ' = ' . $quotedCol . ' WHERE 0');
+                                $violations[] = 'UPDATE allowed on ' . $auditTable;
+                            } catch (DbalException) {
+                                // Expected: UPDATE is denied on audit tables.
+                            }
+                        }
+                    }
+
+                    $rawGrants = $appConn->fetchFirstColumn('SHOW GRANTS');
+                    $grantLines = [];
+                    foreach ($rawGrants as $line) {
+                        if (is_string($line)) {
+                            $grantLines[] = $line;
+                        }
+                    }
+                    array_push($violations, ...self::findForbiddenGrants($grantLines, $options->dbname, $presentAuditTables));
+
+                    return [
+                        'currentUser' => $currentUser,
+                        'violations' => $violations,
+                    ];
+                } finally {
+                    $appConn->close();
+                }
+            },
             'execute' => static function (string $sql) use ($conn): void {
                 $conn->executeStatement($sql);
             },
@@ -357,5 +428,52 @@ final class AuditAccountNarrowCommand extends Command
                 $conn->close();
             },
         ];
+    }
+
+    /**
+     * Inspect SHOW GRANTS lines from the application connection for write or DDL
+     * privileges on *.*, the site database, or any existing audit table.
+     *
+     * @param list<string> $grantLines
+     * @param list<string> $auditTables
+     * @return list<string>
+     */
+    public static function findForbiddenGrants(array $grantLines, string $database, array $auditTables): array
+    {
+        $forbidden = ['ALL PRIVILEGES', 'ALL', 'DELETE', 'UPDATE', 'DROP', 'ALTER', 'TRIGGER', 'INDEX'];
+        $dbLower = strtolower($database);
+        $auditLower = array_map(strtolower(...), $auditTables);
+        $violations = [];
+
+        foreach ($grantLines as $line) {
+            if (Preg::match('/\AGRANT\s+(.+?)\s+ON\s+(.+?)\s+TO\s+/i', trim($line), $match) !== 1) {
+                continue;
+            }
+            $privList = $match[1] ?? '';
+            $targetRaw = $match[2] ?? '';
+            $target = strtolower(str_replace([chr(96), ' '], '', $targetRaw));
+
+            $applies = $target === '*.*' || $target === $dbLower . '.*';
+            if (!$applies) {
+                foreach ($auditLower as $tbl) {
+                    if ($target === $dbLower . '.' . $tbl) {
+                        $applies = true;
+                        break;
+                    }
+                }
+            }
+            if (!$applies) {
+                continue;
+            }
+
+            $tokens = array_map(static fn (string $p): string => strtoupper(trim($p)), explode(',', $privList));
+            foreach ($tokens as $token) {
+                if (in_array($token, $forbidden, true)) {
+                    $violations[] = sprintf('SHOW GRANTS allows %s on %s', $token, $targetRaw);
+                }
+            }
+        }
+
+        return array_values(array_unique($violations));
     }
 }
