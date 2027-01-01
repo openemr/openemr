@@ -82,9 +82,14 @@ export function initSetup(doc = document) {
     doc.querySelectorAll('[data-paged-lists]').forEach((pager) => initPager(pager, doc));
 
     const mapping = doc.getElementById('tosave');
-    mapping?.form.addEventListener('submit', () => {
+    if (mapping === null) {
+        return;
+    }
+    mapping.form.addEventListener('submit', () => {
         mapping.value = readMapping(doc.getElementById('sortabledrop'));
     });
+    // The page renders Save disabled, because saving without this script would clear every mapping.
+    mapping.form.elements.save.disabled = false;
 }
 
 if (typeof document !== 'undefined') {

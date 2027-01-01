@@ -161,8 +161,12 @@ describe('Care Coordination setup mapping', () => {
     test('sends the mapping as it is when the user saves', () => {
         document.body.innerHTML = `
             <ul id="sortabledrop">${COMPONENT}${SECTION}<li class="1|care_plan sub_progress_note"></li></ul>
-            <form><input type="hidden" id="tosave" name="tosave" value=""></form>`;
+            <form>
+                <input type="submit" name="save" value="Save" disabled>
+                <input type="hidden" id="tosave" name="tosave" value="">
+            </form>`;
         initSetup(document);
+        expect(document.querySelector('[name="save"]').disabled).toBe(false);
 
         document.querySelector('#sortabledrop li:last-child').remove();
         document.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));

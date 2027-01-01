@@ -195,7 +195,8 @@ $(function () {
 <div class="clear"></div>
 <form method="post" action="<?php echo $this->basePath() . '/carecoordination/setup/savedata';?>">
     <div style="width:100%; text-align:center;">
-        <input style="position: absolute;top: 480px;" type="submit" name="save" value="<?php echo $this->listenerObject->z_xla("Save");?>">
+        <?php // setup.js enables Save. Without the script, saving would clear every mapping. ?>
+        <input style="position: absolute;top: 480px;" type="submit" name="save" value="<?php echo $this->listenerObject->z_xla("Save");?>" disabled autocomplete="off">
     </div>
     <input type="hidden" id="tosave" name="tosave" value="">
     <input type="hidden" name="csrf_token_form" value="<?php echo \OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession()); ?>" />
