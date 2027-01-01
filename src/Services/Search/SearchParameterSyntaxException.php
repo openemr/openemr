@@ -9,8 +9,8 @@
  * FHIR R4 search, section 3.1.1.3: "Where the content of the parameter is syntactically incorrect,
  * servers SHOULD return an error. However, where the issue is a logical condition (e.g. unknown
  * subject or code), the server SHOULD process the search ... with the result of returning an empty
- * search set." So only parse failures use this class; an unknown parameter, or a value that parses
- * but can't be satisfied, stays a plain SearchFieldException.
+ * search set." So only parse failures use this class; a value that parses but can't be satisfied stays a
+ * plain SearchFieldException, and an unknown parameter is an UnsupportedSearchParameterException.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

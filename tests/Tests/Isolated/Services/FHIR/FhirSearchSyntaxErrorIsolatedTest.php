@@ -2,7 +2,7 @@
 
 /**
  * A FHIR search whose parameter value doesn't parse is marked, and answered with 400 and an OperationOutcome;
- * an unknown parameter, a value that can't be satisfied, and a refused patient scope keep today's empty result.
+ * so is an unknown parameter. A value that can't be satisfied and a refused patient scope keep the empty result.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -79,12 +79,59 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
             $this->assertNull(FhirSearchSyntaxError::find($result));
         }
 
-        public function testAnUnknownParameterKeepsTheEmptyResult(): void
+        public function testAnUnknownParameterIsAnsweredWith400NamingIt(): void
         {
-            $result = (new SearchSyntaxTestService())->getAll(['nosuchparam' => '1']);
+            $service = new SearchSyntaxTestService();
+            $result = $service->getAll(['nosuchparam' => '1']);
 
+            $this->assertFalse($service->searchWasReached);
             $this->assertFalse($result->isValid());
+            // Not a syntax error: Provenance tells the two apart, and ignores a service that lacks a parameter.
             $this->assertNull(FhirSearchSyntaxError::find($result));
+            $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($result));
+
+            $response = RestControllerHelper::getFhirSearchErrorResponse($result);
+            $this->assertNotNull($response);
+            $psr = RestControllerHelper::getFhirSearchErrorPsrResponse($result);
+            $this->assertNotNull($psr);
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $psr->getStatusCode());
+            foreach ([(string) $response->getContent(), (string) $psr->getBody()] as $body) {
+                $outcome = json_decode($body, true);
+                $this->assertIsArray($outcome);
+                $this->assertSame('OperationOutcome', $outcome['resourceType'] ?? null);
+                $this->assertSame(
+                    [[
+                        'severity' => 'error',
+                        'code' => 'not-supported',
+                        'diagnostics' => "Search parameter 'nosuchparam' is not supported for this search.",
+                    ]],
+                    $outcome['issue'] ?? null
+                );
+            }
+        }
+
+        public function testAnUnknownParameterIsRefusedWhicheverOrderTheParametersComeIn(): void
+        {
+            foreach ([['_id' => 'not-a-uuid', 'nosuchparam' => '1'], ['nosuchparam' => '1', '_id' => 'not-a-uuid']] as $search) {
+                $service = new SearchSyntaxTestService();
+                $result = $service->getAll($search);
+
+                $this->assertFalse($service->searchWasReached);
+                $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($result));
+            }
+        }
+
+        /**
+         * A mapped service clears its data and keeps the errors when one of its services lacks the parameter.
+         */
+        public function testTheUnsupportedMarkSurvivesAMappedServiceCombiningResults(): void
+        {
+            $combined = new ProcessingResult();
+            $combined->addProcessingResult((new SearchSyntaxTestService())->getAll(['nosuchparam' => '1']));
+            $combined->clearData();
+
+            $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($combined));
         }
 
         public function testARefusedPatientScopeIsNotTurnedIntoASyntaxError(): void
@@ -203,7 +250,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
         public function testThereIsNoErrorResponseForAnyOtherResult(): void
         {
             $service = new SearchSyntaxTestService();
-            foreach ([['birthdate' => 'ge2020-01-01'], ['nosuchparam' => '1'], ['_id' => 'not-a-uuid']] as $search) {
+            foreach ([['birthdate' => 'ge2020-01-01'], ['_id' => 'not-a-uuid']] as $search) {
                 $result = $service->getAll($search);
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorResponse($result));
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorPsrResponse($result));

@@ -465,7 +465,8 @@ class RestControllerHelper
 
     /**
      * Answers a FHIR search whose parameter value didn't parse with 400 and an OperationOutcome (R4 search, 3.1.1.3:
-     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"). For any
+     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"), and one that
+     * names a parameter we don't support the same way, so it can't be taken for a search with no matches. For any
      * other result it returns null, and the search controller builds its Bundle as before. Every FHIR search
      * controller's getAll() calls this before building its Bundle.
      *
@@ -478,15 +479,8 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::responseHandler(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult)),
-            null,
-            Response::HTTP_BAD_REQUEST
-        );
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null ? null : self::responseHandler($outcome, null, Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -497,13 +491,10 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::returnSingleObjectResponse(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult))
-        )->withStatus(Response::HTTP_BAD_REQUEST);
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null
+            ? null
+            : self::returnSingleObjectResponse($outcome)->withStatus(Response::HTTP_BAD_REQUEST);
     }
 
     /**
