@@ -482,6 +482,13 @@ final class LayoutFieldConstraintTest extends TestCase
             ['\\Q{a}\\E', '{a}', false],
             ['[[:digit:]]+', '42', false],
             ['[[:digit:]]+', 'ab', true],
+            ['\\u{1F600}+', "\u{1F600}\u{1F600}", false],
+            ['\\u{1F600}+', 'x', true],
+            ['[\\u{1F600}-\\u{1F64F}]{2}', "\u{1F600}\u{1F601}", false],
+            ['\\u{41}{2}', 'AA', false],
+            ['\\u{41}{2}', 'A', true],
+            ['a\\\\u{2}', 'a\\uu', false],
+            ['a\\\\u{2}', 'a\\u', true],
         ];
     }
 

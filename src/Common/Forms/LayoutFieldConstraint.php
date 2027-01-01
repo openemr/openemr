@@ -549,6 +549,9 @@ function lbfLiteralBraces(body) {
             } else if ('xopPNgk'.indexOf(next) >= 0 && body.charAt(i + 2) === '{') {
                 var argEnd = body.indexOf('}', i + 3);
                 stop = argEnd < 0 ? i + 2 : argEnd + 1;
+            } else if (next === 'u' && /^\{[0-9A-Fa-f]+\}/.test(body.slice(i + 2))) {
+                // \u{1F600} is one escape. The server has already changed it to \x{1F600} here.
+                stop = body.indexOf('}', i + 3) + 1;
             }
             out += body.slice(i, stop);
             i = stop - 1;
