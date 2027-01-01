@@ -206,7 +206,8 @@ final class AuditAccountNarrowCommand extends Command
         $conn = DriverManager::getConnection($params);
         try {
             $rows = $conn->fetchAllNumeric(
-                "SHOW FULL TABLES FROM `" . $options->dbname . "` WHERE Table_type = 'BASE TABLE'",
+                "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'",
+                [$options->dbname],
             );
             $tables = [];
             foreach ($rows as $row) {
