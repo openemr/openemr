@@ -25,6 +25,7 @@ $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/encounter_events.inc.php");
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -32,16 +33,22 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\RequestTerminator;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Utils\FormatMoney;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\PostFrontPayment;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\PaymentPagePatients;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\PaymentProcessing\Sphere\SpherePayment;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\HttpFoundation\Response;
 
 
 $globalsBag = OEGlobalsBag::getInstance();
@@ -59,8 +66,7 @@ if (!empty($_REQUEST['receipt']) && empty($_POST['form_save'])) {
     }
 }
 
-$hiddenPatientCode = $_REQUEST['hidden_patient_code'] ?? null;
-$pid = (is_numeric($hiddenPatientCode) && $hiddenPatientCode > 0) ? (int) $hiddenPatientCode : $pid;
+$pid = PatientSessionUtil::getPid();
 
 $facilityService = new FacilityService();
 $recorder = new Recorder();
@@ -68,6 +74,60 @@ $cryptoGen = new CryptoGen();
 $form_pid = $_POST['form_pid'] ?? ($_GET['patient'] ?? $pid);
 $payment_id = 0;
 $session_id = 0;
+
+// A payment is saved for a patient whose payment page was opened in this session, which need
+// not be the patient open now, and never against another patient's visit.
+$paymentRequest = CurrentRequest::get();
+// Read from the form or the link, as the save below does.
+$paymentField = static fn(string $name): string => $paymentRequest->request->getString($name, $paymentRequest->query->getString($name));
+$savingPayment = !in_array($paymentRequest->request->getString('form_save'), ['', '0'], true);
+if ($savingPayment) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    // A card may have been charged already, so a refusal says which payment it was.
+    $refusePayment = static function (string $reason) use ($paymentField): never {
+        $details = Json::encode(array_map($paymentField, [
+            'method' => 'form_method',
+            'reference' => 'form_source',
+            'total' => 'form_paytotal',
+            'prepayment' => 'form_prepayment',
+        ]));
+        AccessDeniedHelper::denyWithTemplate($reason . ' ' . $details, xl('Record Payment'));
+    };
+    $paymentPid = PaymentPagePatients::find($paymentField('form_pid'));
+    if ($paymentPid === null) {
+        $refusePayment('Payment page was not opened for this patient');
+    }
+    $pid = $paymentPid;
+    $postedVisits = $paymentRequest->request->all()['form_upay'] ?? [];
+    if (!is_array($postedVisits)) {
+        $refusePayment('Payment visits are not a list');
+    }
+    // Only the visits being paid: the page sends a blank amount for each of the others, and a
+    // visit can be deleted while the page is open.
+    $paidVisits = $paymentField('radio_type_of_payment') === 'pre_payment'
+        ? []
+        : array_filter($postedVisits, static fn(mixed $amount): bool => !is_scalar($amount) || (float) $amount !== 0.0);
+    foreach (array_keys($paidVisits) as $visit) {
+        if ($visit === 0) {
+            continue; // today's visit, found or added when the payment is saved
+        }
+        // A visit deleted since the page was opened is nobody's; the payment is still recorded.
+        $isAnothers = is_int($visit) ? QueryUtils::fetchSingleValue(
+            'SELECT fe.encounter FROM form_encounter AS fe WHERE fe.encounter = ? AND fe.pid != ? ' .
+            'AND NOT EXISTS (SELECT 1 FROM form_encounter AS own WHERE own.encounter = fe.encounter AND own.pid = ?) LIMIT 1',
+            'encounter',
+            [$visit, $pid, $pid]
+        ) !== null : true;
+        if ($isAnothers) {
+            $refusePayment("Payment visit is not this patient's");
+        }
+    }
+} elseif (in_array($paymentField('receipt'), ['', '0'], true)) {
+    if ($pid <= 0) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Please select a patient.'));
+    }
+    PaymentPagePatients::add($pid);
+}
 
 ?>
 <!DOCTYPE html>
@@ -104,15 +164,22 @@ $alertmsg = ''; // anything here pops up in an alert box
 
 // If the Save button was clicked...
 if (!empty($_POST['form_save'])) {
-    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
-    $form_pid = $_POST['form_pid'];
+    $form_pid = $pid;
     $form_method = trim((string) $_POST['form_method']);
     $form_source = trim($_POST['form_source'] ?? ''); // check number not always entered
 
     // Server-side validation: require check/reference number for check and bank draft payments
     if (($form_method === 'check_payment' || $form_method === 'bank_draft') && $form_source === '') {
         $alertmsg = xl('Check or Reference Number is required for this payment method.');
+    }
+
+    // The amount as the page's card dialogs accept it, so a charged prepayment always passes.
+    $prepayment = trim($paymentField('form_prepayment'));
+    if (
+        $alertmsg === '' && $paymentField('radio_type_of_payment') === 'pre_payment'
+        && (!Preg::isMatch('/^(\d+(\.\d{1,2})?|\.\d{1,2})$/D', $prepayment) || (float) $prepayment <= 0)
+    ) {
+        $alertmsg = xl('Enter a prepayment amount greater than zero.');
     }
 
     // In House card dialog: its approval code and the card's last four digits arrive as their
@@ -1174,8 +1241,9 @@ function make_insurance() {
     <?php $NameNew = $patdata['fname'] . " " . $patdata['lname'] . " " . $patdata['mname']; ?>
     <?php
     $arrOeUiSettings = [
-    'heading_title' => xl('Accept Payment'),
-    'include_patient_name' => true,// use only in appropriate pages
+    // The patient of this form, who need not be the patient open now.
+    'heading_title' => xl('Accept Payment') . ' - ' . getPatientFullNameAsString($pid),
+    'include_patient_name' => false,
     'expandable' => false,
     'expandable_files' => [],// all file names need suffix _xpd
     'action' => "",// conceal, reveal, search, reset, link or back
@@ -1205,7 +1273,7 @@ function make_insurance() {
             <div class="col-sm-12">
                 <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?" . QueryString::buildUntyped(['payid' => $payid]) : ""; ?>' onsubmit='return inHouseRecorded === true || validate();'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-                    <input name='form_pid' type='hidden' value='<?php echo attr($pid) ?>' />
+                    <input name='form_pid' type='hidden' value='<?php echo attr((string) $pid) ?>' />
                     <fieldset>
                         <legend><?php echo xlt('Payment'); ?></legend>
                         <?php
@@ -1543,7 +1611,7 @@ function make_insurance() {
                                     }
                                 }  ?>
                                 <button type='button' class="btn btn-secondary btn-cancel" value='<?php echo xla('Cancel'); ?>' onclick='closeHow(event)'><?php echo xlt('Cancel'); ?></button>
-                                <input type="hidden" name="hidden_patient_code" id="hidden_patient_code" value="<?php echo attr($pid);?>"/>
+                                <input type="hidden" name="hidden_patient_code" id="hidden_patient_code" value="<?php echo attr((string) $pid);?>"/>
                                 <input type="hidden" name="inhouse_card" id="inhouse_card" value="" />
                                 <input type="hidden" name="inhouse_auth_code" id="inhouse_auth_code" value="" />
                                 <input type="hidden" name="inhouse_last4" id="inhouse_last4" value="" />
@@ -1982,8 +2050,7 @@ function make_insurance() {
 
         <?php
         if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
-            $sanitizedPid = is_numeric($pid) ? (int) $pid : 0;
-            echo (new SpherePayment('clinic', $sanitizedPid))->renderSphereJs();
+            echo (new SpherePayment('clinic', $pid))->renderSphereJs();
         }
         if ($globalsBag->get('payment_gateway') === 'Rainforest') {
             if ($globalsBag->getBoolean('gateway_mode_production')) {
