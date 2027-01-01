@@ -9,23 +9,25 @@
  *
  * @package openemr
  * @link      https://www.open-emr.org
- * @author    Unknown -- No ownership was listed on this document prior to February 5th 2021
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright OpenEMR contributors (c) 2021
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -38,6 +40,8 @@ class Document extends ORDataObject
     private $eventDispatcher;
 
     private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
+
+    private readonly HeldDocumentNotice $createdNotice;
 
     public const TABLE_NAME = "documents";
 
@@ -263,7 +267,7 @@ class Document extends ORDataObject
 
         // load the enum type from the db using the parent helper function,
         // this uses psuedo-class variables so it is really cheap
-        $this->type_array = $this->_load_enum("type");
+        $this->type_array = $this->loadEnum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
         $this->size = 0;
@@ -288,6 +292,7 @@ class Document extends ORDataObject
             $this->eventDispatcher,
             ServiceContainer::getLogger(),
         );
+        $this->createdNotice = new HeldDocumentNotice();
     }
 
     /**
@@ -691,16 +696,16 @@ class Document extends ORDataObject
     /**
      * get the url without the protocol handler
      */
-    public function get_url_filepath()
+    public function get_url_filepath(): string
     {
-        return preg_replace("|^(.*)://|", "", (string) $this->url);
+        return Preg::replace("|^(.*)://|", "", (string) $this->url);
     }
 
     /**
      * OpenEMR installation media can be moved to other instances, to get the real filesystem path we use this method.
      * If the document is a couch db document this will return null;
      */
-    protected function get_filesystem_filepath()
+    protected function get_filesystem_filepath(): ?string
     {
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
@@ -715,7 +720,7 @@ class Document extends ORDataObject
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
-        $from_all = explode("/", (string) $filepath);
+        $from_all = explode("/", $filepath);
         $from_filename = array_pop($from_all);
         $from_pathname_array = [];
         for ($i = 0; $i < $this->get_path_depth(); $i++) {
@@ -929,18 +934,53 @@ class Document extends ORDataObject
         return $this->uuid;
     }
 
-    // Function added by Rod to change the patient associated with a document.
-    // This just moves some code that used to be in C_Document.class.php,
-    // changing it as little as possible since I'm not set up to test it.
-    //
+    /**
+     * Gives the document to another patient, and saves only that. The rest of the row can have changed since this
+     * object loaded it: saving it all would undo an import that finished in between.
+     *
+     * @param int|string $new_patient_id
+     */
     public function change_patient($new_patient_id): bool
     {
-        // Set the new patient.
         $this->set_foreign_id($new_patient_id);
-        $this->persist();
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET foreign_id = ? WHERE id = ?', [$new_patient_id, $this->id]);
 
         // Return true for success.
         return true;
+    }
+
+    /**
+     * Renames the document, and saves only that, for the reason change_patient() gives.
+     */
+    public function rename(string $name): void
+    {
+        $this->set_name($name);
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET name = ? WHERE id = ?', [$name, $this->id]);
+    }
+
+    /**
+     * Tags the document to an encounter, and saves only that, for the reason change_patient() gives.
+     *
+     * @param int|string $encounterId 0 for no encounter
+     * @param bool $encounterCreated whether the encounter was created to tag this document
+     */
+    public function tagToEncounter(int|string $encounterId, bool $encounterCreated): void
+    {
+        $this->set_encounter_id($encounterId);
+        $this->set_encounter_check($encounterCreated ? 1 : 0);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET encounter_id = ?, encounter_check = ? WHERE id = ?',
+            [$encounterId, $encounterCreated ? 1 : 0, $this->id]
+        );
+    }
+
+    /**
+     * Saves the hash of the document's content, and only that, for the reason change_patient() gives.
+     */
+    public function saveHash(string $hash): void
+    {
+        $this->set_hash($hash);
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET hash = ? WHERE id = ?', [$hash, $this->id]);
     }
 
     /**
@@ -960,6 +1000,8 @@ class Document extends ORDataObject
      * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
      * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
      * @return string                Empty string if success, otherwise error message text
+     * @throws SqlQueryException if the caller has a transaction open and the document or its category cannot be
+     *                           saved; the caller must roll back. Without one, this returns an error message.
      */
     public function createDocument(
         $patient_id,
@@ -1140,11 +1182,20 @@ class Document extends ORDataObject
         $this->date_expires = $date_expires;
         $this->encounter_id = $encounter_id;
         $this->set_foreign_id($patient_id);
-        $this->persist();
-        $this->populate();
-        if (is_numeric($this->get_id()) && is_numeric($category_id)) {
-            $sql = "REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?";
-            $this->_db->Execute($sql, [$category_id, $this->get_id()]);
+        // A second BEGIN would commit the caller's transaction, so join it when there is one. Then a
+        // failure must reach the caller, because only the caller can roll back.
+        if (QueryUtils::isInTransaction()) {
+            $this->persistInCategory($category_id);
+        } else {
+            try {
+                QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
+            } catch (SqlQueryException $e) {
+                ServiceContainer::getLogger()->error('A new document was not stored', ['category_id' => $category_id, 'exception' => $e]);
+                // Keep the stored file: when the connection drops during COMMIT, the row may exist and need it.
+                // Some callers read only the ID, so it must not name the row that was rolled back.
+                $this->set_id('');
+                return xl('The document could not be saved');
+            }
         }
 
         // Notify listeners after the document row exists. Fail-open: a throwing
@@ -1173,16 +1224,59 @@ class Document extends ORDataObject
 
         $mimetype = $this->mimetype;
         $hash = $this->hash;
-        $this->documentCreatedNotifier->notify(
+        $notifier = $this->documentCreatedNotifier;
+        $this->createdNotice->send(static fn() => $notifier->notify(
             $documentId,
             $uuidString,
             $pid,
             is_string($mimetype) ? $mimetype : '',
             is_string($hash) ? $hash : '',
             static fn(): string => $data,
-        );
+        ));
 
         return '';
+    }
+
+    /**
+     * Saves the document and its category link. Call it in a transaction: can_access() allows a
+     * document that has no category, so one must never be stored without the link it was given.
+     *
+     * @throws SqlQueryException if the document or its link cannot be saved
+     */
+    private function persistInCategory(mixed $categoryId): void
+    {
+        // Without this, persist() ends the request when the database refuses the row.
+        $throwsOnError = $this->shouldthrowExceptionOnError();
+        $this->setThrowExceptionOnError(true);
+        try {
+            $this->persist();
+        } finally {
+            $this->setThrowExceptionOnError($throwsOnError);
+        }
+        $this->populate();
+        $documentId = $this->get_id();
+        if (is_numeric($documentId) && is_numeric($categoryId)) {
+            QueryUtils::sqlStatementThrowException(
+                'REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?',
+                [$categoryId, $documentId],
+            );
+        }
+    }
+
+    /**
+     * Holds the notice createDocument() sends listeners until sendHeldCreatedNotice(), for a caller
+     * that stores the document inside its own transaction: listeners are told once it commits, and
+     * never about a document that rolled back.
+     */
+    public function holdCreatedNotice(): void
+    {
+        $this->createdNotice->hold();
+    }
+
+    /** Sends the notice createDocument() held, once; does nothing when none was held. */
+    public function sendHeldCreatedNotice(): void
+    {
+        $this->createdNotice->release();
     }
 
     /**
@@ -1227,7 +1321,7 @@ class Document extends ORDataObject
                 $data = $this->decrypt_content($data);
             }
             if ($base64Decode) {
-                $data = base64_decode((string) $data);
+                $data = \OpenEMR\Common\Utils\LenientBase64::decode((string) $data);
             }
         }
         return $data;

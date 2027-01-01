@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,8 +16,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
+use Composer\Pcre\Preg;
 use Mpdf\Mpdf;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Billing\StatementEnvelope;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\Process;
@@ -36,33 +39,61 @@ final readonly class StatementFileOutput implements StatementOutput
         private bool $rightToLeft,
         private string $printCommand,
         private LoggerInterface $logger,
+        private string $batchDownloadName = '',
+        private string $pdfDownloadName = '',
     ) {
     }
 
     public function download(string $batchFile): never
     {
-        self::send($batchFile);
+        self::send($batchFile, $this->batchDownloadName !== '' ? $this->batchDownloadName : null);
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
     {
         $safeName = $onlyPatient === null ? '' : convert_safe_file_dir_name($onlyPatient['firstName']);
-        $pdfFile = $onlyPatient === null
-            ? $this->pdfFile
-            : $this->temporaryDir . '/Stmt_' . (is_string($safeName) ? $safeName : '') . '_' . $onlyPatient['pid'] . '.pdf';
-        $batch = file_get_contents($batchFile);
-        $batch = $batch === false ? '' : $batch;
-        if ($this->htmlStatements) {
-            $pdf = new Mpdf(Config_Mpdf::getConfigMpdf());
-            if ($this->rightToLeft) {
-                $pdf->SetDirectionality('rtl');
+        $downloadName = $onlyPatient === null
+            ? ($this->pdfDownloadName !== '' ? $this->pdfDownloadName : ($this->pdfFile !== '' ? basename($this->pdfFile) : 'openemr_statements.pdf'))
+            : 'Stmt_' . $safeName . '_' . $onlyPatient['pid'] . '.pdf';
+        $tempDir = $this->temporaryDir !== '' && is_dir($this->temporaryDir)
+            ? rtrim($this->temporaryDir, '/\\')
+            : sys_get_temp_dir();
+        $pdfFile = $tempDir . '/stmt-' . bin2hex(random_bytes(8)) . '.pdf';
+        try {
+            $batch = file_get_contents($batchFile);
+        } finally {
+            if (is_file($batchFile)) {
+                unlink($batchFile);
             }
-            $pdf->WriteHTML($batch);
-            $pdf->Output($pdfFile, 'F');
-        } else {
-            file_put_contents($pdfFile, self::textPdf($batch));
         }
-        self::send($pdfFile);
+        $batch = $batch === false ? '' : $batch;
+        if (!is_file($pdfFile)) {
+            touch($pdfFile);
+        }
+        if (is_file($pdfFile)) {
+            chmod($pdfFile, 0600);
+        }
+        try {
+            if ($this->htmlStatements) {
+                $pdf = new Mpdf(StatementEnvelopeDocuments::pdfConfig());
+                if ($this->rightToLeft) {
+                    $pdf->SetDirectionality('rtl');
+                }
+                $pdf->WriteHTML($batch);
+                $pdf->Output($pdfFile, 'F');
+            } else {
+                file_put_contents($pdfFile, self::textPdf($batch));
+            }
+            if (is_file($pdfFile)) {
+                chmod($pdfFile, 0600);
+            }
+            self::send($pdfFile, $downloadName);
+        } catch (\Throwable $e) {
+            if (is_file($pdfFile)) {
+                unlink($pdfFile);
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -72,9 +103,9 @@ final readonly class StatementFileOutput implements StatementOutput
      */
     public function print(string $batchFile): bool
     {
-        $words = preg_split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
-        if ($words === false || $words === []) {
-            $this->logger->error('Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site\'s config.php)');
+        $words = Preg::split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
+        if ($words === []) {
+            $this->logger->error("Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)");
             return false;
         }
         $process = new Process([...$words, $batchFile]);
@@ -96,36 +127,72 @@ final readonly class StatementFileOutput implements StatementOutput
     }
 
     /**
-     * The text batch on letter pages in Courier: a form feed starts a page, and the
-     * remit-to, visit-date, appointment and current-balance lines are bold.
+     * The text batch in Courier. A form feed starts a page. A windowed
+     * run uses the configured paper and zero Cezpdf margins so the window
+     * positions stay measured from the sheet corner.
      */
     private static function textPdf(string $batch): string
     {
-        $pdf = new \Cezpdf('LETTER');
-        $pdf->ezSetMargins(45, 9, 36, 10);
-        $pdf->selectFont('Courier');
-        $pdf->ezSetY(self::pageTop($pdf));
-        $lines = preg_split('/(?<=\n)/', $batch);
-        $lines = $lines === false ? [] : $lines;
-        $last = count($lines) - 1;
-        foreach ($lines as $i => $line) {
-            if (str_contains($line, "\014") && $i < $last) {
-                $pdf->ezNewPage();
-                $pdf->ezSetY(self::pageTop($pdf));
-                $line = str_replace("\014", '', $line);
+        $pieces = Preg::split("/\014/", $batch);
+        $pages = [];
+        foreach ($pieces as $piece) {
+            if ($piece === '') {
+                continue;
             }
-            $bold = stristr($line, 'REMIT TO') !== false
-                || stristr($line, 'Visit Date') !== false
-                || stristr($line, 'Future Appointments') !== false
-                || stristr($line, 'Current') !== false;
-            $pdf->ezText($bold ? '<b>' . $line . '</b>' : $line, 12, ['justification' => 'left', 'leading' => 6]);
+            $pages[] = $piece;
         }
-        return $pdf->ezOutput();
+        if ($pages === []) {
+            return self::drawTextPdf([], false);
+        }
+
+        return self::drawTextPdf($pages, StatementEnvelopeDocuments::textMarginsAreZero());
     }
 
     /**
-     * Where text starts on a page: its height less the top margin.
+     * @param list<string> $pages
      */
+    private static function drawTextPdf(array $pages, bool $windowed): string
+    {
+        $paper = $windowed ? (StatementEnvelope::textPaperBox() ?? 'LETTER') : 'LETTER';
+        $pdf = new \Cezpdf($paper);
+        if ($windowed) {
+            $pdf->ezSetMargins(0, 0, 0, 0);
+        } else {
+            $pdf->ezSetMargins(45, 9, 36, 10);
+        }
+        $pdf->selectFont('Courier');
+        $pdf->ezSetY(self::pageTop($pdf));
+        $width = self::pageWidth($pdf);
+        $columns = $width > 0.0 ? (int) floor($width / 7.2) : 0;
+        foreach ($pages as $index => $page) {
+            if ($index > 0) {
+                $pdf->ezNewPage();
+                $pdf->ezSetY(self::pageTop($pdf));
+            }
+            $lines = Preg::split('/(?<=\n)/', $page);
+            if ($lines !== [] && $lines[array_key_last($lines)] === '') {
+                array_pop($lines);
+            }
+            foreach ($lines as $line) {
+                $plain = str_replace("\014", '', $line);
+                // Stock output keeps the newline and the 6pt step it has always used.
+                $pieces = $windowed
+                    ? StatementEnvelope::plainTextLines(rtrim($plain, "\r\n"), $columns)
+                    : [$plain];
+                foreach ($pieces as $piece) {
+                    $bold = stristr($piece, 'REMIT TO') !== false
+                        || stristr($piece, 'Visit Date') !== false
+                        || stristr($piece, 'Future Appointments') !== false
+                        || stristr($piece, 'Current') !== false;
+                    $leading = $windowed ? 12 : 6;
+                    $pdf->ezText($bold ? '<b>' . $piece . '</b>' : $piece, 12, ['justification' => 'left', 'leading' => $leading]);
+                }
+            }
+        }
+
+        return $pdf->ezOutput();
+    }
+
     private static function pageTop(\Cezpdf $pdf): float
     {
         $page = $pdf->ez;
@@ -134,17 +201,46 @@ final readonly class StatementFileOutput implements StatementOutput
         return $height - $margin;
     }
 
-    private static function send(string $file): never
+    private static function pageWidth(\Cezpdf $pdf): float
+    {
+        $page = $pdf->ez;
+        $width = is_array($page) && is_numeric($page['pageWidth'] ?? null) ? (float) $page['pageWidth'] : 0.0;
+        $left = is_array($page) && is_numeric($page['leftMargin'] ?? null) ? (float) $page['leftMargin'] : 0.0;
+        $right = is_array($page) && is_numeric($page['rightMargin'] ?? null) ? (float) $page['rightMargin'] : 0.0;
+
+        return max(0.0, $width - $left - $right);
+    }
+
+    private static function send(string $file, ?string $downloadName = null): never
+    {
+        // A client abort can end the request before finally runs.
+        // Resolve the path now: some SAPIs reset the working directory before shutdown.
+        $resolved = realpath($file) ?: $file;
+        register_shutdown_function(static function () use ($resolved): void {
+            if (is_file($resolved)) {
+                unlink($resolved);
+            }
+        });
+        try {
+            self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
+            readfile($file);
+            flush();
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+        exit;
+    }
+
+    private static function sendHeaders(int $length, string $filename): void
     {
         header('Pragma: public');
         header('Expires: 0');
         header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
         header('Content-Type: application/force-download');
-        header('Content-Length: ' . filesize($file));
-        header('Content-Disposition: attachment; filename=' . basename($file));
+        header('Content-Length: ' . $length);
+        header('Content-Disposition: attachment; filename=' . $filename);
         header('Content-Description: File Transfer');
-        readfile($file);
-        flush();
-        exit();
     }
 }

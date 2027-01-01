@@ -9,14 +9,15 @@
  * @subpackage  Login
  * @author      Robert Down <robertdown@live.com>
  * @author      Brady Miller <brady.g.miller@gmail.com>
- * @copyright   Copyright (c) 2023 Robert Down
+ * @copyright Copyright (c) 2023 Robert Down
  * @copyright   Providence Healthtech
- * @copyright   Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\LogoFilterEvent;
@@ -44,8 +45,6 @@ class LogoService
 
     /**
      * Filesystem class
-     *
-     * @var Filesystem
      */
     private readonly Filesystem $fs;
 
@@ -168,7 +167,7 @@ class LogoService
         $return = "";
         foreach ($this->finder as $f) {
             $return = $f->getRealPath();
-            $return = ($timestamp) ? $return . "?t=" . $f->getMTime() : $return;
+            $return = ($timestamp) ? $return . '?' . QueryString::buildUntyped(['t' => $f->getMTime()]) : $return;
         }
 
         return $return;

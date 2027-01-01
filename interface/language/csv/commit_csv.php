@@ -10,8 +10,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// This script is ajax-loaded into a div by validate_csv.php, so much of
-// the normal framework does not apply.
+// The language CSV importer expects a JSON response.
 header('Content-Type: application/json');
 
 require_once("../../globals.php");
@@ -21,6 +20,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Translation\TranslationCache;
 
 if (!AclMain::aclCheckCore('admin', 'language')) {
@@ -31,20 +31,22 @@ if (!AclMain::aclCheckCore('admin', 'language')) {
 }
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+// Both preview and commit send form-encoded POST fields.
+$body = CurrentRequest::get()->request;
 $errmsg = '';
 
-if (!$errmsg && !isset($_REQUEST['translations'])) {
+if (!$body->has('translations')) {
     $errmsg = xlt("No translations!");
 }
 
-if (!$errmsg && !isset($_REQUEST['lang_id'])) {
+if (!$errmsg && !$body->has('lang_id')) {
     $errmsg = xlt("No Language ID specified");
 }
 
-if (!isset($_REQUEST['preview'])) {
+if (!$body->has('preview')) {
     $preview = true;
 } else {
-    $preview = $_REQUEST['preview'];
+    $preview = $body->getString('preview');
     if ($preview === "false") {
         $preview = false;
     }
@@ -57,8 +59,8 @@ $created = [];
 $updated = [];
 
 if (!$errmsg) {
-    $lang_id = $_REQUEST['lang_id'];
-    $translations = json_decode((string) $_REQUEST['translations']);
+    $lang_id = $body->getString('lang_id');
+    $translations = json_decode($body->getString('translations'));
     foreach ($translations as $translation) {
         $result = verify_translation(
             str_replace("\r\n", "\n", $translation[0]),

@@ -26,9 +26,6 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class CcdaGenerator
 {
-    /**
-     * @var int
-     */
     private int $createdtime;
     private bool $debug_ccda = false;
 
@@ -125,6 +122,10 @@ class CcdaGenerator
                 $send,
                 $date_options
             );
+        } catch (\Throwable $e) {
+            // Any failure here, a defect included, is reported like a failed conversion. Left alone, it would
+            // reach an error page that shows the exception to the user.
+            throw new CcdaServiceConnectionException('Failed to read the data for the CCDA document', 0, $e);
         } finally {
             $this->getEncounterccdadispatchTable()->setContentReferral(null);
         }

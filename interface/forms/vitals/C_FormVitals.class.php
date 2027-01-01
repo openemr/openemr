@@ -28,7 +28,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\VitalsService;
 
-class C_FormVitals
+class FormVitalsController
 {
     public FormVitals $vitals;
 
@@ -485,7 +485,7 @@ class C_FormVitals
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
                 // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -572,3 +572,6 @@ class C_FormVitals
         $vitals->set_user($session->get('authUser'));
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormVitalsController::class, 'C_FormVitals');

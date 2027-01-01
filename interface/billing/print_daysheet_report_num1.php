@@ -22,6 +22,8 @@ use OpenEMR\Billing\DaySheet\DaySheetTotals;
 use OpenEMR\Billing\DaySheet\SlotTotals;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -127,11 +129,11 @@ if (!isset($_GET["mode"])) {
 
                 $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
 
-                if (filter_input(INPUT_POST, 'end_of_day_provider_only', FILTER_VALIDATE_INT) === 1) {
+                if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_provider_only') === 1) {
                     $run_provider = 1;
                 }
 
-                if (filter_input(INPUT_POST, 'end_of_day_totals_only', FILTER_VALIDATE_INT) === 1) {
+                if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
                     $totals_only = 1;
                 }
 
@@ -145,7 +147,7 @@ if (!isset($_GET["mode"])) {
                     }
 
                     if ($totals_only !== 1) {
-                        if ($old_pid != $iter['pid'] and ($iter['code_type'] != 'payment_info')) {
+                        if ($old_pid != $iter['pid'] && $iter['code_type'] != 'payment_info') {
                             if ($old_pid === $new_old_pid) {
                                 $line_total = 0;
                                 $line_total_pay = 0;
@@ -203,38 +205,38 @@ if (!isset($_GET["mode"])) {
                                         <?php echo text($iter['last']) . ", " . text($iter['first']) ?>
                                     </td>
 
-                                <?php if (($iter['ins_adjust_dollar']) != 0 and ($iter['code_type']) === 'Insurance Payment') { ?>
+                                <?php if ($iter['ins_adjust_dollar'] != 0 && $iter['code_type'] === 'Insurance Payment') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Insurance Adjustment'); ?>
                                     </td>
                                 <?php } ?>
 
                                 <?php
-                                if (($iter['pat_adjust_dollar']) != 0 and ($iter['code_type']) === 'Patient Payment') { ?>
+                                if ($iter['pat_adjust_dollar'] != 0 && $iter['code_type'] === 'Patient Payment') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Patient Adjustment'); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['ins_code']) > 0 and ($iter['code_type']) === 'Insurance Payment') { ?>
+                                <?php if ($iter['ins_code'] > 0 && $iter['code_type'] === 'Insurance Payment') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Insurance Payment'); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['pat_code']) > 0 and ($iter['code_type']) === 'Patient Payment' and $iter['paytype'] != 'PCP') { ?>
+                                <?php if ($iter['pat_code'] > 0 && $iter['code_type'] === 'Patient Payment' && $iter['paytype'] != 'PCP') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Patient Payment'); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['ins_code']) < 0 and ($iter['code_type']) === 'Insurance Payment') { ?>
+                                <?php if ($iter['ins_code'] < 0 && $iter['code_type'] === 'Insurance Payment') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Insurance Credit'); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['pat_code']) < 0 and ($iter['code_type']) === 'Patient Payment' and $iter['paytype'] != 'PCP') { ?>
+                                <?php if ($iter['pat_code'] < 0 && $iter['code_type'] === 'Patient Payment' && $iter['paytype'] != 'PCP') { ?>
                                     <td class='text' width='180'>
                                         <?php echo xlt('Patient Credit'); ?>
                                     </td>
@@ -253,42 +255,42 @@ if (!isset($_GET["mode"])) {
                                 <td class='text' width='100'>
                                 </td>
 
-                                <?php if (($iter['ins_adjust_dollar']) != 0 and ($iter['code_type']) === 'Insurance Payment') {
+                                <?php if ($iter['ins_adjust_dollar'] != 0 && $iter['code_type'] === 'Insurance Payment') {
                                     $line_total_pay += $iter['ins_adjust_dollar']; ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['ins_adjust_dollar']) ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['ins_code']) != 0 and ($iter['code_type']) === 'Insurance Payment') {
+                                <?php if ($iter['ins_code'] != 0 && $iter['code_type'] === 'Insurance Payment') {
                                     $line_total_pay += $iter['ins_code']; ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['ins_code']); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['code_type']) != 'Patient Payment' and ($iter['code_type']) != 'Insurance Payment') {
+                                <?php if ($iter['code_type'] != 'Patient Payment' && $iter['code_type'] != 'Insurance Payment') {
                                     $line_total_pay += $iter['code']; ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['code']); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['pat_adjust_dollar']) != 0 and ($iter['code_type']) === 'Patient Payment') {
+                                <?php if ($iter['pat_adjust_dollar'] != 0 && $iter['code_type'] === 'Patient Payment') {
                                     $line_total_pay += $iter['pat_adjust_dollar']; ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['pat_adjust_dollar']); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['pat_code']) != 0 and ($iter['code_type']) === 'Patient Payment') {
+                                <?php if ($iter['pat_code'] != 0 && $iter['code_type'] === 'Patient Payment') {
                                     $line_total_pay += $iter['pat_code']; ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['pat_code']); ?>
                                     </td>
                                 <?php } ?>
 
-                                <?php if (($iter['code_type']) != 'Insurance Payment' and ($iter['code_type']) != 'Patient Payment' and $iter['paytype'] != 'PCP') { ?>
+                                <?php if ($iter['code_type'] != 'Insurance Payment' && $iter['code_type'] != 'Patient Payment' && $iter['paytype'] != 'PCP') { ?>
                                     <td class='text' width='100'>
                                         <?php echo text($iter['code_type']); ?>
                                     </td>
@@ -344,7 +346,7 @@ if (!isset($_GET["mode"])) {
 
                             $itero = $iter;
 
-                            if ($old_pid != $new_old_pid and ($iter['code_type'] != 'payment_info')) {
+                            if ($old_pid != $new_old_pid && $iter['code_type'] != 'payment_info') {
                                 $new_old_pid = $old_pid;
                             }
                         }

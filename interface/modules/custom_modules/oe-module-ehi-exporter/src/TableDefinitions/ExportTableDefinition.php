@@ -110,6 +110,8 @@ class ExportTableDefinition
 
     public function getRecords(): array
     {
+        // Quote the names, because some, such as the groups table, are reserved words in MySQL 8.
+        $quotedTable = QueryUtils::escapeTableName($this->table ?? throw new \LogicException('Export table definition has no table name'));
         $maxIterations = 500; // always have a loop safety in case the loop logic breaks, which is 500 * 25000 = 12,500,000 records
         $iterations = 0;
 
@@ -129,10 +131,10 @@ class ExportTableDefinition
                 if (!in_array($key, $this->tableColumnNames)) {
                     throw new \RuntimeException("Invalid key column name for table " . $this->table . ": $key");
                 }
-                $whereClause = "($key IN (" . str_repeat('?,', $fetchSize - 1) . "?))";
+                $whereClause = "(`$key` IN (" . str_repeat('?,', $fetchSize - 1) . "?))";
                 $bindColumns = array_slice($items, $pos, $fetchSize);
 
-                $sql = "SELECT {$this->getSelectClause()} FROM {$this->table} WHERE $whereClause";
+                $sql = "SELECT {$this->getSelectClause()} FROM $quotedTable WHERE $whereClause";
                 $records = QueryUtils::sqlStatementThrowException($sql, $bindColumns, false);
                 foreach ($records as $record) {
                     $pkHash = $this->createPrimaryKeyHashFromRecord($record);

@@ -27,27 +27,6 @@ use Psr\Clock\ClockInterface;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-/**
- * Interface for mocking ADODB connection in tests
- */
-interface MockAdodbConnection
-{
-    public function qstr(string $value): string;
-    public function Insert_ID(): int;
-    public function Execute(string $sql, array|false $inputarr = false): mixed;
-    public function ExecuteNoLog(string $sql, array|false $inputarr = false): mixed;
-}
-
-/**
- * Abstract class for mocking ADODB result set in tests
- */
-abstract class MockAdodbResultSet
-{
-    public bool $EOF = true;
-
-    abstract public function FetchRow(): array|false;
-}
-
 final class EventAuditLoggerTest extends TestCase
 {
     private EventAuditLogger $eventAuditLogger;
@@ -1625,11 +1604,11 @@ final class EventAuditLoggerTest extends TestCase
         ];
 
         // Test various menu item lookups
-        $this->assertEquals('2', array_search('appointments', $menuItems));
-        $this->assertEquals('1', array_search('dashboard', $menuItems));
-        $this->assertEquals('3', array_search('messages', $menuItems));
-        $this->assertEquals('4', array_search('demographics', $menuItems));
-        $this->assertEquals(false, array_search('nonexistent', $menuItems));
+        $this->assertEquals('2', array_search('appointments', $menuItems, true));
+        $this->assertEquals('1', array_search('dashboard', $menuItems, true));
+        $this->assertEquals('3', array_search('messages', $menuItems, true));
+        $this->assertEquals('4', array_search('demographics', $menuItems, true));
+        $this->assertEquals(false, array_search('nonexistent', $menuItems, true));
     }
 
     /**

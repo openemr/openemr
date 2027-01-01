@@ -13,16 +13,16 @@
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once("../../../custom/code_types.inc.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 // the maximum number of records to pull out with the search:
 $M = 30;
@@ -46,7 +46,7 @@ $code_type = $_GET['type'];
 
 <td class="align-top">
 
-<form name="search_form" id="search_form" method="post" action="search_code.php?type=<?php echo attr_url($code_type); ?>">
+<form name="search_form" id="search_form" method="post" action="<?php echo attr('search_code.php?' . QueryString::buildUntyped(['type' => $code_type])); ?>">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <input type="hidden" name="mode" value="search" />
@@ -102,7 +102,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
     echo "<div id='resultsummary bg-success'>";
     if (count($result) > $M) {
         echo "Showing the first " . text((string) $M) . " results";
-    } elseif (count($result) === 0) {
+    } elseif (count($result) == 0) {
         echo "No results found";
     } else {
         echo "Showing all " . text((string) count($result)) . " results";
@@ -119,7 +119,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
     $total = 0;
 
     foreach ($result as $iter) {
-        if ($count === $N) {
+        if ($count == $N) {
             echo "</td><td class='align-top'>\n";
             $count = 0;
         }
@@ -133,15 +133,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
         $codeText = is_scalar($iter['code_text']) ? (string) $iter['code_text'] : '';
 
         echo "<div class='oneresult' style='padding: 3px 0 3px 0;'>";
-        echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?mode=add" .
-            "&type="     . attr_url($codeTypeKey) .
-            "&code="     . attr_url($code) .
-            "&modifier=" . attr_url($modifier) .
-            "&units="    . attr_url($units) .
-            "&fee="      . attr_url($price) .
-            "&text="     . attr_url($codeText) .
-            "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
-            "' onclick='top.restoreSession()'>";
+        echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?" . QueryString::build(['mode' => 'add', 'type' => $codeTypeKey, 'code' => $code, 'modifier' => $modifier, 'units' => $units, 'fee' => $price, 'text' => $codeText, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>";
         echo ucwords("<b>" . text(strtoupper($code)) . "&nbsp;" . text($modifier) .
             "</b>" . " " . text(strtolower($codeText)));
         echo "</a><br />\n";
@@ -150,7 +142,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
         $count++;
         $total++;
 
-        if ($total === $M) {
+        if ($total == $M) {
             echo "</span><span class='alert-custom'>" . xlt('Some codes were not displayed.') . "</span>\n";
             break;
         }

@@ -12,19 +12,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/login/login.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to function getFacility\\(\\) with incorrect case\\: getfacility$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnuserapi.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-weno/templates/weno_users.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function substr\\(\\) with incorrect case\\: Substr$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/patient_file/barcode_label.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to function ctGenCbox\\(\\) with incorrect case\\: ctGenCBox$#',

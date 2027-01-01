@@ -138,11 +138,17 @@ class QdmBuilder
         return $models;
     }
 
-    public function _action_generate_models(): never
+    public function generateModels(): never
     {
         $generator = new Generator();
         $generator->execute();
         echo '';
         exit;
+    }
+
+    #[\Deprecated('use generateModels(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_generate_models(): never // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        $this->generateModels();
     }
 }

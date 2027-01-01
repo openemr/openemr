@@ -7,8 +7,10 @@
  * @link       https://www.open-emr.org
  * @author     Ken Chapple <ken@mi-squared.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @author     Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,7 @@ use OpenEMR\Services\Qdm\Measure;
 use OpenEMR\Services\Qdm\MeasureService;
 use OpenEMR\Services\Qdm\QdmBuilder;
 use OpenEMR\Services\Qdm\ResultsCalculator;
+use Symfony\Component\Filesystem\Exception\IOException;
 
 class ExportCat3Service
 {
@@ -51,7 +54,13 @@ class ExportCat3Service
         // let's build our measures from our json
         $measureObjs = [];
         foreach ($measures as $measurePath) {
-            $measure_arr = MeasureService::fetchMeasureJson($measurePath);
+            // Skip an unreadable definition so the other measures still export
+            try {
+                $measure_arr = MeasureService::fetchMeasureJson($measurePath);
+            } catch (IOException | \JsonException | \UnexpectedValueException $e) {
+                ServiceContainer::getLogger()->error("Measure JSON not found. Verify measures are installed correctly", ['path' => $measurePath, 'exception' => $e]);
+                continue;
+            }
             if (!empty($measure_arr)) {
                 $measure = new Measure($measure_arr);
                 $measure->measure_path = $measurePath;

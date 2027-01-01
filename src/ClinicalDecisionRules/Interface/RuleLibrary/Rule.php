@@ -3,7 +3,9 @@
 /**
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -170,6 +172,9 @@ class Rule
      */
     public ?string $feedback;
 
+    /**
+     * @param array<mixed> $ruleTypes the codes of the rule's RuleType values
+     */
     public function __construct(public $id = '', public string $title = '', public $ruleTypes = [])
     {
         $this->bibliographic_citation = '';
@@ -213,15 +218,12 @@ class Rule
         ];
 // Check each field and set default if empty
         foreach ($fields as $field) {
-            if (empty($this->$field)) {
-                $this->$field = $message ?? ''; // if its null we need to set it to empty string
+            if (empty($this->{$field})) {
+                $this->{$field} = $message ?? ''; // if its null we need to set it to empty string
             }
         }
     }
 
-    /**
-     * @return string|null
-     */
     public function getFeedback(): ?string
     {
         return $this->feedback;
@@ -273,7 +275,7 @@ class Rule
     public function addRuleType($ruleType)
     {
         if (!$this->hasRuleType($ruleType)) {
-            array_push($this->ruleTypes, $ruleType->code);
+            $this->ruleTypes[] = $ruleType->code;
         }
     }
 
@@ -295,12 +297,12 @@ class Rule
 
     public function isActiveAlert()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::ActiveAlert));
+        return $this->hasRuleType(RuleType::from(RuleType::ACTIVE_ALERT));
     }
 
     public function isPassiveAlert()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::PassiveAlert));
+        return $this->hasRuleType(RuleType::from(RuleType::PASSIVE_ALERT));
     }
 
     public function isCqm()
@@ -315,7 +317,7 @@ class Rule
 
     public function isReminder()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::PatientReminder));
+        return $this->hasRuleType(RuleType::from(RuleType::PATIENT_REMINDER));
     }
 
     /**
@@ -366,7 +368,7 @@ class Rule
     {
         $labels = [];
         foreach ($this->ruleTypes as $ruleType) {
-            array_push($labels, RuleType::from($ruleType)->lbl);
+            $labels[] = RuleType::from($ruleType)->lbl;
         }
 
         return $labels;
@@ -376,11 +378,11 @@ class Rule
     {
         return [
             'id' => $this->id,
-            'active_alert_flag' => in_array(RuleType::ActiveAlert, $this->ruleTypes) ? 1 : 0,
-            'passive_alert_flag' => in_array(RuleType::PassiveAlert, $this->ruleTypes) ? 1 : 0,
+            'active_alert_flag' => in_array(RuleType::ACTIVE_ALERT, $this->ruleTypes) ? 1 : 0,
+            'passive_alert_flag' => in_array(RuleType::PASSIVE_ALERT, $this->ruleTypes) ? 1 : 0,
             'cqm_flag' => in_array(RuleType::CQM, $this->ruleTypes) ? 1 : 0,
             'amc_flag' => in_array(RuleType::AMC, $this->ruleTypes) ? 1 : 0,
-            'patient_reminder_flag' => in_array(RuleType::PatientReminder, $this->ruleTypes) ? 1 : 0,
+            'patient_reminder_flag' => in_array(RuleType::PATIENT_REMINDER, $this->ruleTypes) ? 1 : 0,
             'developer' => $this->developer,
             'funding_source' => $this->funding_source,
             'release_version' => $this->release,

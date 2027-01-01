@@ -30,6 +30,7 @@ $addressService = new ContactAddressService();
 $telecomService = new ContactTelecomService();
 
 $relatedPersons = [];
+$relationsLoadFailed = false;
 
 try {
     // Get the contact for this entity
@@ -46,11 +47,10 @@ try {
         $relatedEntityRecords = $relationService->getRelationshipsWithDetails($ownerContact->get_id(), false);
 
         // Filter to only person targets
-        $relatedPersonRecords = array_filter($relatedEntityRecords, static fn($rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
+        $relatedPersonRecords = array_filter($relatedEntityRecords, static fn(array $rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
 
         // For each relationship, get addresses and telecoms
         foreach ($relatedPersonRecords as $record) {
-
             // Get target person's contact record
             $targetId = $record['person_id'];
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
@@ -123,6 +123,7 @@ try {
         }
     }
 } catch (\Throwable $e) {
+    $relationsLoadFailed = true;
     $logger->error("Error loading relations for display", [
         'foreign_table' => $foreign_table,
         'foreign_id' => $foreign_id,
@@ -145,6 +146,7 @@ $table_id = uniqid("table_display_relations_");
 $templateVars = [
     'table_id' => $table_id,
     'relatedPersons' => $relatedPersons,
+    'relations_load_failed' => $relationsLoadFailed,
     'list_relationships' => $list_relationships,
     'list_roles' => $list_roles,
     'list_address_types' => $list_address_types,

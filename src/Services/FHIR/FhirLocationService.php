@@ -49,14 +49,8 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-location';
 
-    /**
-     * @var LocationService
-     */
     private LocationService $locationService;
 
-    /**
-     * @var FhirOrganizationService
-     */
     private FhirOrganizationService $fhirOrganizationService;
     /**
      * The patient uuid bound in the current request
@@ -81,7 +75,8 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         $this->locationService = $locationService;
     }
 
-    public function getOrganizationService(): FhirOrganizationService {
+    public function getOrganizationService(): FhirOrganizationService
+    {
         $this->fhirOrganizationService ??= new FhirOrganizationService();
         return $this->fhirOrganizationService;
     }
@@ -358,7 +353,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         // if its not a patient requesting their own record location information we need to check permissions on this.
         if ($type == 'patient' && !$isPatientBoundUuid) {
             // only those with access to a patient's demographic information can get their data
-            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser"));
+            return AclMain::aclCheckCore("patients", "demo", $this->getSession()->get("authUser"));
         } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();

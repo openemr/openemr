@@ -77,7 +77,7 @@ class EhiExportJob
         $this->ehi_export_job_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_export_job_id;
     }
@@ -89,7 +89,7 @@ class EhiExportJob
 
     public function setStatus(string $status)
     {
-        if (!in_array($status, ['processing', 'completed', 'failed'])) {
+        if (!in_array($status, ['processing', 'completed', 'failed'], true)) {
             throw new \InvalidArgumentException("Invalid status");
         }
         $this->status = $status;

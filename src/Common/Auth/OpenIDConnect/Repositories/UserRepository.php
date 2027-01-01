@@ -88,6 +88,17 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                     $this->logger?->error("Unable to resolve user id after password grant login");
                     return false;
                 }
+                // The temporary password from an administrator's reset grants
+                // nothing until the user picks a new one in OpenEMR.
+                if ($auth->oauthSignInNeedsPasswordChange(is_string($username) ? $username : null)) {
+                    $this->logger?->info('Password grant refused: the user must change their password first');
+                    throw new OAuthServerException(
+                        'Password change required. Sign in to OpenEMR to choose a new password.',
+                        15,
+                        'password_change_required',
+                        403
+                    );
+                }
                 UuidRegistry::createMissingUuidForRow('users', 'id', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `users` WHERE `id` = ?", [$id])['uuid'];
                 if (empty($uuid)) {

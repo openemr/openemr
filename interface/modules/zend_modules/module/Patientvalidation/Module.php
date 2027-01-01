@@ -45,7 +45,6 @@ class Module
 
         $sharedEvents->attach(__NAMESPACE__, 'dispatch', function ($e): void {
             $controller = $e->getTarget();
-            //$controller->layout()->setVariable('status', null);
             $controller->layout('layout/layout.phtml');
 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();

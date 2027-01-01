@@ -107,11 +107,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/chart_review_pids.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$d might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../controllers/C_Document.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$filetext might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
@@ -332,11 +327,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/drugs/dispense_drug.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$webroot might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/drugs/dispense_drug.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$srcdir might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/drugs/drug_inventory.php',
@@ -482,11 +472,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/new.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/new.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$srcdir might not be defined\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/new.php',
@@ -505,191 +490,6 @@ $ignoreErrors[] = [
     'message' => '#^Variable \\$database might not be defined\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_justify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_default might not be defined\\.$#',
-    'count' => 8,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_extremely might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_form_name might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_form_title might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_more might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nearly might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nosave_confirm might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nosave_exit might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_not might not be defined\\.$#',
-    'count' => 8,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_q8 might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_q8_2 might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_several might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_somewhat might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_very might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_afraid might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_annoyed might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_control_worry might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_default might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_extremely might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_form_name might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_form_title might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_more might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nearly might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nervous might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nosave_confirm might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_nosave_exit might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_not might not be defined\\.$#',
-    'count' => 8,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_q8 might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_q8_2 might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_relax might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_restless might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_several might not be defined\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_somewhat might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_very might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$str_worry might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/view.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$disabled might not be defined\\.$#',
@@ -757,11 +557,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/treatment_plan/new.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/treatment_plan/new.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$srcdir might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/treatment_plan/new.php',
@@ -807,19 +602,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/login/login.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/login_screen.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$getevent might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/logview/logview.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$_GLOBALS might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnAPI.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$BS_COL_CLASS might not be defined\\.$#',
@@ -837,11 +622,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/new/new_comprehensive.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/new/new_comprehensive_save.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$srcdir might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/new/new_comprehensive_save.php',
@@ -853,11 +633,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$pid might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/new/new_patient_save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$rootdir might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/new/new_patient_save.php',
 ];
@@ -907,49 +682,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$v_js_includes might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$webserver_root might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$encounter might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$pid might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$webserver_root might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/gen_universal_hl7/gen_hl7_order.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$encounter might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/labcorp/ereq_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$pid might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/labcorp/ereq_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$webserver_root might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/labcorp/gen_hl7_order.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$webserver_root might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/quest/gen_hl7_order.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$logocode might not be defined\\.$#',
@@ -1148,7 +883,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$fileroot might not be defined\\.$#',
-    'count' => 2,
+    'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/code_attributes_ajax.php',
 ];
 $ignoreErrors[] = [
@@ -1200,16 +935,6 @@ $ignoreErrors[] = [
     'message' => '#^Undefined variable\\: \\$string$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/OFX.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$cmapkey might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/fpdf/fpdf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$ls might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/fpdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$ret might not be defined\\.$#',
@@ -1287,11 +1012,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/daysheet.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$dn might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/deletedrug.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$help_icon_title might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/display_help_icon_inc.php',
@@ -1338,11 +1058,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Undefined variable\\: \\$lbfonchange$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/options.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Undefined variable\\: \\$list_id_esc$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/options.inc.php',
 ];
@@ -1657,11 +1372,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$v_js_includes might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$OE_SITE_DIR might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
@@ -1674,11 +1384,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Variable \\$prevIssueType might not be defined\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable \\$v_js_includes might not be defined\\.$#',
-    'count' => 3,
     'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
 ];
 $ignoreErrors[] = [
@@ -1713,7 +1418,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$age_index might not be defined\\.$#',
-    'count' => 6,
+    'count' => 2,
     'path' => __DIR__ . '/../../sites/default/statement.inc.php',
 ];
 $ignoreErrors[] = [

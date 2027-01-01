@@ -21,6 +21,8 @@ require_once("../globals.php");
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -126,7 +128,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
     $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
 
-    if (filter_input(INPUT_POST, 'end_of_day_totals_only', FILTER_VALIDATE_INT) === 1) {
+    if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
         $totals_only = 1;
     }
 
@@ -162,7 +164,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
         }
 
         if ($totals_only !== 1) {
-            if ($old_pid != $iter['pid'] and ($iter['code_type'] != 'payment_info')) {
+            if ($old_pid != $iter['pid'] && $iter['code_type'] != 'payment_info') {
                // $name has patient information
                 $name = getPatientData($iter["pid"]);
 
@@ -213,49 +215,49 @@ if ($ret = getBillsBetweendayReport($code_type)) {
                       //    [ins_code] => 0.00
                       //    [pat_adjust_dollar] => 0.00
                       //    [ins_adjust_dollar] => 0.00
-                    if (($iter['ins_adjust_dollar']) != 0 and ($iter['code_type']) === 'Insurance Payment') {
+                    if ($iter['ins_adjust_dollar'] != 0 && $iter['code_type'] === 'Insurance Payment') {
                         print  "</span></td><td width=100><span class=text><center>" . text("(" . $iter['ins_adjust_dollar'] . ")") . "</center>";
                     }
 
-                    if (($iter['ins_code']) != 0 and ($iter['code_type']) === 'Insurance Payment') {
+                    if ($iter['ins_code'] != 0 && $iter['code_type'] === 'Insurance Payment') {
                         print  "</span></td><td width=100><span class=text><center>" . text("(" . $iter['ins_code'] . ")") . "</center>";
                     }
 
-                    if (($iter['code_type']) != "Patient Payment" and ($iter['code_type']) != 'Insurance Payment') {
+                    if ($iter['code_type'] != "Patient Payment" && $iter['code_type'] != 'Insurance Payment') {
                         print  "</span></td><td width=100><span class=text><center>" . text("(" . $iter["code"] . ")") . "</center>";
                     }
 
-                    if (($iter['pat_adjust_dollar']) != 0 and ($iter['code_type']) === 'Patient Payment') {
+                    if ($iter['pat_adjust_dollar'] != 0 && $iter['code_type'] === 'Patient Payment') {
                         print  "</span></td><td width=100><span class=text><center>" . text("(" . $iter['pat_adjust_dollar'] . ")") . "</center>";
                     }
 
-                    if (($iter['pat_code']) != 0 and ($iter['code_type']) === 'Patient Payment') {
+                    if ($iter['pat_code'] != 0 && $iter['code_type'] === 'Patient Payment') {
                         print  "</span></td><td width=100><span class=text><center>" . text("(" . $iter['pat_code'] . ")") . "</center>";
                     }
 
                       // end fee output
 
-                    if (($iter['ins_adjust_dollar']) != 0 and ($iter['code_type']) === 'Insurance Payment') {
+                    if ($iter['ins_adjust_dollar'] != 0 && $iter['code_type'] === 'Insurance Payment') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Insurance Adjustment') . "</center>";
                     }
 
-                    if (($iter['pat_adjust_dollar']) != 0 and ($iter['code_type']) === 'Patient Payment') {
+                    if ($iter['pat_adjust_dollar'] != 0 && $iter['code_type'] === 'Patient Payment') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Patient Adjustment') . "</center>";
                     }
 
-                    if (($iter['ins_code']) > 0 and ($iter['code_type']) === 'Insurance Payment') {
+                    if ($iter['ins_code'] > 0 && $iter['code_type'] === 'Insurance Payment') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Insurance Payment') . "</center>";
                     }
 
-                    if (($iter['pat_code']) > 0 and ($iter['code_type']) === 'Patient Payment' and $iter['paytype'] != 'PCP') {
+                    if ($iter['pat_code'] > 0 && $iter['code_type'] === 'Patient Payment' && $iter['paytype'] != 'PCP') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Patient Payment') . "</center>";
                     }
 
-                    if (($iter['ins_code']) < 0 and ($iter['code_type']) === 'Insurance Payment') {
+                    if ($iter['ins_code'] < 0 && $iter['code_type'] === 'Insurance Payment') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Insurance Credit') . "</center>";
                     }
 
-                    if (($iter['pat_code']) < 0 and ($iter['code_type']) === 'Patient Payment' and $iter['paytype'] != 'PCP') {
+                    if ($iter['pat_code'] < 0 && $iter['code_type'] === 'Patient Payment' && $iter['paytype'] != 'PCP') {
                            print  "</span></td><td width=250><span class=text><center>" . xlt('Patient Credit') . "</center>";
                     }
 
@@ -263,7 +265,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
                         print  "</span></td><td width=250><span class=text><center>" . xlt('COPAY') . "</center>";
                     }
 
-                    if (($iter['code_type']) != 'Insurance Payment' and ($iter['code_type']) != 'Patient Payment' and $iter['paytype'] != 'PCP') {
+                    if ($iter['code_type'] != 'Insurance Payment' && $iter['code_type'] != 'Patient Payment' && $iter['paytype'] != 'PCP') {
                            print  "</span></td><td width=100><span class=text><center>" . text($iter['code_type']) . "</center>";
                     }
 
@@ -310,7 +312,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
                 $res_count++;
 
-                if ($res_count === $N) {
+                if ($res_count == $N) {
                       print "</tr><tr>\n";
                       $res_count = 0;
                 }
@@ -326,7 +328,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 }
 
 
-if ($anypats === 0) {
+if ($anypats == 0) {
     ?><font size = 5 ><?php echo xlt('No Data to Process')?></font><?php
 }
 

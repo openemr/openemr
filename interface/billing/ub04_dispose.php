@@ -226,14 +226,6 @@ function ub04Dispose($dispose = 'download', $htmlin = "", $filename = "ub04.pdf"
             $PdfCreator = new PdfCreator();
             $pdfwkout = $PdfCreator->getPdf($htmlin, $options);
 
-            /*
-             * $fh = @fopen($form_filename, 'w'); // Future Use!
-             * if ($fh) {
-             * fwrite($fh, $pdfwkout);
-             * fclose($fh);
-             * }
-             */
-
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
@@ -301,7 +293,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
     // $ub04id[16] = ''; /* 8a. PATIENT IDENTIFIER */
     $tmp = $claim->patientLastName() . ', ' . $claim->patientFirstName();
     if ($claim->patientMiddleName()) {
-        $tmp .= ', ' . substr((string) $claim->patientMiddleName(), 0, 1);
+        $tmp .= ', ' . substr($claim->patientMiddleName(), 0, 1);
     }
     $ub04id[18] = $tmp; /* 8b. PATIENT NAME */
     $ub04id[17] = $claim->patientStreet(); /* 9a. PATIENT STREET ADDRESS */
@@ -448,7 +440,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
     }
 
     if ($claim->insuredMiddleName()) {
-        $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName() . ' ' . substr((string) $claim->insuredMiddleName(), 0, 1);
+        $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName() . ' ' . substr($claim->insuredMiddleName(), 0, 1);
     } else {
         $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName();
     }

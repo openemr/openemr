@@ -1,11 +1,11 @@
 <?php
 
 /**
- * This file contains the C_AbstractClickmap class, used to control smarty.
+ * This file contains the AbstractClickmapController class, used to control smarty.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration, LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration, LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,11 +21,11 @@ use OpenEMR\Services\FormService;
 require_once(__DIR__ . '/../globals.php');
 
 /**
- * @class C_AbstractClickmap
+ * @class AbstractClickmapController
  *
  * @brief This class extends the Controller class, which is used to control the smarty templating engine.
  */
-abstract class C_AbstractClickmap extends Controller
+abstract class AbstractClickmapController extends Controller
 {
     /**
      * the directory to find our template file in.
@@ -164,3 +164,6 @@ abstract class C_AbstractClickmap extends Controller
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractClickmapController::class, 'C_AbstractClickmap');

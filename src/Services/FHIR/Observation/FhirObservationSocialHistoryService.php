@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -70,7 +71,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     const USCGI_PROFILE_SMOKING_STATUS = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus';
 
-    private SocialHistoryService $service;
+    private readonly SocialHistoryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -80,7 +81,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function getResourcePathForCode($code): string
     {
-        return "category=" . self::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => self::CATEGORY, 'code' => $code]);
     }
 
     public function supportsCategory($category): bool

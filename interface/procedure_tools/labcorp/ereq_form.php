@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,9 +17,13 @@ require_once(__DIR__ . "/../../globals.php");
 // require_once(__DIR__ . '/../libs/tcpdf/autoload/autoload.php');
 
 use Mpdf\Mpdf;
-
-$form_id = $_REQUEST['formid'];
-// $_REQUEST['debug'] = 'yes';
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Services\ProcedureOrder\RequisitionClinicalInformation;
+use OpenEMR\Services\ProcedureOrder\RequisitionException;
+use OpenEMR\Services\ProcedureOrder\RequisitionFiling;
 
 /**
  * @param int|string $pid
@@ -26,6 +32,7 @@ $form_id = $_REQUEST['formid'];
  * @param string|null $reqStr
  * @param bool $doDoc
  * @param string|null $gbl_lab
+ * @throws RequisitionException when the requisition could not be created or saved
  */
 function labcorp_ereqForm($pid, $encounter, $form_id, $reqStr = null, $doDoc = true, $gbl_lab = null): void
 {
@@ -72,7 +79,7 @@ STYLES;
         $pdfContent .= '<tr>';
         $pdfContent .= '<td style="width:45%;border-right: 0px;">';
         $pdfContent .= "<h4>Account #: " . text($account) . "</h4><br/>";
-        $pdfContent .= '<h4>Req/Control #: ' . text($form_id) . '</h4>';
+        $pdfContent .= '<h4>Req/Control #: ' . text((string) $form_id) . '</h4>';
         $pdfContent .= '</td>';
         $pdfContent .= '<td style="width:55%;">';
         $pdfContent .= '<table>';
@@ -236,7 +243,21 @@ STYLES;
         $pdfContent .= '</tbody>';
         $pdfContent .= '</table>';
 
-        $vitals = sqlQuery("SELECT height, weight FROM form_vitals v join forms f on f.form_id=v.id WHERE f.pid=? and f.encounter=? ORDER BY v.date DESC LIMIT 1", [$pid, $encounter]);
+        // Use the order's encounter, which may not be the one that is open.
+        $vitals = sqlQuery(
+            <<<'SQL'
+            SELECT
+                v.height,
+                v.weight
+            FROM procedure_order AS o
+            INNER JOIN forms AS f ON f.encounter = o.encounter_id AND f.pid = o.patient_id
+            INNER JOIN form_vitals AS v ON v.id = f.form_id
+            WHERE o.procedure_order_id = ? AND f.formdir = 'vitals' AND f.deleted = 0
+            ORDER BY v.date DESC
+            LIMIT 1
+            SQL,
+            [$form_id]
+        );
         $i = 0;
         $aoe_pap = '';
         $allspecs = [];
@@ -255,13 +276,13 @@ STYLES;
             foreach ($aoe_list as $aoe_data) {
                 if ($aoe_data['question_code']) {
                     if (stripos((string) $all_procedures[$i]['procedure_name'], 'PAP') !== false) {
-                        if ($aoe_data['answer']) {
+                        if ($aoe_data['answer'] !== '') {
                             $aoe_pap .= '<tr><td style="width:36%;text-align:right;">' . text($aoe_data['question_text']) . ':</td><td style="width:64%;padding-left:8px;">' . text($aoe_data['answer']) . '</td></tr>';
                             $pap_proc = 'AOE Test: ' . $all_procedures[$i]['procedure_code'];
                         }
                         continue;
                     }
-                    if ($aoe_data['question_code'] == "SOURCE" && !empty($aoe_data['answer'])) {
+                    if ($aoe_data['question_code'] == "SOURCE" && $aoe_data['answer'] !== '') {
                         $allspecs[] = $aoe_data['answer'];
                     }
                     if ($aoe_data['question_code'] == 'BLSRCE') {
@@ -306,7 +327,7 @@ STYLES;
         $pdfContent .= '<tbody>';
         $pdfContent .= '<tr>';
         if (!empty($pap_proc)) {
-            $pdfContent .= "<td class='width50' style='padding-left:8px;'><b>text($pap_proc)</b></td>";
+            $pdfContent .= "<td class='width50' style='padding-left:8px;'><b>" . text($pap_proc) . "</b></td>";
         } else {
             $pdfContent .= '<td class="width50" style="padding-left:8px;"><b>Clinical Information:</b></td>';
         }
@@ -315,11 +336,7 @@ STYLES;
         $pdfContent .= '<tr>';
         $pdfContent .= '<td style="min-height:50px;" class="width50">';
         $pdfContent .= '<table>';
-        if ($pap_proc && $aoe_pap) {
-            $pdfContent .= $aoe_pap;
-        } else {
-            $pdfContent .= '<tr><td style="width:36%;text-align:right;">' . text($procedure['clinical_hx']) . '</td><td style="width:64%;padding-left:8px;">&nbsp;</td></tr>';
-        }
+        $pdfContent .= RequisitionClinicalInformation::tableRows(text($procedure['clinical_hx']), $aoe_pap);
         $pdfContent .= '</table>';
         $pdfContent .= '</td>';
         $pdfContent .= '<td style="min-height:50px;" class="width50">';
@@ -385,16 +402,17 @@ STYLES;
         // need to remove the code system prefix
         $codesOnlyArray = [];
         foreach ($all_diagnoses as $diagnosis) {
-            $splitCode = explode(":", (string) $diagnosis);
-            if (!empty($splitCode)) {
-                $codesOnlyArray[] = !empty($splitCode[1]) ? $splitCode[1] : $splitCode;
+            // A procedure without its own diagnosis leaves an empty entry.
+            if ((string) $diagnosis !== '') {
+                $splitCode = explode(':', (string) $diagnosis);
+                $codesOnlyArray[] = $splitCode[1] ?? $splitCode[0];
             }
         }
         for ($i = 0; $i < 8; $i++) {
             $pdfContent .= '<td style="width:12.5%;" >' . text($codesOnlyArray[$i] ?? '') . '</td>';
         }
         $pdfContent .= '</tr>';
-        if (!empty($all_diagnoses[8])) {
+        if (isset($codesOnlyArray[8])) {
             $pdfContent .= '<tr>';
             for ($i = 8; $i < 16; $i++) {
                 $pdfContent .= '<td style="width:12.5%;" >' . text($codesOnlyArray[$i] ?? '') . '</td>';
@@ -754,35 +772,22 @@ STYLES;
             $mpdf->Output($filename, "I");
             return;
         }
-        $mpdfData = $mpdf->Output($filename, "S");
-
-// register the new document
-        $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ["LabCorp"]);
-        if (!$category['id']) {
-            $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ['Lab Report']);
-        }
-        $DOCUMENT_CATEGORY = $category['id'];
-
-        $d = new Document();
-        $good = $d->createDocument($pid, $DOCUMENT_CATEGORY, $filename, "application/pdf", $mpdfData);
-        if (!empty($good)) {
-            echo $good;
-            exit;
-        }
-        $unique = date('y-m-d-H:i:s', time());
-        $documentationOf = "$unique";
-        sqlStatement(
-            "UPDATE documents SET documentationOf = ?, list_id = ? WHERE id = ?",
-            [$documentationOf, $form_id, $d->id]
-        );
+        (new RequisitionFiling())->file($pid, $form_id, $filename, $mpdf->Output($filename, 'S'));
+    } catch (RequisitionException $e) {
+        throw $e;
     } catch (\Throwable $e) {
-        echo "Message: " . $e->getMessage();
-        echo "";
-        echo "getCode(): " . $e->getCode();
-        echo "";
-        echo "__toString(): " . $e->__toString();
+        throw new RequisitionException('Could not create the requisition', previous: $e);
     }
 }
-if ($_REQUEST['debug']) {
-    labcorp_ereqForm($pid, $encounter, $form_id);
+// The order form includes this file for its function, so print only when the page itself is requested.
+if (
+    realpath(CurrentRequest::get()->server->getString('SCRIPT_FILENAME')) === __FILE__
+    && CurrentRequest::get()->query->getBoolean('debug')
+) {
+    labcorp_ereqForm(
+        PatientSessionUtil::getPid(),
+        EncounterSessionUtil::getEncounter(),
+        EncounterFormAccess::requireViewableForm(CurrentRequest::get()->query, 'formid', 'procedure_order', xl('Procedure Order')),
+        doDoc: false,
+    );
 }

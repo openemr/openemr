@@ -75,9 +75,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
     const USCGI_PROFILE_URI = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationrequest";
 
-    /**
-     * @var PrescriptionService
-     */
     private PrescriptionService $prescriptionService;
 
     private CodeTypesService $codeTypesService;
@@ -787,7 +784,10 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         } else {
             // if we have no practitioner we need to default it to the organization
             $fhirOrgService = new FhirOrganizationService();
-            $medRequestResource->setRequester($fhirOrgService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrgService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $medRequestResource->setRequester($orgReference);
+            }
         }
     }
 

@@ -34,10 +34,7 @@ final class FhirPatientServiceMappingTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->patientFixture = (array) $this->fixtureManager->getSinglePatientFixtureWithAddressInformation();
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
-//        var_dump($fixture);
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
-//        var_dump($this->fhirPatientFixture);
-//        die();
         $this->fhirPatientService = new FhirPatientService();
         $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }
@@ -194,7 +191,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $fhirCodeType The code to lookup
      * @return the code value if found, otherwise null
      */
-    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, string $fhirCodeType): ?string
+    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, string $fhirCodeType): string
     {
         $codeValue = null;
 

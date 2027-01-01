@@ -18,8 +18,12 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Tests\Isolated\CCDA;
+
+use DOMDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use XSLTProcessor;
 
 final class CcdaXslAttributeFilterTest extends TestCase
 {

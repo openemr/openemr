@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -98,11 +100,9 @@ class Measure extends AbstractType
     public function __construct($measure)
     {
         parent::__construct($measure);
-        // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
-        // calculation_method is the bundle's own. Every measure in the 2023-2025 bundles is
-        // PATIENT based; forcing EPISODE_OF_CARE here used to change their results.
+        // calculation_method is the bundle's own, which says PATIENT for every measure. MeasureCalculator
+        // does not rely on it: it tells from the CQL whether a measure counts patients or visits.
 
-        // $this->_measure = $measure;
         $this->population_sets = [];
         if ($measure['population_sets']) {
             foreach ($measure['population_sets'] as $population_set) {
@@ -111,6 +111,9 @@ class Measure extends AbstractType
         }
     }
 
+    /**
+     * @return list<array<string, mixed>> each population set, followed by one entry per stratification
+     */
     public function population_sets_and_stratifications_for_measure()
     {
         $hashIdsSeen = [];
@@ -148,6 +151,10 @@ class Measure extends AbstractType
         return $population_set_array;
     }
 
+    /**
+     * @param list<array<string, mixed>> $population_set_array
+     * @param-out list<array<string, mixed>> $population_set_array
+     */
     private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
     {
         $stratification_id = null;
@@ -194,17 +201,6 @@ class Measure extends AbstractType
         }
 
         return [$ps_hash[0]['stratification_id'] => $found_population_sets[0]];
-        /*
-         *     # This method returns the population_set for a given 'population_set_key.'  The popluation_set_key is the key used
-        # by the cqm-execution-service to reference the population set for a specific set of calculation results
-        def population_set_for_key(population_set_key)
-        ps_hash = population_sets_and_stratifications_for_measure
-        ps_hash.keep_if { |ps| [ps[:population_set_id], ps[:stratification_id]].include? population_set_key }
-        return nil if ps_hash.blank?
-
-        [population_sets.where(population_set_id: ps_hash[0][:population_set_id]).first, ps_hash[0][:stratification_id]]
-        end
-         */
     }
 
     public function population_set_hash_for_key($population_set_key)
@@ -212,7 +208,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key): bool {
+            function (array $ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;
@@ -258,12 +254,6 @@ class Measure extends AbstractType
             }
         }
         return $popKeys;
-        /*
-         *     # This method returns the subset of population keys used in a specific measure
-        def population_keys
-        %w[IPP DENOM NUMER NUMEX DENEX DENEXCEP MSRPOPL MSRPOPLEX].keep_if { |pop| population_sets.any? { |ps| ps.populations[pop]&.hqmf_id } }
-        end
-         */
     }
     public function jsonSerialize(): mixed
     {

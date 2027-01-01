@@ -192,11 +192,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/ControllerRouter.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'uuid\' on array\\{id\\: numeric\\-string, uuid\\: non\\-falsy\\-string, username\\: string\\|null, password\\: string\\|null, authorized\\: numeric\\-string\\|null, info\\: string\\|null, source\\: numeric\\-string\\|null, fname\\: string\\|null, \\.\\.\\.\\} on left side of \\?\\? always exists and is not nullable\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Grant/CustomClientCredentialsGrant.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset 0 on non\\-empty\\-list\\<string\\> on left side of \\?\\? always exists and is not nullable\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Forms/Types/SmokingStatusType.php',
@@ -233,7 +228,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'2\\.16\\.840\\.1\\.113883…\' on array\\{\'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.147\'\\: \'fetchAllergyIntoler…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.41\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.42\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.139\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.105\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.137\'\\: \'fetchMedicalProblem…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.138\'\\: \'fetchMedicalProblem…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.140\'\\: \'fetchImmunizationDa…\', \\.\\.\\.\\} on left side of \\?\\? always exists and is not nullable\\.$#',
-    'count' => 4,
+    'count' => 2,
     'path' => __DIR__ . '/../../src/Services/Cda/CdaTemplateParse.php',
 ];
 $ignoreErrors[] = [

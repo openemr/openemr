@@ -24,7 +24,7 @@ final class ScopeRepositoryTest extends TestCase
 {
     private ScopeRepository $scopeRepository;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $mock = $this->createMock(ServerConfig::class);
         $mock->method('areSystemScopesEnabled')
@@ -38,7 +38,6 @@ final class ScopeRepositoryTest extends TestCase
         $scopeRepository = $this->scopeRepository;
         $expectedScopes = $scopeRepository->getCurrentSmartScopes();
         $validatorArray = $scopeRepository->buildScopeValidatorArray($expectedScopes);
-//        $this->assertNotEmpty($validatorArray, "Scope validator array should not be empty");
         $scopes = [];
         foreach ($validatorArray as $scopeResourceList) {
             foreach ($scopeResourceList as $scopeEntity) {
@@ -77,8 +76,7 @@ final class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "user/Patient.cruds"
                 ,'user/medical_problem.cruds'
@@ -152,8 +150,7 @@ final class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "patient/Patient.read",
                 "patient/Observation.read",
@@ -361,8 +358,7 @@ final class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "system/Patient.cruds"
             ]);

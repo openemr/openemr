@@ -72,10 +72,6 @@ final class PatientDocumentCreatedEventNotifier
                 $event,
                 PatientDocumentCreatedEvent::EVENT_NAME,
                 ['document_id' => $documentId],
-                // A document can still be created inside a caller's transaction: the C-CDA save
-                // stores it and its ccda row together (EncounterccdadispatchTable::logCCDA()), so
-                // its listeners are told before that commits, as they always have been.
-                allowOpenTransaction: true,
             );
         } finally {
             self::$dispatchDepth--;

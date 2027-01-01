@@ -82,9 +82,6 @@ class FhirOperationExportRestController
      */
     const FHIR_DOCUMENT_CATEGORY = 'FHIR Export Document';
 
-    /**
-     * @var LoggerInterface
-     */
     private readonly LoggerInterface $logger;
 
     /**
@@ -92,9 +89,6 @@ class FhirOperationExportRestController
      */
     private array $resourceRegistry = [];
 
-    /**
-     * @var bool
-     */
     private readonly bool $isExportDisabled;
 
     private readonly FhirExportJobService $fhirExportJobService;
@@ -132,8 +126,8 @@ class FhirOperationExportRestController
      * an empty body with the 'Content-Location' set to the URL that the calling agent can retrieve status updates on
      * the FHIR export.
      *
-     * @param $exportParams  The valid format's that the export can be in.  _outputFormat, _since, and type.
-     * @param $exportType  The type of operation this is, Group, System, or Patient.
+     * @param array<string, mixed> $exportParams The request's query parameters (_outputFormat, _since, _type), plus groupId for a Group export.
+     * @param string $exportType The type of operation this is, Group, System, or Patient.
      * @param $acceptHeader  The 'Accept' http header that any body response format should be returned in.
      * @param $preferHeader The 'Prefer' header which must be set to 'respond-async' for SMART FHIR exports.
      * @return ResponseInterface
@@ -180,7 +174,7 @@ class FhirOperationExportRestController
             new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
         ]
     )]
-    public function processExport($exportParams, $exportType, $acceptHeader, $preferHeader)
+    public function processExport(array $exportParams, string $exportType, $acceptHeader, $preferHeader)
     {
         if ($this->isExportDisabled) {
             return (new Psr17Factory())->createResponse(StatusCode::NOT_IMPLEMENTED);
@@ -193,9 +187,9 @@ class FhirOperationExportRestController
         } else {
             $since = new \DateTime(date(\DateTimeInterface::ATOM, 0)); // since epoch time
         }
-        $type = $exportParams['type'] ?? '';
+        $type = $exportParams['_type'] ?? '';
         $groupId = $exportParams['groupId'] ?? null;
-        $resources = is_string($type) && $type !== '' && $type !== '0' ? explode(",", $type) : [];
+        $resources = is_string($type) && $type !== '' ? array_values(array_unique(explode(',', $type))) : [];
 
         $this->logger->debug(self::class . " Patient export call made", [
             '_outputFormat' => $outputFormat,
@@ -208,7 +202,11 @@ class FhirOperationExportRestController
         ]);
         try {
             $this->validateHeaders($acceptHeader, $preferHeader);
-            $resources = $this->getResourcesForRequest($resources);
+            // Reject a malformed filter: ignoring it would export every type the token can read.
+            if (!is_string($type)) {
+                throw new \InvalidArgumentException('_type must be a comma-separated string');
+            }
+            $resources = $this->getResourcesForRequest($resources, $exportType);
             $response = $this->createResponseForCode(StatusCode::ACCEPTED);
 
             $job = new ExportJob();
@@ -241,7 +239,7 @@ class FhirOperationExportRestController
             );
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());
-            $response->getBody()->write(json_encode($operationOutcome) );
+            $response->getBody()->write(json_encode($operationOutcome));
         } catch (AccessDeniedException $exception) {
             $response = $this->createResponseForCode(StatusCode::UNAUTHORIZED);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());
@@ -291,7 +289,7 @@ class FhirOperationExportRestController
         if (!is_string($jobUuidString) || $jobUuidString === '') {
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError(xlt("The 'job' query parameter is required"));
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
             return $response;
         }
 
@@ -373,7 +371,7 @@ class FhirOperationExportRestController
         if (!is_string($jobUuidString) || $jobUuidString === '') {
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError(xlt("The 'job' query parameter is required"));
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
             return $response;
         }
         // if a request is completed do we want to allow the operation to be deleted ie remove the trace of the export?
@@ -563,7 +561,8 @@ class FhirOperationExportRestController
         $owner = 0;  // userID
         $tmpFile = null;
 
-        $expirationDate = $job->getStartTime()
+        // Copy the start time: add() would change it for every later file of the job.
+        $expirationDate = \DateTimeImmutable::createFromMutable($job->getStartTime())
             ->add(new \DateInterval(self::MAX_DOCUMENT_ACCESS_TIME))
             ->format("Y-m-d H:i:s");
 
@@ -654,9 +653,12 @@ class FhirOperationExportRestController
      * returns all the resources possible for the system.
      *
      * @param list<string> $resources
+     * @param string $exportType The export operation type that is being requested.
+     * @throws AccessDeniedException if the token does not grant access to a requested resource, or to any at all.
+     * @throws \InvalidArgumentException if a requested resource does not support the export operation.
      * @return list<string>
      */
-    private function getResourcesForRequest(array $resources = []): array
+    private function getResourcesForRequest(array $resources, string $exportType): array
     {
         // TODO: if we start adding a bunch more FHIR resources and need to filter for just the patient compartment we could do that here
         $approvedResources = [];
@@ -667,7 +669,7 @@ class FhirOperationExportRestController
         if ($resources === []) {
             foreach ($validResources as $resource) {
                 $resource = (string) $resource;
-                if ($this->hasAccessToResource($resource)) {
+                if ($this->hasAccessToResource($resource) && $this->isValidResource($resource, $exportType)) {
                     $approvedResources[] = $resource;
                 }
             }
@@ -678,6 +680,12 @@ class FhirOperationExportRestController
                 $resource = (string) $resource;
                 if (!$this->hasAccessToResource($resource)) {
                     throw new AccessDeniedException('system', $resource . '.read', 'AccessToken does not grant access to resource ' . $resource);
+                }
+            }
+            // check every type's access first, so the order of the list does not decide the status code
+            foreach ($resources as $resource) {
+                if (!$this->isValidResource($resource, $exportType)) {
+                    throw new \InvalidArgumentException('Resource does not support this export operation: ' . $resource);
                 }
             }
         }

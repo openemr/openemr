@@ -101,10 +101,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     const VITALS_CODE_DIASTOLIC_BLOOD_PRESSURE = '8462-4';
     const VITALS_CODE_BLOOD_PRESSURE = '85354-9';
 
-    /**
-     * @var VitalsService
-     */
-    private VitalsService $service;
+    private readonly VitalsService $service;
 
     /**
      * @var VitalsCalculatedService the calculated service that manages calculated vital statistics
@@ -788,7 +785,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
         $addComponentsWithMissingData = $this->getHighestCompatibleUSCoreProfileVersion() != self::PROFILE_VERSION_3_1_1;
 
-        if ($this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(
@@ -799,7 +797,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
                 'Inhaled oxygen flow rate'
             );
         }
-        if ($this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(

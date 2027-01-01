@@ -29,6 +29,8 @@
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
 // Ensure script doesn't time out and has enough memory
@@ -41,7 +43,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     exit;
 }
 
-$db = $_GET['db'] ?? '0';
+$db = InputString::of(CurrentRequest::get()->query, 'db') ?? '0';
 $mainPATH = OEGlobalsBag::getInstance()->getProjectDir() . "/contrib/" . strtolower((string) check_file_dir_name($db));
 $file_checksum = "";
 
@@ -99,7 +101,7 @@ if (is_dir($mainPATH)) {
             }
 
             $supported_file = 0;
-            if ($db == 'RXNORM') {
+            if ($db === 'RXNORM') {
                 if (preg_match("/RxNorm_full_([0-9]{8}).zip/", $file, $matches)) {
             // Hard code the version RxNorm feed to be Standard
                     //  (if add different RxNorm types/versions/languages, then can use this)
@@ -110,7 +112,7 @@ if (is_dir($mainPATH)) {
                     $revisions[] = $temp_date;
                     $supported_file = 1;
                 }
-            } elseif ($db == 'SNOMED') {
+            } elseif ($db === 'SNOMED') {
                 if (preg_match("/SnomedCT_INT_([0-9]{8}).zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:English
                     //  (if add different SNOMED types/versions/languages, then can use this)
@@ -226,7 +228,7 @@ if (is_dir($mainPATH)) {
                 } else {
                     // nothing
                 }
-            } elseif (is_numeric(strpos((string) $db, "ICD"))) {
+            } elseif (is_numeric(strpos($db, "ICD"))) {
                 $qry_str = "SELECT `load_checksum`,`load_source`,`load_release_date` FROM `supported_external_dataloads` WHERE `load_type` = ? and `load_filename` = ? and `load_checksum` = ? ORDER BY `load_release_date` DESC";
 
                 // this query determines whether you can load the data into openEMR. you must have the correct
@@ -248,7 +250,7 @@ if (is_dir($mainPATH)) {
                     $revisions[] = $temp_date;
                     $supported_file = 1;
                 }
-            } elseif ($db == 'CQM_VALUESET') {
+            } elseif ($db === 'CQM_VALUESET') {
                 if (preg_match("/e[p,c]_.*_cms_([0-9]{8}).xml.zip/", $file, $matches)) {
                      $version = "Standard";
                          $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
@@ -288,7 +290,7 @@ if ($supported_file === 1) {
     $success_flag = 1;
 
     // Only allow 1 staged revision for the SNOMED and RXNORM imports
-    if (($db == "SNOMED" || $db == "RXNORM") && (count($revisions) > 1)) {
+    if (($db === "SNOMED" || $db === "RXNORM") && (count($revisions) > 1)) {
         ?>
         <div class="error_msg"><?php echo xlt("The number of staged files is incorrect. Only place the file that you wish to install/upgrade to."); ?></div>
         <div class="stg msg"><?php echo xlt("Follow these instructions for installing or upgrading the following database") . ": " . text($db); ?><span class="msg" id="<?php echo attr($db); ?>_instrmsg">?</span></div>
@@ -429,7 +431,7 @@ if ($supported_file === 1) {
                 $action = xl("UPGRADE");
             }
         } else {
-            if ($db == "SNOMED" && $file_revision == "US Extension") {
+            if ($db === "SNOMED" && $file_revision == "US Extension") {
                 // The old Staged US Extension SNOMED package could not be installed by itself (it was done after the international package is installed).
                 // Note the US extension package has been deprecated for some time and was replaced by the Complete US extension package, which is
                 // a complete SNOMED package.
@@ -444,7 +446,7 @@ if ($supported_file === 1) {
             }
         }
 
-        if (strlen($action) > 0) {
+        if ($action !== '') {
             $rf = "rf1";
             if (!empty($rf2)) {
                 $rf = "rf2";

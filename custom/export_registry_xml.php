@@ -17,6 +17,8 @@ require_once("../library/clinical_rules.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -75,8 +77,8 @@ function getMeasureNumber($row)
 
 
 // Collect parameters (set defaults if empty)
-$target_date = (isset($_GET['target_date'])) ? trim((string) $_GET['target_date']) : date('Y-m-d H:i:s');
-$nested = (isset($_GET['nested'])) ? trim((string) $_GET['nested']) : 'false';
+$target_date = (CurrentRequest::get()->query->has('target_date')) ? trim((string) InputString::of(CurrentRequest::get()->query, 'target_date')) : date('Y-m-d H:i:s');
+$nested = (CurrentRequest::get()->query->has('nested')) ? trim((string) InputString::of(CurrentRequest::get()->query, 'nested')) : 'false';
 $xml = new PQRIXml();
 
 // Add the XML parent tag.
@@ -86,7 +88,7 @@ $xml->open_submission();
 $xml->add_file_audit_data();
 
 // Add the registry entries
-if ($nested == 'false') {
+if ($nested === 'false') {
     $xml->add_registry('A');
 } else {
     $xml->add_registry('E');
@@ -94,7 +96,7 @@ if ($nested == 'false') {
 
 
 // Add the measure groups.
-if ($nested == 'false') {
+if ($nested === 'false') {
         // Collect results (note using the batch method to decrease memory overhead and improve performance)
     $dataSheet = test_rules_clinic_batch_method('collate_outer', 'cqm_2011', $target_date, 'report', '', '');
 } else {
@@ -106,12 +108,11 @@ $firstProviderFlag = true;
 $firstPlanFlag = true;
 $existProvider = false;
 
-if ($nested == 'false') {
+if ($nested === 'false') {
      $xml->open_measure_group('X');
 }
 
 foreach ($dataSheet as $row) {
-    //print_r($row);
     if (isset($row['is_main']) || isset($row['is_sub'])) {
         if (isset($row['is_main'])) {
             // Add PQRI measures
@@ -159,12 +160,12 @@ foreach ($dataSheet as $row) {
                 $xml->close_provider();
             }
 
-            if ($nested == 'true') {
+            if ($nested === 'true') {
                 $xml->close_measure_group();
             }
         }
 
-        if ($nested == 'true') {
+        if ($nested === 'true') {
             $xml->open_measure_group($row['cqm_measure_group']);
         }
 
@@ -173,7 +174,7 @@ foreach ($dataSheet as $row) {
     }
 }
 
-if ($existProvider == true) {
+if ($existProvider) {
     $xml->close_provider();
     $xml->close_measure_group();
 }

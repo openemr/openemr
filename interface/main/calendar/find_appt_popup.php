@@ -21,6 +21,7 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -215,7 +216,7 @@ if ($_REQUEST['providerid']) {
     // Actually we could do this in the display loop instead.
     $inoffice = false;
     for ($i = 0; $i < $slotcount; ++$i) {
-        if ($i % $slotsperday === 0) {
+        if (($i % $slotsperday) == 0) {
             $inoffice = false;
         }
 
@@ -365,7 +366,7 @@ if (isset($_REQUEST['cktime'])) {
 <body class="body_top">
 <div class="container-fluid">
     <div id="searchCriteria">
-        <form class="form-inline" method='post' name='theform' action='find_appt_popup.php?providerid=<?php echo attr_url($providerid) ?>&catid=<?php echo attr_url($input_catid) ?>'>
+        <form class="form-inline" method='post' name='theform' action='<?php echo attr('find_appt_popup.php?' . QueryString::buildUntyped(['providerid' => $providerid, 'catid' => $input_catid])); ?>'>
             <?php echo xlt('Start date:'); ?>
         <input type='text' class='datepicker input-sm form-control' name='startdate' id='startdate' size='10' value='<?php echo attr(oeFormatShortDate($sdate)); ?>' title='<?php echo xla('Starting date for search'); ?> '/>
             <?php echo xlt('for'); ?>

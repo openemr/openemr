@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Common\Database;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleLink;
 
@@ -23,9 +24,9 @@ class QueryPagination implements \JsonSerializable
     const MAX_LIMIT = 200;
 
     private int $firstOffsetId;
-    private int $nextOffsetId;
+    private readonly int $nextOffsetId;
 
-    private int $previousOffsetId;
+    private readonly int $previousOffsetId;
 
     private int $limit;
 
@@ -118,13 +119,14 @@ class QueryPagination implements \JsonSerializable
     {
         $searchQueryUri = $this->searchUri;
         $links = [
-            'first' => $searchQueryUri . "&_offset=" . $this->firstOffsetId . "&_count=" . $this->limit
+            'first' => QueryString::appendUntyped($searchQueryUri, ['_offset' => $this->firstOffsetId, '_count' => $this->limit])
         ];
-        if ($this->currentOffsetId > 0) {
-            $links['previous'] = $searchQueryUri . "&_offset=" . $this->previousOffsetId . "&_count=" . $this->limit;
+        // without a limit there are no pages, so a previous link would point back to this one
+        if ($this->limit > 0 && $this->currentOffsetId > 0) {
+            $links['previous'] = QueryString::appendUntyped($searchQueryUri, ['_offset' => $this->previousOffsetId, '_count' => $this->limit]);
         }
         if ($this->hasMore) {
-            $links['next'] = $searchQueryUri . "&_offset=" . $this->nextOffsetId . "&_count=" . $this->limit;
+            $links['next'] = QueryString::appendUntyped($searchQueryUri, ['_offset' => $this->nextOffsetId, '_count' => $this->limit]);
         }
         // if we ever figure out performance wise to handle last we would do that here, but for now we will not
         return $links;

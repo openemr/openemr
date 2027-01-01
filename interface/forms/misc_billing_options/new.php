@@ -11,11 +11,11 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2007 Bo Huynh
- * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2007 Bo Huynh
+ * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -32,6 +32,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -134,7 +135,7 @@ $icnBoxHtml = ServiceContainer::getTwig()->render(
         <div class="row">
             <div class="col-sm-12">
                 <?php echo  $oemr_ui->pageHeading() . "\r\n"; ?>
-            <form method=post <?php echo "name='my_form' " . "action='$rootdir/forms/misc_billing_options/save.php?id=" . attr_url($formid) . "'\n"; ?>>
+            <form method=post <?php echo "name='my_form' " . "action='" . attr($rootdir . '/forms/misc_billing_options/save.php?' . QueryString::build(['id' => $formid])) . "'\n"; ?>>
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <fieldset>
                     <legend><?php echo xlt('Select Options for Current Encounter') ?></legend>

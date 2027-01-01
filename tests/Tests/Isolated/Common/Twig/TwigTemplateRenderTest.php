@@ -19,6 +19,7 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
@@ -27,6 +28,8 @@ use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -51,6 +54,9 @@ use OpenEMR\Services\Patient\PatientMergeResult;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
 use OpenEMR\Task\TaskNoteEntry;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskSummary;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
@@ -302,6 +308,17 @@ final class TwigTemplateRenderTest extends TestCase
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
+        yield 'carecoordination/not_imported with markup in a file name' => [
+            'carecoordination/not_imported.html.twig',
+            [
+                'documents' => [
+                    ['document_id' => 7, 'name' => '<b>old</b>.xml', 'date' => '', 'type' => 'CCD'],
+                    ['document_id' => 8, 'name' => 'broken.xml', 'date' => '', 'type' => null],
+                ],
+                'viewUrl' => '/base/documents/documents/retrieve/',
+            ],
+            $fixtureDir . '/carecoordination-not-imported.html',
+        ];
         yield 'tasks/task_history with markup in a note' => [
             'tasks/task_history.html.twig',
             [
@@ -485,6 +502,237 @@ final class TwigTemplateRenderTest extends TestCase
         $defaultDowList = [0, 1, 2, 3, 4, 5, 6];
         $defaultDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "appointment editor comments, $tab" => [
+                'calendar/add_edit_event/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                ],
+                $fixtureDir . "/appointment-comments-fields-$tab.html",
+            ];
+        }
+
+        // The classic dialog (UI/UX Enhancements > New Appointment Dialog off) keeps the previous
+        // Notes fields; remove these cases with that switch.
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "classic appointment editor comments, $tab" => [
+                'calendar/add_edit_event/classic/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                ],
+                $fixtureDir . "/appointment-classic-comments-fields-$tab.html",
+            ];
+        }
+
+        $schedule = [
+            'date' => '2026-03-16',
+            'allDay' => false,
+            'startHour' => 9,
+            'startMinute' => '30',
+            'twelveHour' => true,
+            'pm' => false,
+            'duration' => 15,
+            'hiddenClass' => '',
+            'visitListForm' => VisitListForm::inactive(),
+            'showFindAvailable' => true,
+            'repeatsRegularly' => false,
+            'repeatsOnDays' => false,
+            'frequencies' => [1 => 'every', 2 => '2nd'],
+            'frequency' => null,
+            'repeatTypes' => [0 => 'day', 1 => 'week', 5 => '?', 6 => '?'],
+            'repeatType' => null,
+            'endDate' => '',
+            'excludedDates' => '',
+            'excludedDatesTitle' => '',
+            'weekdays' => [1 => 'Su', 2 => 'Mo', 3 => 'Tu'],
+            'checkedDays' => [],
+        ];
+        yield 'appointment editor schedule, new' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            $schedule,
+            $fixtureDir . '/appointment-schedule-fields-new.html',
+        ];
+        yield 'appointment editor schedule, repeats weekly with an excluded date' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'repeatsRegularly' => true,
+                'frequency' => '2',
+                'repeatType' => '1',
+                'endDate' => '2026-06-01',
+                'excludedDates' => '20260323',
+                'excludedDatesTitle' => "Excluded:\n23 Mar 2026\n",
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-weekly.html',
+        ];
+        yield 'appointment editor schedule, days of week' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'allDay' => true,
+                'twelveHour' => false,
+                'repeatsOnDays' => true,
+                'endDate' => '2026-06-01',
+                'checkedDays' => ['2', '3'],
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-days.html',
+        ];
+        yield 'appointment editor schedule, Visit List patient' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'hiddenClass' => ' d-none',
+                'visitListForm' => new VisitListForm(true, '3', ''),
+                'showFindAvailable' => false,
+                'duration' => 0,
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-visit-list.html',
+        ];
+        $details = [
+            'kind' => 'patient',
+            'categoryOptions' => '<option value="5" selected>Office Visit</option>',
+            'prefcatOptions' => '<option value="0">None</option>',
+            'statusField' => '<select name="form_apptstatus" id="form_apptstatus"><option value="-">None</option></select>',
+            'roomList' => '<select name="form_room" id="form_room"><option value="">Room Number</option></select>',
+            'billingFacility' => '<select name="billing_facility" id="billing_facility"><option value="3">Main</option></select>',
+            'belowPatient' => '',
+            'title' => 'Office "Visit"',
+            'facilities' => [['id' => 3, 'name' => 'Main'], ['id' => 4, 'name' => 'East & West']],
+            'facilityId' => 4,
+            'patientField' => [
+                'liveSearch' => true,
+                'patientName' => 'Doe, Jane',
+                'patientId' => 7,
+                'canAddPatient' => true,
+                'webroot' => '',
+                'csrfToken' => 'token',
+                'minLength' => 2,
+                'assetVersion' => '1',
+            ],
+            'patientTitle' => ['Home: 555-0100', 'Mobile: 555-0101'],
+            'patientRow' => ['DOB' => '0000-00-00'],
+            'groupName' => null,
+            'groupId' => null,
+            'showGroup' => false,
+            'multiProviders' => false,
+            'providers' => [
+                ['id' => 1, 'fname' => 'Alice', 'lname' => 'Smith', 'active' => 1],
+                ['id' => 2, 'fname' => '', 'lname' => 'Jones', 'active' => 0],
+            ],
+            'chosenProviders' => [],
+            'userId' => 0,
+            'defaultProvider' => 2,
+        ];
+        yield 'appointment editor details, patient with no DOB' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            $details,
+            $fixtureDir . '/appointment-details-fields-patient.html',
+        ];
+        yield 'appointment editor details, provider' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, ['kind' => 'provider', 'roomList' => '', 'patientRow' => null]),
+            $fixtureDir . '/appointment-details-fields-provider.html',
+        ];
+        yield 'appointment editor details, group with several providers' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, [
+                'kind' => 'group',
+                'patientRow' => null,
+                'groupName' => 'Tuesday Group',
+                'groupId' => 12,
+                'showGroup' => true,
+                'patientTitle' => [],
+                'multiProviders' => true,
+                'chosenProviders' => [2],
+                'userId' => 1,
+            ]),
+            $fixtureDir . '/appointment-details-fields-group.html',
+        ];
+        foreach (['new' => false, 'saved' => true] as $state => $saved) {
+            yield "appointment editor action bar, $state" => [
+                'calendar/add_edit_event/action_bar.html.twig',
+                [
+                    'saved' => $saved,
+                    'askAll' => $saved,
+                ],
+                $fixtureDir . "/appointment-action-bar-$state.html",
+            ];
+            yield "appointment editor header, $state" => [
+                'calendar/add_edit_event/header.html.twig',
+                [
+                    'saved' => $saved,
+                    'informant' => $saved ? 'Alice "Al" Smith' : '',
+                    'changedAt' => $saved ? '2026-03-16 09:12:00' : '',
+                    'kinds' => [
+                        ['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => !$saved],
+                        ['label' => 'Provider', 'href' => 'add_edit_event.php?prov=true&eid=7&date=2026-03-16', 'active' => $saved],
+                        ['label' => 'Group', 'href' => 'add_edit_event.php?group=true&eid=7&date=2026-03-16', 'active' => false],
+                    ],
+                ],
+                $fixtureDir . "/appointment-header-$state.html",
+            ];
+        }
+        foreach (['new' => true, 'previous' => false] as $dialog => $newDialog) {
+            yield "appointment dialog opener, $dialog dialog" => [
+                'calendar/add_edit_event/opener_js.html.twig',
+                ['newDialog' => $newDialog],
+                $fixtureDir . "/appointment-opener-js-$dialog.html",
+            ];
+        }
+        yield 'appointment editor header, saved by someone not on file' => [
+            'calendar/add_edit_event/header.html.twig',
+            [
+                'saved' => true,
+                'informant' => '',
+                'changedAt' => '2026-03-16 09:12:00',
+                'kinds' => [['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => true]],
+            ],
+            $fixtureDir . '/appointment-header-no-informant.html',
+        ];
+
+        foreach (['live' => true, 'popup' => false] as $search => $live) {
+            yield "appointment editor patient box, $search search" => [
+                'calendar/add_edit_event/patient_field.html.twig',
+                [
+                    'liveSearch' => $live,
+                    'patientName' => 'O\'Brien, "Jo" <Ann>',
+                    'patientId' => 7,
+                    'canAddPatient' => true,
+                    'webroot' => '/openemr',
+                    'csrfToken' => 'token',
+                    'minLength' => 2,
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                ],
+                $fixtureDir . "/appointment-patient-field-$search.html",
+            ];
+        }
+
+        yield 'appointment editor patient box, live search with no patient and no add link' => [
+            'calendar/add_edit_event/patient_field.html.twig',
+            [
+                'liveSearch' => true,
+                'patientName' => '',
+                'patientId' => 0,
+                'canAddPatient' => false,
+                'webroot' => '/openemr',
+                'csrfToken' => 'token',
+                'minLength' => 1,
+                'assetVersion' => (string) self::ASSET_VERSION,
+            ],
+            $fixtureDir . '/appointment-patient-field-live-empty.html',
+        ];
+
+        yield 'appointment editor refused save' => [
+            'calendar/add_edit_event/refused.html.twig',
+            ['message' => 'The follow-up is "too" long.'],
+            $fixtureDir . '/appointment-editor-refused.html',
+        ];
+
         yield 'calendar month_print empty' => [
             'calendar/default/views/month_print/outlook_ajax_template.html.twig',
             [
@@ -554,6 +802,8 @@ final class TwigTemplateRenderTest extends TestCase
             'isToday'                 => false,
             'webroot'                 => '',
             'body_class'              => '',
+            'hoverBox'                => true,
+            'dragDrop'                => true,
         ];
 
         yield 'calendar month-screen empty' => [
@@ -584,6 +834,72 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/calendar-day-screen-empty.html',
         ];
 
+        // With the classic appointment dialog, the calendar opens it at its old heights.
+        yield 'calendar day-screen empty, classic dialog' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'        => 'day',
+                'Date'            => '20260315',
+                'dayHeaderLabel'  => 'Sunday March 15 2026',
+                'PREV_DAY_URL'    => '?prev',
+                'NEXT_DAY_URL'    => '?next',
+                'timeRows'        => [],
+                'timeslotCss'     => '20px',
+                'providers'       => [],
+                'newAppointmentDialog' => false,
+            ]),
+            $fixtureDir . '/calendar-day-screen-classic-dialog.html',
+        ];
+
+        yield 'calendar day-screen without the hover box or drag and drop (the default)' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge(array_diff_key($screenCommon, ['hoverBox' => true, 'dragDrop' => true]), [
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-drag-off.html',
+        ];
+
+        yield 'calendar day-screen with only the hover box' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => true,
+                'dragDrop'       => false,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-only.html',
+        ];
+
+        yield 'calendar day-screen with only drag and drop' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => false,
+                'dragDrop'       => true,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-drag-only.html',
+        ];
+
         // Hover boxes, as CalendarHoverCard builds them; the second has characters the
         // data-hover attribute must escape.
         $blockHover = [
@@ -595,7 +911,7 @@ final class TwigTemplateRenderTest extends TestCase
         ];
         $rowHover = [
             'kind'    => 'patient',
-            'heading' => 'O\'Brien, Pat <Jr>',
+            'heading' => "O'Brien, Pat <Jr>",
             'pid'     => 542,
             'gid'     => 0,
             'fields'  => ['visitList' => 'Visit List 9:00am–5:00pm', 'order' => '2', 'comment' => 'Gate "B" & <dog>'],
@@ -632,7 +948,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'pccattype'     => '0',
                     'sequenceLabel' => '#2',
                     'stopLabel'     => '',
-                    'patientName'   => 'O\'Brien, Pat <Jr>',
+                    'patientName'   => "O'Brien, Pat <Jr>",
                     'categoryName'  => 'New Patient',
                     'statusTitle'   => '',
                     'bgColor'       => '#a2d9e2',
@@ -1224,6 +1540,13 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/direct-message-log-populated.html',
         ];
 
+        // The notice is escaped for the script it sits in.
+        yield 'patient/demographics/unsaved_contact_notice two parts, with markup' => [
+            'patient/demographics/unsaved_contact_notice.html.twig',
+            ['notice' => "Check the \"addresses\".\nCheck the </script> relations."],
+            $fixtureDir . '/unsaved-contact-notice.html',
+        ];
+
         // Posting Payments after an ERA upload: the company unattended posting would choose comes
         // chosen; names and the file name are escaped.
         yield 'billing/era_process a company chosen' => [
@@ -1234,6 +1557,7 @@ final class TwigTemplateRenderTest extends TestCase
                     new InsuranceCompanyOption(40, 'OTHER PAYER'),
                 ],
                 'chosen' => 40,
+                'eachCheck' => false,
                 'eraname' => "20261021_77_60054'x",
                 'csrfToken' => 'token"1',
             ],
@@ -1242,8 +1566,21 @@ final class TwigTemplateRenderTest extends TestCase
 
         yield 'billing/era_process no company chosen' => [
             'billing/era_process.html.twig',
-            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
+            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eachCheck' => false, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
             $fixtureDir . '/era-process-none.html',
+        ];
+
+        // The file's checks lead to several companies: each check's own comes chosen.
+        yield 'billing/era_process each check its own company' => [
+            'billing/era_process.html.twig',
+            [
+                'payers' => [new InsuranceCompanyOption(12, 'ONE PAYER'), new InsuranceCompanyOption(40, 'OTHER PAYER')],
+                'chosen' => 0,
+                'eachCheck' => true,
+                'eraname' => '20261021_77_60054',
+                'csrfToken' => 'token',
+            ],
+            $fixtureDir . '/era-process-each-check.html',
         ];
 
         // ERA posting report: nothing is added to it when every claim was one of ours.
@@ -1258,7 +1595,7 @@ final class TwigTemplateRenderTest extends TestCase
             'billing/era_claims_billed_elsewhere.html.twig',
             [
                 'claims' => [
-                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', 'O\'SAMPLE <B>', '', 0, [], 80.10),
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', "O'SAMPLE <B>", '', 0, [], 80.10),
                     new ClaimPayment('CHK <1>', '20261020', '20261019', 'JON&456RR', '4', 'ICN2', '', 'JOHN', 'JONES', '', 0, [], 0.0),
                 ],
                 'totalPaid' => 80.10,
@@ -1284,6 +1621,35 @@ final class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        // Two statements logged, one counted twice: the warning shows.
+        $statementHistory = new InvoiceStatementHistory(3, [
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ]);
+        yield 'billing/invoice_statement_count above the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => $statementHistory],
+            $fixtureDir . '/invoice-statement-count-above-log.html',
+        ];
+
+        yield 'billing/invoice_statement_count matches the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => new InvoiceStatementHistory(2, $statementHistory->entries)],
+            $fixtureDir . '/invoice-statement-count.html',
+        ];
+
+        yield 'billing/invoice_statement_history' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history.html',
+        ];
+
+        yield 'billing/invoice_statement_history none logged' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 
         yield 'billing/era_worklist review empty' => [
@@ -1470,7 +1836,7 @@ final class TwigTemplateRenderTest extends TestCase
             'forceAlwaysOpen' => false,
             'initiallyCollapsed' => false,
             'btnLabel' => 'Edit',
-            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'btnLink' => "editScripts('/controller.php?controller=prescription&action=list&id=1')",
             'linkMethod' => 'javascript',
             'btnClass' => 'iframe',
             'auth' => true,
@@ -1488,6 +1854,75 @@ final class TwigTemplateRenderTest extends TestCase
                 new PrescriptionCardRow('<b>Amoxicillin</b> & "clavulanate"', "500mg <i>1 tab</i> 'bid'", '30', 2, '2026-12-01 09:30:00'),
             ]],
             $fixtureDir . '/rx-card-escaped-row.html',
+        ];
+
+        // Allergies card on the patient dashboard: severe, life-threatening and fatal allergies come
+        // first, and the rest follow in the order given, including one with no severity recorded.
+        yield 'patient/card allergies puts severe ones first' => [
+            'patient/card/allergies.html.twig',
+            [
+                'title' => 'Allergies',
+                'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+                'id' => 'allergy_ps_expand',
+                'forceAlwaysOpen' => false,
+                'initiallyCollapsed' => false,
+                'btnLabel' => 'Edit',
+                'btnLink' => 'return load_location("/interface/patient_file/summary/stats_full.php?active=all&category=allergy")',
+                'linkMethod' => 'javascript',
+                'auth' => true,
+                'listTouched' => true,
+                'list' => [
+                    ['title' => 'Latex', 'severity_al' => 'mild', 'reaction_title' => 'Hives'],
+                    ['title' => 'Peanuts', 'severity_al' => '', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Sulfa', 'severity_al' => 'moderate_to_severe', 'reaction_title' => 'Rash'],
+                    ['title' => 'Penicillin', 'severity_al' => 'life_threatening_severity', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Shellfish', 'severity_al' => 'severe', 'reaction_title' => 'Swelling'],
+                ],
+            ],
+            $fixtureDir . '/allergies-card-severe-first.html',
+        ];
+
+        // Medical Problems and Medications cards on the patient dashboard. With Scroll Long Dashboard
+        // Lists off (the default) the list is a plain container, as before; on, it carries pami-scroll
+        // (height-capped in demographics.php, lifted for print) and can take focus as a named region.
+        $issueCard = [
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'linkMethod' => 'javascript',
+            'listTouched' => true,
+            'auth' => true,
+            'btnLabel' => 'Edit',
+        ];
+        $problems = $issueCard + [
+            'title' => 'Medical Problems',
+            'id' => 'medical_problem_ps_expand',
+            'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medical_problem')",
+            'list' => [['title' => 'Hypertension'], ['title' => 'Type 2 diabetes']],
+        ];
+
+        yield 'patient/card medical problems, lists not scrolled' => [
+            'patient/card/medical_problems.html.twig',
+            $problems,
+            $fixtureDir . '/medical-problems-card.html',
+        ];
+
+        yield 'patient/card medical problems, long lists scroll' => [
+            'patient/card/medical_problems.html.twig',
+            $problems + ['scrollLongList' => true],
+            $fixtureDir . '/medical-problems-card-scroll.html',
+        ];
+
+        yield 'patient/card medication, long lists scroll' => [
+            'patient/card/medication.html.twig',
+            $issueCard + [
+                'title' => 'Medications',
+                'id' => 'medication_ps_expand',
+                'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                'list' => [['title' => 'Lisinopril', 'drug_dosage_instructions' => '10 mg daily']],
+                'scrollLongList' => true,
+            ],
+            $fixtureDir . '/medication-card-scroll.html',
         ];
 
         // Questionnaire availability manager. The view comes from the controller itself,
@@ -1629,6 +2064,50 @@ final class TwigTemplateRenderTest extends TestCase
             'interface/main/tabs/patient_bar_encounters_flags.html.twig',
             [],
             $fixtureDir . '/patient-bar-encounters-flags.html',
+        ];
+
+        $tasksCard = [
+            // Another test can leave a webroot in the globals; pin it as the calendar cases do.
+            'webroot' => '',
+            'id' => 'card_tasks_expand',
+            'now' => new \DateTimeImmutable('2026-12-06 09:30:00'),
+            'listUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3',
+            'newUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3&new=1',
+            'mayCreate' => true,
+            'rows' => [],
+        ];
+        $overdueTask = new TaskSummary(
+            uuid: '9d1f3c52-6a0e-4b7a-8f51-0c2f6d4e7a10',
+            description: 'Call with <results>',
+            code: null,
+            status: TaskStatus::Requested,
+            priority: TaskPriority::Urgent,
+            due: new \DateTimeImmutable('2026-12-01'),
+            patientId: 3,
+            patientName: null,
+            patientPubpid: null,
+            ownerType: null,
+            ownerUserId: null,
+            ownerName: null,
+            queue: null,
+            queueTitle: null,
+            focusType: null,
+            focusUuid: null,
+            createdBy: null,
+            authoredOn: new \DateTimeImmutable('2026-11-28'),
+            statusReason: null,
+            version: 1,
+            requesterName: 'Ada',
+        );
+        yield 'patient/card/tasks with no open tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'No open tasks', 'initiallyCollapsed' => true, 'total' => 0, 'overdue' => 0],
+            $fixtureDir . '/tasks-card-empty.html',
+        ];
+        yield 'patient/card/tasks with overdue tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'Tasks (7)', 'initiallyCollapsed' => false, 'rows' => [$overdueTask], 'total' => 7, 'overdue' => 2],
+            $fixtureDir . '/tasks-card-overdue.html',
         ];
 
         $flagsCard = [

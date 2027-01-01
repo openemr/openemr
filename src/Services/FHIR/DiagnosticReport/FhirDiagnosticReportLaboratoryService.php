@@ -50,10 +50,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab';
 
-    /**
-     * @var ProcedureService
-     */
-    private ProcedureService $service;
+    private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";
 
@@ -131,7 +128,10 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
             $orgReference = UtilsService::createRelativeReference("Organization", $dataRecord['lab']['uuid']);
             $report->addPerformer($orgReference);
         } else {
-            $report->addPerformer($fhirOrganizationService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $report->addPerformer($orgReference);
+            }
         }
         // director is stored in the users table and linked via procedure_providers.lab_director
         if (!empty($dataRecord['lab']['director_uuid'])) {

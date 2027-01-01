@@ -19,7 +19,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
     require_once($srcdir . "/group.inc.php");
 }
@@ -34,6 +33,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -65,9 +65,6 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // in the left_nav menu.  Currently that is just for athletic teams.  In this
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
-
- // maximum number of encounter entries to display on this page:
- // $N = 12;
 
  // Get the default encounter from Globals
  $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
@@ -108,7 +105,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $documents = getDocumentsByEncounter($pid, $encounter);
-    if (!empty($documents) && count($documents) > 0) {
+    if ($documents !== null && $documents !== []) {
         foreach ($documents as $documentrow) {
             if ($auth_med) {
                 $irow = sqlQuery("SELECT type, title, begdate FROM lists WHERE id = ? LIMIT 1", [$documentrow['list_id']]);
@@ -132,7 +129,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr_url($pid) . "&doc_id=" . attr_url($documentrow['id']);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $documentrow['id']]);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -192,11 +189,14 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
     if ($start < 0) {
         $start = 0;
     }
-    $url = "encounters.php?pagestart=" . attr_url($start) . "&pagesize=" . attr_url($pagesize);
-    $url .= "&billing=" . attr_url($billing);
-    $url .= "&issue=" . attr_url($issue);
+    $url = 'encounters.php?' . QueryString::buildUntyped([
+        'pagestart' => $start,
+        'pagesize' => $pagesize,
+        'billing' => $billing,
+        'issue' => $issue,
+    ]);
 
-    echo "<a href='" . $url . "' onclick='top.restoreSession()'>" . $text . "</a>";
+    echo "<a href='" . attr($url) . "' onclick='top.restoreSession()'>" . $text . "</a>";
 }
 
 ?>
@@ -205,14 +205,14 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
 <head>
 <!-- Main style sheet comes after the page-specific stylesheet to facilitate overrides. -->
 <?php if ($session->get('language_direction') == "rtl") { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/rtl_encounters.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } else { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/encounters.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } ?>
 <!-- Not sure why we don't want this ui to be B.S responsive. -->
 <?php Header::setupHeader(['no_textformat']); ?>
 
-<script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/ajtooltip.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/ajtooltip.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <script>
 
@@ -244,10 +244,10 @@ function toencounter(rawdata) {
 
 function todocument(docid) {
   const params = new URLSearchParams({
-    patient_id: <?php echo js_escape($pid); ?>,
+    controller: 'document', action: 'view', patient_id: <?php echo js_escape($pid); ?>,
     doc_id: docid
   });
-  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?document&view&' + params;
+  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?' + params;
   top.restoreSession();
   location.href = h;
 }
@@ -319,14 +319,14 @@ window.onload = function() {
         $pagesize = OEGlobalsBag::getInstance()->get('encounter_page_size', 0);
     }
     $pagestart = $_GET['pagestart'] ?? 0;
-    $getStringForPage = "&pagesize=" . attr_url($pagesize) . "&pagestart=" . attr_url($pagestart);
+    $pageParams = ['pagesize' => $pagesize, 'pagestart' => $pagestart];
 
     ?>
 
     <?php if ($billing_view) { ?>
-        <a href='encounters.php?billing=0&issue=<?php echo $issue . $getStringForPage; ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Clinical View'); ?></a>
+        <a href='<?php echo attr('encounters.php?' . QueryString::buildUntyped(['billing' => '0', 'issue' => $issue, ...$pageParams])); ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Clinical View'); ?></a>
     <?php } else { ?>
-        <a href='encounters.php?billing=1&issue=<?php echo $issue . $getStringForPage; ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Billing View'); ?></a>
+        <a href='<?php echo attr('encounters.php?' . QueryString::buildUntyped(['billing' => '1', 'issue' => $issue, ...$pageParams])); ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Billing View'); ?></a>
     <?php } ?>
     &nbsp; &nbsp;
      <a  href='#' id='printbutton' class='btn btn-secondary btn-print'>  <?php echo xlt('Print page'); ?>   </a>
@@ -501,7 +501,6 @@ window.onload = function() {
 
 
             while ($result4 = sqlFetchArray($res4)) {
-                    // $href = "javascript:window.toencounter(" . $result4['encounter'] . ")";
                     $reason_string = "";
                     $auth_sensitivity = true;
 
@@ -520,9 +519,6 @@ window.onload = function() {
                 if (!empty($result4["reason"])) {
                     $reason_string .= text($result4["reason"]) . "<br />\n";
                 }
-
-                    // else
-                    //   $reason_string = "(No access)";
 
                 if ($result4['sensitivity']) {
                     $auth_sensitivity = AclMain::aclCheckCore('sensitivities', $result4['sensitivity']);
@@ -619,12 +615,7 @@ window.onload = function() {
                         // Skip forms that we are not authorized to see. --JRM--
                         // pardon the wonky logic
                         $formdir = $enc['formdir'];
-                        if (
-                            ($auth_notes_a) ||
-                            ($auth_notes && $enc['user'] == $session->get('authUser')) ||
-                            ($auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))
-                        ) {
-                        } else {
+                        if (!($auth_notes_a || $auth_notes && $enc['user'] == $session->get('authUser') || $auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))) {
                             continue;
                         }
 
@@ -824,7 +815,7 @@ window.onload = function() {
                             $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
                                 attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
-                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                'dlgopen("../../billing/claim_status.php?" + new URLSearchParams({encounter: this.dataset.encounter, ' .
                                 "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
                                 xlt('Claim Status') . "</a>";
                         }

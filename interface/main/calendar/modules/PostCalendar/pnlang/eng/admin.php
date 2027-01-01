@@ -1,36 +1,21 @@
 <?php
 
-/*
- * Id: admin.php,v 1.1.1.3 2005/06/23 05:33:20 drbowen Exp $
+/**
+ * PostCalendar admin text
  *
- * PostCalendar::PostNuke Events Calendar Module
- * Copyright (C) 2002 xl (The PostCalendar Team
- * http://postcalendar.tv
+ * Part of PostCalendar, an events calendar module for PostNuke.
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
- *
- * To read the license please read the docs/license.txt or visit
- * http://www.gnu.org/copyleft/gpl.html
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    The PostCalendar Team
+ * @copyright Copyright (c) 2002 The PostCalendar Team <http://postcalendar.tv>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
  */
 
 //=========================================================================
-// xl (ok, here's the rest of the language defines
+//  Defines used by the admin pages
 //=========================================================================
 
-define('_POSTCALENDAR', xl('PostCalendar Administration'));
 define('_EDIT_PC_CONFIG_CATEGORIES', xl('Categories'));
 define('_EDIT_PC_CONFIG_CATDETAILS', xl('Category Details'));
 define('_PC_CAT_DELETE', xl('Delete'));
@@ -48,7 +33,7 @@ define('_PC_CAT_DESC', xl('Description'));
 define('_PC_CAT_DESC_XL', xl('Description Translation'));
 define('_PC_CAT_COLOR', xl('Color'));
 define('_PC_CAT_DUR', xl('Duration'));
-define('_PC_ARE_YOU_SURE', xl('Are you sure you\'d like to continue with these actions?'));
+define('_PC_ARE_YOU_SURE', xl("Are you sure you'd like to continue with these actions?"));
 define('_PC_DELETE_CATS', xl('Delete Categories with ID(s) : '));
 define('_PC_ADD_CAT', xl('Add new category : '));
 define('_PC_MODIFY_CATS', xl('Make modifications to current categories.'));
@@ -58,7 +43,6 @@ define('_PC_CACHE_CLEARED', xl('Smarty Cache has been cleared'));
 define('_PC_TEST_SYSTEM', xl('Test System'));
 define('_PC_DURATION_HOUR', xl('Hours'));
 define('_PC_DURATION_MIN', xl('Minutes'));
-define('_PC_COLOR_PICK_TITLE', xl('pick'));
 define('_PC_CAT_TYPE', xl('Type'));
 define('_PC_ACTIVE', xl('Active'));
 define('_PC_SEQ', xl('Sequence'));

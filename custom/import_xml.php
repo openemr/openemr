@@ -19,6 +19,8 @@ require_once("../interface/globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -61,7 +63,7 @@ if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_POST['form_import'])) {
+if (!InputString::isBlank(CurrentRequest::get()->request, 'form_import')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $apatient    = [];
@@ -81,7 +83,7 @@ if (!empty($_POST['form_import'])) {
     xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, 1);
     $xml = [];
 
-    if (xml_parse_into_struct($parser, (string) $_POST['form_import_data'], $xml)) {
+    if (xml_parse_into_struct($parser, (string) InputString::of(CurrentRequest::get()->request, 'form_import_data'), $xml)) {
         foreach ($xml as $taginfo) {
             $tag = strtolower((string) $taginfo['tag']);
             $tagtype = $taginfo['type'];
@@ -102,22 +104,22 @@ if (!empty($_POST['form_import'])) {
                 die("Invalid tag type '$tagtype'");
             }
 
-            if ($probeix == 1 && $probearr[$probeix] == 'patient') {
+            if ($probeix === 1 && $probearr[$probeix] == 'patient') {
                 $apatient[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'pcp') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'pcp') {
                 $apcp[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'employer') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'employer') {
                 $aemployer[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'insurance') {
-                if ($tag == 'priority') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'insurance') {
+                if ($tag === 'priority') {
                     $inspriority = $tagval;
                 } else {
                     $ainsurance["$tag$inspriority"] = $tagval;
                 }
-            } elseif ($probeix == 3 && $probearr[$probeix] == 'subscriber') {
+            } elseif ($probeix === 3 && $probearr[$probeix] == 'subscriber') {
                 $asubscriber["$tag$inspriority"] = $tagval;
             } else {
-                $alertmsg = "Invalid tag \"" . $probearr[$probeix] . "\" at level $probeix";
+                $alertmsg = 'Invalid tag "' . $probearr[$probeix] . "\" at level $probeix";
             }
         }
     } else {

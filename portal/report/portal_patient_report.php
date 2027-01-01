@@ -10,11 +10,12 @@
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2024 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2024 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Portal\PortalPatientReportController;
@@ -34,7 +35,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     $user = $session->get('sessionUser');
 } else {
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
+    $landingpage = "../index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');

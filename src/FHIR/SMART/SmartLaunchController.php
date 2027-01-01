@@ -22,7 +22,9 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\RenderEvent;
@@ -116,7 +118,7 @@ class SmartLaunchController
     public function renderLaunchButton(ClientEntity $client, string $issuer, SMARTLaunchToken $launchToken, string $launchText = "Launch")
     {
         $launchCode = $launchToken->serialize();
-        $launchParams = "?launch=" . urlencode($launchCode) . "&iss=" . urlencode($issuer) . "&aud=" . urlencode($issuer);
+        $launchParams = "?" . QueryString::build(['launch' => $launchCode, 'iss' => $issuer, 'aud' => $issuer]);
         ?>
         <button class='btn btn-primary btn-sm smart-launch-btn' data-smart-name="<?php echo attr($client->getName()); ?>"
                             data-intent="<?php echo attr(SMARTLaunchToken::INTENT_PATIENT_DEMOGRAPHICS_DIALOG); ?>"
@@ -168,7 +170,6 @@ class SmartLaunchController
                     $pid = $appointment[0]['pid'];
                     $puuid = UuidRegistry::uuidToString($patientService->getUuid($pid));
                     // at some point if the appointment has a link to encounters we could grab that here.
-//                    $euuid = UuidRegistry::uuidToString(EncounterService::getUuidById($appointment['encounter'], 'form_encounter', 'encounter'));
                 }
             }
         }
@@ -191,8 +192,11 @@ class SmartLaunchController
         );
 
         $serializedCode = $launchCode->serialize();
-        $launchParams = "?launch=" . urlencode($serializedCode) . "&iss=" . urlencode($issuer) . "&aud=" . urlencode($issuer);
-        $redirectUrl = $client->getLaunchUri($launchParams);
+        $redirectUrl = QueryString::append($client->getLaunchUri(), [
+            'launch' => $serializedCode,
+            'iss' => $issuer,
+            'aud' => $issuer,
+        ]);
         header("Location: " . $redirectUrl);
         exit;
     }
@@ -378,14 +382,11 @@ class SmartLaunchController
             $openStatuses = ['in-progress', 'incomplete', 'active'];
             $action = in_array($responseStatus, $openStatuses, true) ? 'continue' : 'review';
         }
-        return json_encode(
-            [
-                'workflow' => 'questionnaire-assessment',
-                'action' => $action,
-                'returnContext' => 'patient-fhir-assessments',
-            ],
-            JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-        );
+        return Json::encode([
+            'workflow' => 'questionnaire-assessment',
+            'action' => $action,
+            'returnContext' => 'patient-fhir-assessments',
+        ], JSON_UNESCAPED_SLASHES);
     }
 
     /**

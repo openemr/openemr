@@ -85,7 +85,6 @@ function installSQL($dir): bool
     $sqltext = $dir . "/table.sql";
     if ($sqlarray = @file($sqltext)) {
         $sql = implode("", $sqlarray);
-        //echo "<br />$sql<br /><br />";
         $sqla = explode(";", $sql);
         foreach ($sqla as $sqlq) {
             if (strlen($sqlq) > 5) {
@@ -173,17 +172,14 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
     }
 
     // Sort by category, priority, is lbf, name.
-    usort($all, function ($a, $b) {
+    usort($all, function (array $a, array $b) {
         // Anonymous functions supported as of PHP 5.3. Yay!
         if ($a['category'] == $b['category']) {
             if ($a['priority'] == $b['priority']) {
                 if ($a['LBF'] == $b['LBF']) {
                     $name1 = $a['nickname'] ?: $a['name'];
                     $name2 = $b['nickname'] ?: $b['name'];
-                    if ($name1 == $name2) {
-                        return 0;
-                    }
-                    return $name1 < $name2 ? -1 : 1;
+                    return $name1 <=> $name2;
                 } else {
                     // Sort LBF with the same priority after standard forms
                     return $b['LBF'] ? -1 : 1;

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_InsuranceNumbers class
+ * InsuranceNumbersController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_InsuranceNumbers extends Controller
+class InsuranceNumbersController extends Controller
 {
         public $providers;
         public $insurance_numbers;
@@ -23,7 +23,7 @@ class C_InsuranceNumbers extends Controller
         $this->providers = [];
         $this->insurance_numbers = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_numbers&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
@@ -116,7 +116,6 @@ class C_InsuranceNumbers extends Controller
                 return;
         }
 
-        // print_r($_POST);
         $this->insurance_numbers[0] = is_numeric($_POST['id']) ? new InsuranceNumbers($_POST['id']) : new InsuranceNumbers();
 
         parent::populate_object($this->insurance_numbers[0]);
@@ -125,11 +124,13 @@ class C_InsuranceNumbers extends Controller
         // insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->insurance_numbers[0]->populate();
 
-        // echo "action processed";
         $_POST['process'] = "";
 
         if (!is_numeric($_POST['id'])) {// Z&H
-            header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&action=list");// Z&H
+            header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_numbers&sub_action=list");// Z&H
         }// Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceNumbersController::class, 'C_InsuranceNumbers');

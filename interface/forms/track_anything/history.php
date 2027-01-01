@@ -22,6 +22,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -57,7 +59,7 @@ EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'track_anything'
 
 // get $_POSTed vars
 //----------------------
-$ASC_DESC = $_POST['ASC_DESC'] ?? null;
+$ASC_DESC = InputString::of(CurrentRequest::get()->request, 'ASC_DESC');
 
 if (!$ASC_DESC) {
     $ASC_DESC = "DESC"; # order DESC by default
@@ -100,7 +102,7 @@ echo "<html><head>";
 <title><?php echo xlt('Tracker')?></title>
 
 
-<link rel="stylesheet" href="style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+<link rel="stylesheet" href="<?php echo attr('style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
 <script>
 //-------------- checkboxes checked checker --------------------
@@ -170,13 +172,13 @@ echo "<div id='track_anything'>";
 echo "<form method='post' action='history.php' onsubmit='return top.restoreSession()'>";
 echo "<table><tr>";
 echo "<td class='menu'><input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC == 'ASC') {
+if ($ASC_DESC === 'ASC') {
     echo "checked='checked' ";
 }
 
 echo " value='ASC'> " . xlt('ASC') . " &nbsp;";
 echo "<input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC != 'ASC') {
+if ($ASC_DESC !== 'ASC') {
     echo "checked='checked' ";
 }
 
@@ -193,7 +195,7 @@ if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
-if ($fromencounter === 0) {
+if ($fromencounter == 0) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a href='../../patient_file/summary/demographics.php' ";
     echo " class='btn btn-primary' onclick='top.restoreSession()'>";
     echo "<span>" . xlt('Back to Patient') . "</span></a></td>";
@@ -216,8 +218,6 @@ $myrow = sqlQuery($spell, [$formid]);
     $the_procedure = $myrow["the_id"];
     $the_procedure_name = $myrow["the_name"];
 
-
-// echo "<div>";
 
 // print out track report
 //###########################
@@ -289,7 +289,7 @@ while ($myrow = sqlFetchArray($query)) {
             while ($myrow3 = sqlFetchArray($query3)) {
                 echo "<th class='item'>&nbsp;" . text($myrow3['the_name']) . "&nbsp;</th>"; //
 
-                if ($save_item_flag === 0) {
+                if ($save_item_flag == 0) {
                     $items_n[$items_c] = $myrow3['the_name']; // save item names
                     $items_c++; // count number of items
                 }
@@ -427,13 +427,13 @@ echo "<hr>";
 echo "<form method='post' action='history.php' onsubmit='return top.restoreSession()'>";
 echo "<table><tr>";
 echo "<td class='menu'><input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC == 'ASC') {
+if ($ASC_DESC === 'ASC') {
     echo "checked='checked' ";
 }
 
 echo " value='ASC'> " . xlt('ASC') . " &nbsp;";
 echo "<input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC != 'ASC') {
+if ($ASC_DESC !== 'ASC') {
     echo "checked='checked' ";
 }
 
@@ -451,7 +451,7 @@ if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
-if ($fromencounter === 0) {
+if ($fromencounter == 0) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a href='../../patient_file/summary/demographics.php' ";
     echo " class='btn btn-primary' onclick='top.restoreSession()'>";
     echo "<span>" . xlt('Back to Patient') . "</span></a></td>";

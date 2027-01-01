@@ -36,7 +36,7 @@ return [
       'columnSearchValue' => 'office_visit',
       'columnReference' => 'pc_catid',
     ],
-    'uuid' => 'uuid(\'form_encounter\')',
+    'uuid' => "uuid('form_encounter')",
     'encounter' => 'generateId()',
     'date' => '2024-01-01 08:00:00',
     'sensitivity' => 'normal',

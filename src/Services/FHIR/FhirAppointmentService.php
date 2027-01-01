@@ -84,7 +84,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      */
     private const DEFAULT_DURATION_SECONDS = 900;
 
-    private AppointmentService $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -189,7 +189,6 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
             $code = new FHIRCoding();
             $code->setCode($category[ 0 ][ 'pc_constant_id' ]);
             $code->setDisplay($category[ 0 ][ 'pc_catname' ]);
-            // var_dump( $_SERVER );
             $system = str_replace('/Appointment', '/ValueSet/appointment-type', OEGlobalsBag::getInstance()->get('site_addr_oath') . ($_SERVER['REDIRECT_URL'] ?? ''));
             $code->setSystem($system);
             $appointmentType->addCoding($code);

@@ -12,36 +12,84 @@
 
 namespace OpenEMR\Common\Forms;
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+use Symfony\Component\HttpFoundation\InputBag;
 
 class CoreFormToPortalUtility
 {
-    public static function isPatientPortalSession(?array $get): bool
+    /**
+     * @param InputBag<string>|array<array-key, mixed>|null $get the query bag; an array or null is
+     *     deprecated since 8.7.0 and scheduled for removal no earlier than 8.8.0
+     */
+    public static function isPatientPortalSession(InputBag|array|null $get): bool
     {
-        if (isset($get['isPortal']) && (int)$get['isPortal'] !== 0) {
-            $session = SessionWrapperFactory::getInstance()->getPortalSession();
-            if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
-                // patient portal session is authenticated
-                return true;
-            }
-
-            // user has claimed that is using patient portal, however patient portal session is not
-            // authenticated, so destroy the session/cookie and kill the script
-            SessionWrapperFactory::getInstance()->destroyPortalSession();
-            exit;
+        if ($get instanceof InputBag) {
+            return self::claimsPortalSession(InputString::of($get, 'isPortal'));
         }
 
-        // not using patient portal (ie. using core OpenEMR)
-        return false;
+        $isPortalSession = self::claimsPortalSession(self::arrayValue($get, 'isPortal'));
+        Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalSession() is deprecated; pass the query InputBag.');
+        return $isPortalSession;
     }
 
-    public static function isPatientPortalOther(?array $get): bool
+    /**
+     * @param InputBag<string>|array<array-key, mixed>|null $get the query bag; an array or null is
+     *     deprecated since 8.7.0 and scheduled for removal no earlier than 8.8.0
+     */
+    public static function isPatientPortalOther(InputBag|array|null $get): bool
     {
-        // $_GET['formOrigin']; not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
-        return ($get['formOrigin'] ?? 0) > 0;
+        if ($get instanceof InputBag) {
+            return self::isOtherPortalPage(InputString::of($get, 'formOrigin'));
+        }
+
+        $isPortalOther = self::isOtherPortalPage(self::arrayValue($get, 'formOrigin'));
+        Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalOther() is deprecated; pass the query InputBag.');
+        return $isPortalOther;
+    }
+
+    /** Ends the request when the page claims the portal but no patient is logged in to it. */
+    private static function claimsPortalSession(?string $isPortal): bool
+    {
+        if ((int) $isPortal === 0) {
+            // not using patient portal (ie. using core OpenEMR)
+            return false;
+        }
+
+        $session = SessionWrapperFactory::getInstance()->getPortalSession();
+        if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
+            // patient portal session is authenticated
+            return true;
+        }
+
+        // user has claimed that is using patient portal, however patient portal session is not
+        // authenticated, so destroy the session/cookie and kill the script
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        exit;
+    }
+
+    /** Not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard. */
+    private static function isOtherPortalPage(?string $formOrigin): bool
+    {
+        return ($formOrigin ?? 0) > 0;
+    }
+
+    /**
+     * Callers that build the array by hand may use integers, which a real query never holds.
+     *
+     * @param array<array-key, mixed>|null $get
+     */
+    private static function arrayValue(?array $get, string $key): ?string
+    {
+        $value = $get[$key] ?? null;
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        return is_string($value) ? $value : null;
     }
 
     /**
@@ -144,7 +192,7 @@ class CoreFormToPortalUtility
                         document.forms[0].submit();
                     }
             ';
-            if (($mode == "update") && $patientPortalOther && !empty($formid)) {
+            if (($mode === "update") && $patientPortalOther && !empty($formid)) {
                 $ret .= 'parent.postMessage({formid:' . js_escape($formid) . '}, window.location.origin);';
             }
             $ret .= '
@@ -195,7 +243,7 @@ class CoreFormToPortalUtility
         $formDirs = scandir(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/");
         foreach ($formDirs as $formDir) {
             if (
-                !in_array($formDir, [".", "..", "LBF"]) &&
+                !in_array($formDir, [".", "..", "LBF"], true) &&
                 file_exists(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/" . $formDir . "/patient_portal.php")
             ) {
                 $dirFormNames[] = $formDir;

@@ -18,8 +18,6 @@ class RestApiCreateEvent extends Event
     /**
      * RestApiCreateEvent constructor.
      *
-     * @param $route_map
-     * @param $fhir_route_map
      * @param HttpRestRequest $restRequest
      */
     public function __construct(private $route_map, private $fhir_route_map, private $portal_route_map, private $restRequest = null)
@@ -50,28 +48,16 @@ class RestApiCreateEvent extends Event
         return $this->portal_route_map;
     }
 
-    /**
-     * @param $route
-     * @param $action
-     */
     public function addToRouteMap($route, $action)
     {
         $this->route_map[$route] = $action;
     }
 
-    /**
-     * @param $route
-     * @param $action
-     */
     public function addToFHIRRouteMap($route, $action)
     {
         $this->fhir_route_map[$route] = $action;
     }
 
-    /**
-     * @param $route
-     * @param $action
-     */
     public function addToPortalRouteMap($route, $action)
     {
         $this->portal_route_map[$route] = $action;

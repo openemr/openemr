@@ -416,7 +416,7 @@ class SearchFieldStatementResolver
      */
     private static function adjustTimezoneToLocalTime(\DateTimeInterface $dateTime)
     {
-        if ($dateTime instanceof \DateTimeImmutable || $dateTime instanceof \DateTime) {
+        if ($dateTime instanceof \DateTime) {
             $dateTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
         }
 

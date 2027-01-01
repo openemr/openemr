@@ -36,4 +36,6 @@ enum ClaimIssue
     case UnpaidAdjustment;
     /** The payer pended lines (reason 133). The rest posts, but the insurance level stays open. */
     case LinesPended;
+    /** Every line has no charge and isn't on the invoice. Nothing posted; the insurance level is left as it is. */
+    case NothingToPost;
 }

@@ -1,6 +1,6 @@
 <?php
 
-/** Copyright (C) 2014 Kevin Yeh <kevin.y@integralemr.com>
+/** @copyright Copyright (c) 2014 Kevin Yeh <kevin.y@integralemr.com>
  *
  * @package   OpenEMR
  * @author    Kevin Yeh <kevin.y@integralemr.com>

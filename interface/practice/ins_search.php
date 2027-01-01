@@ -27,11 +27,23 @@
 
 require_once(__DIR__ . "/../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\{AddressService, InsuranceCompanyService, PhoneNumberService};
+
+// Searching, adding and updating companies is part of entering a patient's insurance.
+// Demographics addonly searches and adds; updating an existing company takes write.
+$canEditCompanies = AclMain::aclCheckCore('patients', 'demo', '', 'write') || AclMain::aclCheckCore('admin', 'practice', '', 'write');
+if (!$canEditCompanies && !AclMain::aclCheckCore('patients', 'demo', '', 'addonly')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo or admin/practice: Insurance Company Search/Add", xl("Insurance Company Search/Add"));
+}
 
 // Putting a message here will cause a popup window to display it.
 $info_msg = "";
@@ -41,6 +53,27 @@ $insuranceCompany = new InsuranceCompanyService();
 $phoneNumber = new PhoneNumberService();
 $ins_type_code_array = $insuranceCompany->getInsuranceTypes();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// A form_id that is present but not a string is tampered input. Refuse it
+// before any output, rather than let saveFromForm() read it as missing and
+// create a company.
+$formIdBag = CurrentRequest::get()->request;
+if ($formIdBag->has('form_id') && InputString::of($formIdBag, 'form_id') === null) {
+    http_response_code(400);
+    exit();
+}
+
+// Read the fields the same way the save below does.
+$formSave = InputString::of($formIdBag, 'form_save');
+$saving = ($formSave ?? '') !== '' || (InputString::of($formIdBag, 'form_update') ?? '') !== '';
+if (
+    $saving && !$canEditCompanies && $insuranceCompany->formUpdatesExisting([
+        'form_save' => $formSave,
+        'form_id' => InputString::of($formIdBag, 'form_id'),
+    ])
+) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo write or admin/practice: Insurance Company Update", xl("Insurance Company Search/Add"));
+}
 ?>
 <html>
 <head>
@@ -173,25 +206,31 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 <body class="body_top">
     <?php
-    $post = filter_input_array(INPUT_POST, [
-        'csrf_token_form' => FILTER_UNSAFE_RAW,
-        'form_save' => FILTER_UNSAFE_RAW,
-        'form_update' => FILTER_UNSAFE_RAW,
-        'form_id' => FILTER_UNSAFE_RAW,
-        'form_name' => FILTER_UNSAFE_RAW,
-        'form_attn' => FILTER_UNSAFE_RAW,
-        'form_addr1' => FILTER_UNSAFE_RAW,
-        'form_addr2' => FILTER_UNSAFE_RAW,
-        'form_city' => FILTER_UNSAFE_RAW,
-        'form_state' => FILTER_UNSAFE_RAW,
-        'form_country' => FILTER_UNSAFE_RAW,
-        'form_zip' => FILTER_UNSAFE_RAW,
-        'form_phone' => FILTER_UNSAFE_RAW,
-        'form_cms_id' => FILTER_UNSAFE_RAW,
-        'form_ins_type_code' => FILTER_UNSAFE_RAW,
-        'form_partner' => FILTER_UNSAFE_RAW,
-        'form_cqm_sop' => FILTER_UNSAFE_RAW,
-    ]);
+    $postBag = CurrentRequest::get()->request;
+    $post = [];
+    foreach (
+        [
+            'csrf_token_form',
+            'form_save',
+            'form_update',
+            'form_id',
+            'form_name',
+            'form_attn',
+            'form_addr1',
+            'form_addr2',
+            'form_city',
+            'form_state',
+            'form_country',
+            'form_zip',
+            'form_phone',
+            'form_cms_id',
+            'form_ins_type_code',
+            'form_partner',
+            'form_cqm_sop',
+        ] as $key
+    ) {
+        $post[$key] = InputString::of($postBag, $key);
+    }
 
     // If we are saving, then save and close the window.
     //
@@ -229,7 +268,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // Default $ins_co to [] (rather than null) so the form-rendering code
     // below can read $ins_co['name'] ?? '' etc. without a PHP 8 warning
     // about offset-access-on-null.
-    $ins_id = filter_input(INPUT_GET, 'ins', FILTER_VALIDATE_INT) ?: null;
+    $ins_id = InputInt::of(CurrentRequest::get()->query, 'ins') ?: null;
     // (array) so that getOneById's untyped return (could be false on
     // miss) collapses to [] for safe offset access below.
     $ins_co = (array) ($ins_id ? (new InsuranceCompanyService())->getOneById($ins_id) : []);
@@ -395,7 +434,9 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
                 <input type='button' value='<?php echo xla('Search'); ?>' class='btn btn-primary' onclick='dosearch()' />
                 <input type='submit' value='<?php echo xla('Save as New'); ?>' class='btn btn-primary' name='form_save' onmousedown='save_clicked=true' />
+                <?php if ($canEditCompanies) { ?>
                 <input type='submit' value='<?php echo xla('Update'); ?>' class='btn btn-primary' name='form_update' onmousedown='update_clicked=true' />
+                <?php } ?>
                 <input type='button' value='<?php echo xla('Clear'); ?>' class='btn btn-primary' onclick='clearForm()' />
                 <input type='button' value='<?php echo xla('Cancel'); ?>' class='btn btn-primary' onclick='window.close();' />
 

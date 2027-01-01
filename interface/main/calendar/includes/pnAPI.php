@@ -1,31 +1,21 @@
 <?php
 
+/**
+ * The PostNuke API
+ *
+ * Part of the PostNuke Content Management System.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jim McDonald
+ * @copyright Copyright (c) 2001 by the Post-Nuke Development Team <http://www.postnuke.com/>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
+
 use Doctrine\DBAL\Connection;
 use OpenEMR\BC\Database;
-
-// $Id$
-// ----------------------------------------------------------------------
-// PostNuke Content Management System
-// Copyright (C) 2001 by the Post-Nuke Development Team.
-// http://www.postnuke.com/
-// ----------------------------------------------------------------------
-// LICENSE
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License (GPL)
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// To read the license please visit http://www.gnu.org/copyleft/gpl.html
-// ----------------------------------------------------------------------
-// Original Author of file: Jim McDonald
-// Purpose of file: The PostNuke API
-// ----------------------------------------------------------------------
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\PostCalendar\RequestInput;
 
 /*
  *
@@ -33,47 +23,17 @@ use OpenEMR\BC\Database;
  *
  */
 
-/*        Allows Postnuke to work with register_globals set to off
- *        Patch for php 4.2.x or greater
- */
-
-if (ini_get('register_globals') != 1) {
-    $supers = ['_REQUEST',
-                            '_ENV',
-                            '_SERVER',
-                            '_POST',
-                            '_GET',
-                            '_COOKIE',
-                            '_SESSION',
-                            '_FILES',
-                            '_GLOBALS' ];
-
-    foreach ($supers as $__s) {
-        if ((isset(${$__s})) && (is_array(${$__s}))) {
-            extract(${$__s}, EXTR_OVERWRITE);
-        }
-    }
-
-    unset($supers);
-}
-
-
 /*
  * State of modules
  */
-define('_PNMODULE_STATE_UNINITIALISED', 1);
-define('_PNMODULE_STATE_INACTIVE', 2);
 define('_PNMODULE_STATE_ACTIVE', 3);
 define('_PNMODULE_STATE_MISSING', 4);
-define('_PNMODULE_STATE_UPGRADED', 5);
 
 /*
  * Core version informations - should be upgraded on each release for
  * better control on config settings
  */
 define('_PN_VERSION_NUM', "0.7.2.6-Phoenix");
-define('_PN_VERSION_ID', "PostNuke");
-define('_PN_VERSION_SUB', "Phoenix");
 
 /*
  * Fake module for config vars
@@ -189,6 +149,7 @@ function pnConfigGetVar(string $name)
  * <br />
  * Carries out a number of initialisation tasks to get PostNuke up and
  * running.
+ *
  * @returns void
  */
 function pnInit(): bool
@@ -226,6 +187,7 @@ function pnDBGetConn(): Connection
 
 /**
  * get a list of database tables
+ *
  * @returns array
  * @return array of database tables
  */
@@ -237,56 +199,22 @@ function pnDBGetTables()
 }
 
 /**
- * clean user input
- * <br />
- * Gets a global variable, cleaning it up to try to ensure that
- * hack attacks don't work
- * @param mixed $name of variable to get
- * @param mixed ...$args
- * @return mixed prepared variable if only one variable passed in, otherwise an array of prepared variables
+ * Read request parameters by name.
+ *
+ * Despite the function's name, nothing is cleaned: callers must escape.
+ *
+ * @see RequestInput for where values come from
+ * @return mixed the value when given one name, otherwise a list of values
  */
-function pnVarCleanFromInput()
+function pnVarCleanFromInput(string ...$names): mixed
 {
-    $search = ['|</?\s*SCRIPT.*?>|si',
-                    '|</?\s*FRAME.*?>|si',
-                    '|</?\s*OBJECT.*?>|si',
-                    '|</?\s*META.*?>|si',
-                    '|</?\s*APPLET.*?>|si',
-                    '|</?\s*LINK.*?>|si',
-                    '|</?\s*IFRAME.*?>|si',
-                    '|STYLE\s*=\s*"[^"]*"|si'];
-
-    $replace = [''];
-
-    $resarray = [];
-    foreach (func_get_args() as $var) {
-    // Get var
-        global ${$var};
-        if (empty($var)) {
-            return;
-        }
-
-        $ourvar = ${$var};
-        if (!isset($ourvar)) {
-            array_push($resarray, null);
-            continue;
-        }
-
-        if (empty($ourvar)) {
-            array_push($resarray, $ourvar);
-            continue;
-        }
-
-        // Add to result array
-        array_push($resarray, $ourvar);
+    $input = new RequestInput(CurrentRequest::get());
+    $values = [];
+    foreach ($names as $name) {
+        $values[] = $input->get($name);
     }
 
-    // Return vars
-    if (func_num_args() === 1) {
-        return $resarray[0];
-    } else {
-        return $resarray;
-    }
+    return count($values) === 1 ? $values[0] : $values;
 }
 
 /**
@@ -294,6 +222,7 @@ function pnVarCleanFromInput()
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -327,7 +256,7 @@ function pnVarPrepForDisplay()
 
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -344,6 +273,7 @@ function pnVarPrepForDisplay()
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected, except for allowed HTML tags which
  * are allowed through
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -396,7 +326,7 @@ function pnVarPrepHTMLDisplay()
         }
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -412,6 +342,7 @@ function pnVarPrepHTMLDisplay()
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * stored in a database exactly as expected
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -424,7 +355,7 @@ function pnVarPrepForStore()
         $ourvar = add_escape_custom($ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -441,6 +372,7 @@ function pnVarPrepForStore()
  * Gets a variable, cleaning it up such that any attempts
  * to access files outside of the scope of the PostNuke
  * system is not allowed
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -467,7 +399,7 @@ function pnVarPrepForOS()
         $ourvar = addslashes((string) $ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -512,6 +444,7 @@ function pnGetBaseURI(): string
 
 /**
  * get base URL for PostNuke
+ *
  * @returns string
  * @return string base URL for PostNuke
  */

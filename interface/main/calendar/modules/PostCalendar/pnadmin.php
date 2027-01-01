@@ -1,30 +1,15 @@
 <?php
 
-@define('__POSTCALENDAR__', 'PostCalendar');
 /**
- *  $Id$
+ * PostCalendar admin pages
  *
- *  PostCalendar::PostNuke Events Calendar Module
- *  Copyright (C) 2002  The PostCalendar Team
- *  http://postcalendar.tv
+ * Part of PostCalendar, an events calendar module for PostNuke.
  *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program; if not, write to the Free Software
- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- *
- *  To read the license please read the docs/license.txt or visit
- *  http://www.gnu.org/copyleft/gpl.html
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    The PostCalendar Team
+ * @copyright Copyright (c) 2002 The PostCalendar Team <http://postcalendar.tv>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
  */
 
 use OpenEMR\Common\Acl\AclExtended;
@@ -36,6 +21,8 @@ use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\Services\Storage\CacheDirectory;
+
+@define('__POSTCALENDAR__', 'PostCalendar');
 
 //=========================================================================
 //  Load the API Functions
@@ -145,7 +132,7 @@ EOF;
         $tmp = $color[$i];
         if (strlen((string) $tmp) !== 7 || $tmp[0] != "#") {
             $e = $tmp . " size " . strlen((string) $tmp) . " at 0 " . $tmp[0];
-            $body .= $output->generateText(postcalendar_admin_categories($msg, "You entered an invalid color(USE Pick) $e!"));
+            $body .= $output->generateText(postcalendar_admin_categories($msg, "You entered an invalid color $e!"));
             return $output->GetOutput($body);
         }
     }
@@ -175,25 +162,15 @@ EOF;
         }
     }
     $new_duration = ($new_durationh * (60 * 60)) + ($new_durationm * 60);
-    $event_recurrspec = serialize(compact(
-        'event_repeat_freq',
-        'event_repeat_freq_type',
-        'event_repeat_on_num',
-        'event_repeat_on_day',
-        'event_repeat_on_freq'
-    ));
-    $new_event_recurrspec = serialize(compact(
-        'new_event_repeat_freq',
-        'new_event_repeat_freq_type',
-        'new_event_repeat_on_num',
-        'new_event_repeat_on_day',
-        'new_event_repeat_on_freq'
-    ));
+    $event_recurrspec = serialize(['event_repeat_freq' => $event_repeat_freq, 'event_repeat_freq_type' => $event_repeat_freq_type, 'event_repeat_on_num' => $event_repeat_on_num, 'event_repeat_on_day' => $event_repeat_on_day, 'event_repeat_on_freq' => $event_repeat_on_freq]);
+    $new_event_recurrspec = serialize(['new_event_repeat_freq' => $new_event_repeat_freq, 'new_event_repeat_freq_type' => $new_event_repeat_freq_type, 'new_event_repeat_on_num' => $new_event_repeat_on_num, 'new_event_repeat_on_day' => $new_event_repeat_on_day, 'new_event_repeat_on_freq' => $new_event_repeat_on_freq]);
     if (is_array($del)) {
         $dels = implode(',', $del);
         $delText = _PC_DELETE_CATS . $dels . '.';
     }
-    $body .= $output->generateFormStart(pnModURL(__POSTCALENDAR__, 'admin', 'categoriesUpdate'));
+    // pnModURL() returns false only without a host; keep the empty action that false printed as.
+    $categoriesUpdateUrl = pnModURL(__POSTCALENDAR__, 'admin', 'categoriesUpdate');
+    $body .= $output->generateFormStart($categoriesUpdateUrl === false ? '' : $categoriesUpdateUrl);
     $body .= $output->generateText(_PC_ARE_YOU_SURE);
     $body .= $output->generateLinebreak(2);
     // deletions
@@ -342,13 +319,7 @@ function postcalendar_admin_categoriesUpdate(): string
                 $event_repeat_on_day = $event_recurrspec_array['event_repeat_on_day'][$i];
                 $event_repeat_on_freq = $event_recurrspec_array['event_repeat_on_freq'][$i];
 
-                $recurrspec = serialize(compact(
-                    'event_repeat_freq',
-                    'event_repeat_freq_type',
-                    'event_repeat_on_num',
-                    'event_repeat_on_day',
-                    'event_repeat_on_freq'
-                ));
+                $recurrspec = serialize(['event_repeat_freq' => $event_repeat_freq, 'event_repeat_freq_type' => $event_repeat_freq_type, 'event_repeat_on_num' => $event_repeat_on_num, 'event_repeat_on_day' => $event_repeat_on_day, 'event_repeat_on_freq' => $event_repeat_on_freq]);
 
                 $dur = ( ($durationh[$i] * (60 * 60)) + ($durationm[$i] * 60));
 
@@ -370,15 +341,14 @@ function postcalendar_admin_categoriesUpdate(): string
 		                             	 aco_spec = '" . pnVarPrepForStore($aco[$k]) . "'
 		                             WHERE pc_catid = '" . pnVarPrepForStore($i) . "'";
 
-                array_push($updates, $update_sql);
+                $updates[] = $update_sql;
                 unset($recurrspec);
                 unset($dur);
             }
         }
     }
-
-
-    $e =  $msg = '';
+    $e = '';
+    $msg = '';
     if (!pnModAPIFunc(__POSTCALENDAR__, 'admin', 'updateCategories', ['updates' => $updates])) {
         $e .= 'UPDATE FAILED';
     }
@@ -424,8 +394,8 @@ function postcalendar_admin_categoriesUpdate(): string
 }
 
 /**
-* Creates a new category
-*/
+ * Creates a new category
+ */
 function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
 {
     extract($args);
@@ -505,7 +475,6 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign_by_ref('ModuleDirectory', $modir);
     $tpl->assign_by_ref('all_categories', $all_categories);
 
-    $tpl->assign('pcDir', $modir);
     $tpl->assign('action', pnModURL(__POSTCALENDAR__, 'admin', 'categoriesConfirm'));
     $tpl->assign('adminmenu', postcalendar_adminmenu("category"));
     $tpl->assign('BGCOLOR2', OEGlobalsBag::getInstance()->get('style')['BGCOLOR2']);
@@ -521,7 +490,6 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('_PC_CAT_COLOR', _PC_CAT_COLOR);
     $tpl->assign('_PC_CAT_DELETE', _PC_CAT_DELETE);
     $tpl->assign('_PC_CAT_DUR', _PC_CAT_DUR);
-    $tpl->assign('_PC_COLOR_PICK_TITLE', _PC_COLOR_PICK_TITLE);
     $tpl->assign('_EDIT_PC_CONFIG_CATDETAILS', _EDIT_PC_CONFIG_CATDETAILS);
     $tpl->assign("_PC_ACTIVE", _PC_ACTIVE);
     $tpl->assign("_PC_SEQ", _PC_SEQ);
@@ -540,7 +508,7 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('NEW_CAT_TITLE', _PC_NEW_CAT_TITLE);
     $tpl->assign('InputNoRepeat', 'event_repeat');
     $tpl->assign('ValueNoRepeat', '0');
-    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) === 0 ? 'checked' : '');
+    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) == 0 ? 'checked' : '');
     $tpl->assign('InputRepeat', 'event_repeat');
     $tpl->assign('ValueRepeat', '1');
     $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) === 1 ? 'checked' : '');
@@ -551,9 +519,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [REPEAT_EVERY,REPEAT_EVERY_OTHER,REPEAT_EVERY_THIRD,REPEAT_EVERY_FOURTH];
     $repeat_freq = [];
     foreach ($in as $k => $v) {
-        array_push($repeat_freq, ['value' => $keys[$k],
+        $repeat_freq[] = ['value' => $keys[$k],
                                       'selected' => ($keys[$k] == ($event_repeat_freq ?? null) ? 'selected' : ''),
-                                      'name' => $v]);
+                                      'name' => $v];
     }
     $tpl->assign('InputRepeatFreq', 'event_repeat_freq');
     if (empty($event_repeat_freq) || $event_repeat_freq < 1) {
@@ -567,9 +535,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [REPEAT_EVERY_DAY,REPEAT_EVERY_WORK_DAY,REPEAT_EVERY_WEEK,REPEAT_EVERY_MONTH,REPEAT_EVERY_YEAR];
     $repeat_freq_type = [];
     foreach ($in as $k => $v) {
-        array_push($repeat_freq_type, ['value' => $keys[$k],
+        $repeat_freq_type[] = ['value' => $keys[$k],
                                            'selected' => ($keys[$k] == ($event_repeat_freq_type ?? null) ? 'selected' : ''),
-                                           'name' => $v]);
+                                           'name' => $v];
     }
     $tpl->assign('InputRepeatFreqType', 'event_repeat_freq_type');
     $tpl->assign('InuptRepeatFreq', '' . 'event_repeat_freq');
@@ -596,13 +564,11 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('ValueNoEnd', '0');
     $tpl->assign('ValueEnd', '1');
 
-    if (empty($end_date_type)) {
-        $end_date_type = [];
-    }
+    $end_date_type = [];
     foreach ($in as $k => $v) {
-        array_push($end_date_type, ['value' => $keys[$k],
-                                           'selected' => ($keys[$k] == $end_date_type ? 'selected' : ''),
-                                           'name' => $v]);
+        $end_date_type[] = ['value' => $keys[$k],
+                                           'selected' => '',
+                                           'name' => $v];
     }
     unset($in);
 
@@ -615,9 +581,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [REPEAT_ON_1ST,REPEAT_ON_2ND,REPEAT_ON_3RD,REPEAT_ON_4TH,REPEAT_ON_LAST];
     $repeat_on_num = [];
     foreach ($in as $k => $v) {
-        array_push($repeat_on_num, ['value' => $keys[$k],
+        $repeat_on_num[] = ['value' => $keys[$k],
                                         'selected' => ($keys[$k] == ($event_repeat_on_num ?? null) ? 'selected' : ''),
-                                        'name' => $v]);
+                                        'name' => $v];
     }
     $tpl->assign('InputRepeatOnNum', 'event_repeat_on_num');
     $tpl->assign('repeat_on_num', $repeat_on_num);
@@ -627,9 +593,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [REPEAT_ON_SUN,REPEAT_ON_MON,REPEAT_ON_TUE,REPEAT_ON_WED,REPEAT_ON_THU,REPEAT_ON_FRI,REPEAT_ON_SAT];
     $repeat_on_day = [];
     foreach ($in as $k => $v) {
-        array_push($repeat_on_day, ['value' => $keys[$k],
+        $repeat_on_day[] = ['value' => $keys[$k],
                                         'selected' => ($keys[$k] == ($event_repeat_on_day ?? null) ? 'selected' : ''),
-                                        'name' => $v]);
+                                        'name' => $v];
     }
     $tpl->assign('InputRepeatOnDay', 'event_repeat_on_day');
     $tpl->assign('repeat_on_day', $repeat_on_day);
@@ -639,9 +605,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [TYPE_ON_PATIENT,TYPE_ON_PROVIDER,TYPE_ON_CLINIC,TYPE_ON_THERAPY_GROUP];
     $cat_type = [];
     foreach ($in as $k => $v) {
-        array_push($cat_type, ['value' => $keys[$k],
+        $cat_type[] = ['value' => $keys[$k],
                                         'selected' => ($keys[$k] == ($value_cat_type ?? null) ? 'selected' : ''),
-                                        'name' => $v]);
+                                        'name' => $v];
     }
     $tpl->assign('InputCatType', 'value_cat_type');
     $tpl->assign('cat_type', $cat_type);
@@ -651,9 +617,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $keys = [REPEAT_ON_MONTH,REPEAT_ON_2MONTH,REPEAT_ON_3MONTH,REPEAT_ON_4MONTH,REPEAT_ON_6MONTH,REPEAT_ON_YEAR];
     $repeat_on_freq = [];
     foreach ($in as $k => $v) {
-        array_push($repeat_on_freq, ['value' => $keys[$k],
+        $repeat_on_freq[] = ['value' => $keys[$k],
                                          'selected' => ($keys[$k] == ($event_repeat_on_freq ?? null) ? 'selected' : ''),
-                                         'name' => $v]);
+                                         'name' => $v];
     }
     $tpl->assign('InputRepeatOnFreq', 'event_repeat_on_freq');
     if (empty($event_repeat_on_freq) || $event_repeat_on_freq < 1) {
@@ -675,9 +641,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('ACO_List', $acoList);
 
     if (isset($data_loaded)) {
-        $form_hidden = "<input type=\"hidden\" name=\"is_update\" value=\"" . attr($is_update ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"pc_event_id\" value=\"" . attr($pc_event_id ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"data_loaded\" value=\"" . attr($data_loaded) . "\" />";
+        $form_hidden = '<input type="hidden" name="is_update" value="' . attr($is_update ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="pc_event_id" value="' . attr($pc_event_id ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="data_loaded" value="' . attr($data_loaded) . '" />';
         $tpl->assign('FormHidden', $form_hidden);
     }
 
@@ -700,26 +666,6 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
 function postcalendar_adminmenu($menuItem): string
 {
     global $bgcolor1, $bgcolor2;
-
-    if (!defined('_AM_VAL')) {
-        define('_AM_VAL', 1);
-    }
-
-    if (!defined('_PM_VAL')) {
-        define('_PM_VAL', 2);
-    }
-
-    if (!defined('_EVENT_APPROVED')) {
-        define('_EVENT_APPROVED', 1);
-    }
-
-    if (!defined('_EVENT_QUEUED')) {
-        define('_EVENT_QUEUED', 0);
-    }
-
-    if (!defined('_EVENT_HIDDEN')) {
-        define('_EVENT_HIDDEN', -1);
-    }
 
     $categoryURL  = pnModURL(__POSTCALENDAR__, 'admin', 'categories');
     $cacheURL     = pnModURL(__POSTCALENDAR__, 'admin', 'clearCache');
@@ -804,21 +750,21 @@ function postcalendar_admin_testSystem(): string
 
     $pnVersion = defined('_PN_VERSION_NUM') ? _PN_VERSION_NUM : pnConfigGetVar('Version_Num');
 
-    array_push($infos, ['CMS Version', $pnVersion]);
-    array_push($infos, ['Sitename', pnConfigGetVar('sitename')]);
-    array_push($infos, ['url', pnGetBaseURL()]);
-    array_push($infos, ['PHP Version', phpversion()]);
+    $infos[] = ['CMS Version', $pnVersion];
+    $infos[] = ['Sitename', pnConfigGetVar('sitename')];
+    $infos[] = ['url', pnGetBaseURL()];
+    $infos[] = ['PHP Version', phpversion()];
     $safe_mode = (bool) ini_get('safe_mode') ? "On" : "Off";
-    array_push($infos, ['PHP safe_mode', $safe_mode]);
+    $infos[] = ['PHP safe_mode', $safe_mode];
     $safe_mode_gid = (bool) ini_get('safe_mode_gid') ? "On" : "Off";
-    array_push($infos, ['PHP safe_mode_gid', $safe_mode_gid]);
+    $infos[] = ['PHP safe_mode_gid', $safe_mode_gid];
     $base_dir = ini_get('open_basedir');
     $open_basedir = !empty($base_dir) ? "$base_dir" : "NULL";
-    array_push($infos, ['PHP open_basedir', $open_basedir]);
-    array_push($infos, ['SAPI', php_sapi_name()]);
-    array_push($infos, ['OS', php_uname()]);
-    array_push($infos, ['WebServer', $__SERVER['SERVER_SOFTWARE']]);
-    array_push($infos, ['Module dir', "modules/$pcDir"]);
+    $infos[] = ['PHP open_basedir', $open_basedir];
+    $infos[] = ['SAPI', php_sapi_name()];
+    $infos[] = ['OS', php_uname()];
+    $infos[] = ['WebServer', $__SERVER['SERVER_SOFTWARE']];
+    $infos[] = ['Module dir', "modules/$pcDir"];
 
     /** @var array{version: string} $modversion */
     $modversion = ['version' => ''];
@@ -830,7 +776,7 @@ function postcalendar_admin_testSystem(): string
         $error .= "new version $modversion[version] installed but not updated!";
         $error .= '</div>';
     }
-    array_push($infos, ['Module version', $version . " $error"]);
+    $infos[] = ['Module version', $version . " $error"];
 
     // Modern Smarty (vendor/smarty/smarty) is still in OpenEMR for the
     // non-calendar pages that extend Controller. Surface its version
@@ -843,12 +789,12 @@ function postcalendar_admin_testSystem(): string
     } elseif (!is_writable($smartyCompileDir)) {
         $smartyCompileDirError = ' <span class="text-danger">' . xlt('compile dir not writeable') . '</span>';
     }
-    array_push($infos, ['Smarty version', Smarty::SMARTY_VERSION]);
-    array_push($infos, ['Smarty compile dir', $smartyCompileDir . $smartyCompileDirError]);
+    $infos[] = ['Smarty version', Smarty::SMARTY_VERSION];
+    $infos[] = ['Smarty compile dir', $smartyCompileDir . $smartyCompileDirError];
 
     // Twig has no on-disk cache configured by TwigContainer, so there's
     // no equivalent compile-dir to report. Note the version for parity.
-    array_push($infos, ['Twig version', \Twig\Environment::VERSION]);
+    $infos[] = ['Twig version', \Twig\Environment::VERSION];
 
     if (AclMain::aclCheckCore('admin', 'super')) {
         $header = "<head><title>" . xlt("Diagnostics") . "</title></head><body>";

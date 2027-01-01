@@ -68,7 +68,7 @@ function convertToDataArray($data_array): array
     while ($row = sqlFetchArray($data_array)) {
         // admin date
         $temp_date = new DateTime($row['administered_date']);
-        $data[$current][xl('Date') . "\n" . xl('Admin')] = $temp_date->format('Y-m-d H:i'); // ->format('%Y-%m-%d %H:%i');
+        $data[$current][xl('Date') . "\n" . xl('Admin')] = $temp_date->format('Y-m-d H:i');
 
         // Vaccine
         // Figure out which name to use (ie. from cvx list or from the custom list)
@@ -97,7 +97,7 @@ function convertToDataArray($data_array): array
             $temp_date = new DateTime($row['expiration_date']);
             $data[$current][xl('Expiration') . "\n" . xl('Date')] = $temp_date->format('Y-m-d');
         } else {
-            $data[$current][xl('Expiration') . "\n" . xl('Date')] = '';// $temp_date->format('Y-m-d');
+            $data[$current][xl('Expiration') . "\n" . xl('Date')] = '';
         }
 
         // Manufacturer
@@ -138,9 +138,6 @@ function printHTML($res, $res2, $data, $title): void
     $res['facility_address'] = preg_replace($patterns, $replace, $res['facility_address']);
     $res2['patient_address'] = text($res2['patient_address']);
     $res2['patient_address'] = preg_replace($patterns, $replace, $res2['patient_address']);
-
-  // deal with bug (last array index is empty)
-  // array_pop($data);
 
     ?>
 
@@ -248,7 +245,7 @@ function printHTML($res, $res2, $data, $title): void
                 echo "<tr>";
                 foreach ($rowData as $value) {
                     // shading of cells
-                    if ($j === 0) {
+                    if ($j == 0) {
                         echo "<td>";
                     } elseif ($j % 2) {
                         echo "<td class ='odd'>";

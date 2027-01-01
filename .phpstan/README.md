@@ -52,6 +52,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
 - `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
 - `filter_input()`, `filter_input_array()` and `filter_has_var()` (read the Symfony `Request` input bags instead)
+- `base64_decode()` (use `ParagonIE\ConstantTime\Base64::decode()` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -154,6 +155,31 @@ if ($id === 0) {
 ```
 
 `getInt()` and `getString()` throw `BadRequestException` when the client sends an array, and `getInt()` also throws for a value that is not an integer. For a string field that may arrive as an array, `OpenEMR\Common\Http\InputString::of()` returns `null` instead.
+
+**Rationale for base64_decode:** In strict mode it returns `false` on bad input, which a caller can miss and pass on as `''`. Without strict mode it never fails: it drops every byte outside the base64 alphabet, decodes through misplaced padding, and turns bad input into wrong bytes. `ParagonIE\ConstantTime\Base64::decode($s, true)` returns a `string` and throws `RangeException` instead. `base64_encode()` cannot fail and stays allowed. Error identifier: `openemr.forbiddenBase64Decode`.
+
+**Before (❌ Forbidden):**
+```php
+$raw = base64_decode($value, true);
+if ($raw === false) {
+    return null;
+}
+```
+
+**After (✅ Recommended):**
+```php
+use ParagonIE\ConstantTime\Base64;
+
+try {
+    $raw = Base64::decode($value, true);
+} catch (\RangeException) {
+    return null;
+}
+```
+
+`Base64::decode($s, true)` also rejects two inputs that strict `base64_decode()` accepts: whitespace anywhere in the input, and non-zero bits after the last full byte (`YR==`). If the input can carry line breaks, such as MIME or PEM text, remove them on purpose before decoding. `StrictBase64DecodeToConstantTimeRector` converts the strict calls whose `false` handling carries over, and skips the rest.
+
+`OpenEMR\Common\Utils\LenientBase64::decode()` keeps the non-strict behavior for calls whose input has not been checked yet. Don't add new callers; move existing ones to `Base64::decode($s, true)` once their input is known to be canonical.
 
 ### ForbiddenClassesRule
 
@@ -349,6 +375,7 @@ $data = json_decode($response->getBody()->getContents(), true);
 - `echo`, including `<?= ?>`
 - `print`
 - `printf()`, `vprintf()`, `readfile()`, `fpassthru()`
+- `header()` and `http_response_code()`: set headers and the status on the `Response` instead
 
 The rule reads the whole file, so output after an `exit` or `return`, which PHPStan otherwise skips as unreachable, still counts.
 
@@ -393,6 +420,37 @@ return new Response($twig->render('example/rows.html.twig', [
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
+### HandBuiltQueryStringRule and HandBuiltQueryStringTemplateRule
+
+**Purpose:** Prevents joining URL query parameters by hand. `OpenEMR\Common\Http\QueryString` encodes every key and value, so none can be forgotten.
+
+**What they catch:**
+- A literal ending in `?key=`, `&key=` or `&amp;key=` joined to a value, by concatenation or interpolation
+- `key=` on its own between a runtime value and another value, because the first may be a URL: `$url . 'document_id=' . $id`
+- A key that is itself a runtime value: `'&' . $name . '=' . $value`
+- In templates, the same patterns made of inline HTML and `echo`, including JavaScript that joins an echoed value: `'x.php?id=' + <?php echo js_url($id); ?>`
+
+**What they don't catch:** URLs joined entirely in JavaScript, URLs in Twig or Smarty templates, and `sprintf()` formats such as `'x.php?id=%s'`.
+
+**Not every finding should be converted:** the rules match text, so they also flag strings that only look like URLs. A SMART scope (`patient/Observation.rs?category=...`), a FHIR conditional reference (`Patient?identifier=system|value`), and a stored FHIR resource path are compared literally, and encoding them breaks the match. Leave those as they are.
+
+**Baseline:** existing occurrences are in `.phpstan/baseline/openemr.handBuiltQueryString.php`, counted per file and per key.
+
+**Before (❌ Forbidden):**
+```php
+$url = 'summary.php?set_pid=' . urlencode($pid) . '&mode=' . urlencode($mode);
+```
+
+**After (✅ Recommended):**
+```php
+use OpenEMR\Common\Http\QueryString;
+
+$url = 'summary.php?' . QueryString::build(['set_pid' => $pid, 'mode' => $mode]);
+$url = QueryString::append($url, ['page' => $page]); // Adds '?' or '&' as needed
+```
+
+The result is URL-encoded only. Escape it where it is printed, with `attr()` or `js_escape()`. For values PHPStan cannot type yet, such as database rows, use `buildUntyped()` or `appendUntyped()`.
+
 ### RequireStrictTypesRule
 
 **Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.
@@ -416,6 +474,8 @@ To regenerate the baseline after fixing violations:
 ```bash
 composer phpstan-baseline
 ```
+
+Editing these files by hand makes CI much more likely to fail: the PHPStan check fails when they differ from what this command generates, and a syntax error in any of them stops PHPStan from starting. The command also records any new errors, so check that the diff adds none.
 
 To wipe and rebuild the baseline from scratch (ignoring whatever is currently on disk):
 

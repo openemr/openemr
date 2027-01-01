@@ -110,9 +110,11 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
         $visit_provider = (int)$provider[0];
         $counselors = implode(',', $provider);
     } elseif ($provider) {
-        $visit_provider = $counselors = (int)$provider;
+        $visit_provider = (int)$provider;
+        $counselors = $visit_provider;
     } else {
-        $visit_provider = $counselors = null;
+        $visit_provider = null;
+        $counselors = null;
     }
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -280,6 +282,7 @@ function update_event($eid, \DateTimeImmutable $day): void
         $args['form_prefcat'] = $origEvent['pc_prefcatid'];
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
+        $args['followup_interval'] = is_array($origEvent) ? $origEvent['pc_followup_interval'] : null;
         InsertEvent($args, 'payment');
 }
 //===============================================================================
@@ -312,7 +315,12 @@ function check_event_exist($eid)
 //===============================================================================
 // insert an event
 // $args is mainly filled with content from the POST http var
-function InsertEvent($args, $from = 'general')
+/**
+ * @param array<mixed> $args
+ * @param bool $track false leaves out the Flow Board row, whose listeners hear of the appointment.
+ *                    A caller that inserts inside a transaction adds it after the commit.
+ */
+function InsertEvent($args, string $from = 'general', bool $track = true): ?int
 {
     $pc_recurrtype = '0';
     if (!empty($args['form_repeat']) || !empty($args['days_every_week'])) {
@@ -327,47 +335,49 @@ function InsertEvent($args, $from = 'general')
     $form_room = empty($args['form_room']) ? '' : $args['form_room'];
     $form_gid = empty($args['form_gid']) ? '' : $args['form_gid'];
     ;
-    if ($from == 'general') {
+    if ($from === 'general') {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $pc_eid = sqlInsert(
+        $pc_eid = QueryUtils::sqlInsert(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, pc_time, pc_hometext, " .
             "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room " .
-            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval " .
+            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?,NULLIF(?, ''))",
             [$args['form_category'],($args['new_multiple_value'] ?? ''),$args['form_provider'],$form_pid,$form_gid,
             $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room]
+            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? null]
         );
 
             // Manage tracker status.
-        if (!empty($form_pid)) {
+        if ($track && !in_array($form_pid, ['', '0'], true)) {
             manage_tracker_status($args['event_date'], $args['starttime'], $pc_eid, $form_pid, $session->get('authUser'), $args['form_apptstatus'], $args['form_room']);
         }
 
             OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); // used by manage tracker module to set correct encounter in tracker when check in
 
             return $pc_eid;
-    } elseif ($from == 'payment') {
+    } elseif ($from === 'payment') {
         sqlStatement(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location " .
-            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_followup_interval " .
+            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$args['form_category'],$args['new_multiple_value'],$args['form_provider'],$form_pid,$args['form_title'],
                 $args['event_date'],fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
                 $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'], $args['locationspec'],
             1,
             1,
             (int)$args['facility'],
-            (int)$args['billing_facility']]
+            (int)$args['billing_facility'],
+            $args['followup_interval'] ?? null]
         );
     }
+    return null;
 }
 //================================================================================================================
 /**

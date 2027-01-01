@@ -94,7 +94,24 @@ class SessionUtil
 
     public const DEFAULT_GC_MAXLIFETIME = 14400; // 4 hours
 
-    private static ?SessionHandlerInterface $sessionHandler;
+    private static ?SessionHandlerInterface $sessionHandler = null;
+
+    /**
+     * HttpSessionFactory creates a WriteThroughSession that manages its own write lock.
+     * It can differ from the active session held by SessionWrapperFactory.
+     */
+    public static function setSessionAttribute(SessionInterface $session, string $key, mixed $value): void
+    {
+        $factory = SessionWrapperFactory::getInstance();
+        if ($factory->isSessionActive() && $factory->getActiveSession() === $session) {
+            self::withWritableSession(static function (SessionInterface $active) use ($key, $value): void {
+                $active->set($key, $value);
+            });
+            return;
+        }
+
+        $session->set($key, $value);
+    }
 
     /**
      * @param string|array<string, mixed> $session_key_or_array
@@ -278,7 +295,8 @@ class SessionUtil
     /**
      * Get the session handler based on environment settings.
      */
-    public static function getSessionHandler(): ?SessionHandlerInterface {
+    public static function getSessionHandler(): ?SessionHandlerInterface
+    {
         if (!isset(self::$sessionHandler)) {
             // handler defaults to symfony default handler, but if using predis sentinel, then get that handler
             $handler = null;

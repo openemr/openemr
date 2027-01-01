@@ -12,6 +12,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -64,7 +65,8 @@ if ($_POST['mode'] === 'save_profile_groups') {
 
 if ($_POST['mode'] === 'save_groups') {
     $groups = json_decode(($_POST['groups'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
-    $master_ids = $work_ids = [];
+    $master_ids = [];
+    $work_ids = [];
     foreach ($groups as $group) {
         if (empty($group)) {
             continue;
@@ -122,7 +124,7 @@ if (!isset($_GET['render_group_assignments'])) {
         Header::setupHeader(['opener','datetime-picker', 'sortablejs']);
     } else {
         Header::setupHeader(['opener','datetime-picker']); ?>
-        <script src="<?php echo $globalsBag->getString('web_root'); ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $globalsBag->get('v_js_includes'); ?>"></script>
+        <script src="<?php echo attr($globalsBag->getString('web_root') . '/portal/public/assets/sortablejs/Sortable.min.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <?php } ?>
 </head>
 <style>
@@ -280,7 +282,8 @@ if (!isset($_GET['render_group_assignments'])) {
                             <select name='searchby' id='searchby' class="form-control form-control-sm ml-1">
                                 <option value="Last"><?php echo xlt('Name'); ?></option>
                                 <option value='Issues'<?php if (!empty($searchby) && ($searchby === 'Issues')) {
-                                    echo ' selected'; } ?>><?php echo xlt('Problems or Code'); ?></option>
+                                    echo ' selected';
+                                                      } ?>><?php echo xlt('Problems or Code'); ?></option>
                             </select>
                             <div class='input-group'>
                                 <input type='text' class="form-control form-control-sm" id='searchparm' name='searchparm' value='<?php echo attr($_REQUEST['searchparm'] ?? ''); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname') ?>' placeholder='<?php echo xla('Search criteria.') ?>' />
@@ -328,7 +331,7 @@ if (!isset($_GET['render_group_assignments'])) {
                 <nav id='dispose' class='navbar navbar-light bg-light sticky-top'>
                     <div class='btn-group ml-auto'>
                         <button type='button' class='btn btn-primary btn-save btn-sm' onclick='return submitGroups();'><?php echo xlt('Save'); ?></button>
-                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php /* echo xlt('Quit'); */?></button>
+                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php echo xlt('Quit'); ?></button>
                         <span id='search_spinner' class="d-none"><i class='fa fa-spinner fa-spin fa-2x ml-1'></i></span>
                     </div>
                 </nav>
@@ -374,7 +377,7 @@ if (!isset($_GET['render_group_assignments'])) {
         Header::setupHeader(['opener','datetime-picker', 'sortablejs']);
     } else {
         Header::setupHeader(['opener','datetime-picker']); ?>
-        <script src="<?php echo $globalsBag->getString('web_root'); ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $globalsBag->get('v_js_includes'); ?>"></script>
+        <script src="<?php echo attr($globalsBag->getString('web_root') . '/portal/public/assets/sortablejs/Sortable.min.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <?php } ?>
 </head>
 <style>

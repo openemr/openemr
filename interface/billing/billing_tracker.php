@@ -19,6 +19,7 @@ use OpenEMR\Common\{
     Acl\AccessDeniedHelper,
     Acl\AclMain,
     Csrf\CsrfUtils,
+    Http\QueryString,
     Session\SessionWrapperFactory,
     Twig\TwigContainer
 };
@@ -45,7 +46,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     </style>
     <script type="text/javascript">
         $(document).ready(function() {
-            const serverUrl = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/ajax/billing_tracker_ajax.php?csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+            const serverUrl = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/library/ajax/billing_tracker_ajax.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
             // The control that opens a row's claims and messages. An icon element, not a glyph
             // written from CSS by font name: that stops showing when the icon font's name changes.
             const detailsToggle = '<button type="button" class="btn btn-link p-0 details-toggle" aria-expanded="false" title="'

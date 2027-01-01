@@ -12,11 +12,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+    use Symfony\Component\HttpFoundation\Response;
+
     require_once("../../../globals.php");
 
     $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
     $providerID = $_REQUEST['providerID'];
+
+    // Browsers refuse to run a script served as HTML when the response says
+    // X-Content-Type-Options: nosniff.
+    (new Response(headers: ['Content-Type' => 'text/javascript; charset=utf-8']))->sendHeaders();
 
 ?>
 var prior_field;
@@ -139,18 +145,16 @@ function submit_form(action) {
  *  In READ-ONLY mode the form is refreshed every 15 seconds showing changes made by the user with write privileges.
  */
 function code_400() {
-        //User lost ownership.  Just watching now...
-        //now we should get every variable and update the form, every 15 seconds...
+        //User lost ownership.  Just watching now, and updating the form every 15 seconds...
     $("#active_flag").html(" READ-ONLY ");
-    toggle_active_flags("off");
+        //toggle_active_flags() would make a READ-ONLY chart active again, so two refused saves must not both call it.
+    if (IMPPLAN_chart_active()) toggle_active_flags("off");
     alert("Another user has taken control of this form.\rEntering READ-ONLY mode.");
     update_READONLY();
     this_form_id = $("#form_id").val();
     $("#COPY_SECTION").val("READONLY");
-    update_chart = setInterval(function() {
-                               if ($("#chart_status").value == "on") { clearInterval(update_chart); }
-                               update_READONLY();
-                               }, 15000);
+    clearInterval(update_chart);
+    update_chart = setInterval(update_READONLY, 15000);
 }
 
 /**
@@ -935,12 +939,12 @@ function show_PRIORS_section(section,newValue) {
 function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
-    const params = new URLSearchParams({
+    const params = new URLSearchParams({ // DocumentController::retrieve_action() matches these query parameters by name.
+        controller: 'document', action: 'retrieve', patient_id: pid,
         document_id: newValue,
-        patient_id: pid,
         as_file: 'false'
     });
-    const result = base + '/controller.php?document&retrieve&' + params;
+    const result = base + '/controller.php?' + params;
     const cp_forward = '<button onclick="replace_CANVAS(\''+zone+'\',\''+result+'\'); return false;" id="Replace_Canvas_ANTSEG" class="ui-button ui-corner-all ui-widget"><?php echo xlt('Use this image'); ?></button>';
     const filler = "<div class='tools text-info'><?php echo xlt('Previous Encounter Drawings'); ?>: "+cp_forward+"</div><div class='borderShadow'><img src='"+result+"' alt='<?php echo xla("Loading prior image");?>...'></div>";
 
@@ -1045,13 +1049,13 @@ function editScripts(url) {
     var pid = $('#pid').val();
         var AddScript = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: '', pid: pid });
-            iam.location.href = base + "/controller.php?prescription&edit&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'edit', id: '', pid: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
         var ListScripts = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: pid });
-            iam.location.href = base + "/controller.php?prescription&list&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'list', id: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
 
         let title = 'Prescriptions';
@@ -1095,8 +1099,7 @@ function menu_select(zone) {
                }
                });
     }
-    if (zone =='Left_Panel') $("#left-panel-link").trigger('click');
-    if (zone =='Right_Panel') $("#right-panel-link").trigger('click');
+    if (zone =='Right_Panel') document.getElementById('right-panel-link').click();
     if (zone =='PRIORS') $("#PRIORS_ALL_minus_one").trigger("click");
     if (zone =='QP') show_QP();
     if (zone =='KB') show_KB();
@@ -1897,42 +1900,6 @@ function HPI_sync_heights() {
         $('#PMH_1').height($('#PMH_2').height());
     }
 }
-/**
- *  Keyboard shortcut commands.
- */
-const shortcut = new Set();
-
-shortcut.add("Control+T",function() {
-             show_TEXT();
-             });
-shortcut.add("Meta+T",function() {
-             show_TEXT();
-             });
-shortcut.add("Control+D",function() {
-             show_DRAW();
-             });
-shortcut.add("Meta+D",function() {
-             show_DRAW();
-             });
-shortcut.add("Control+P",function() {
-             $("#PRIOR_ALL").val($('#form_id').val()).trigger("change");
-             });
-shortcut.add("Meta+P",function() {
-             show_PRIORS();
-             $("#PRIOR_ALL").val($('#form_id').val()).trigger("change");
-             });
-shortcut.add("Control+B",function() {
-             show_QP();
-             });
-shortcut.add("Meta+B",function() {
-             show_QP();
-             });
-shortcut.add("Control+K",function() {
-             show_KB();
-             });
-shortcut.add("Meta+K",function() {
-             show_KB();
-             });
 $(function () {
   /*
    * this swallows backspace keys on the "rx" elements.
@@ -2858,7 +2825,7 @@ $(function () {
                                                        $("#"+menuitem).css("color","#fff"); /*#262626;*/
                                                        $("#"+menuitem).css("text-decoration","none");
                                                        });
-                  $("#right-panel-link, #close-panel-bt,#right-panel-link_2").on('click', function() {
+                  $("#right-panel-link, #close-panel-bt").on('click', function() {
                                                                                     if ($("#PREFS_PANEL_RIGHT").val() =='1') {
                                                                                     $("#PREFS_PANEL_RIGHT").val('0');
                                                                                     } else {
@@ -4153,7 +4120,6 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $("[id$='_loading']").addClass('nodisplay');
                   $("[id$='_sections']").removeClass('nodisplay');
 
-                  $('#left-panel').css("right","0px");
                   $('#EXAM_KB').css({position: 'fixed', top: '29px'});
                   $('#EXAM_KB').css('display', 'block');
                   $('#EXAM_KB').draggable();

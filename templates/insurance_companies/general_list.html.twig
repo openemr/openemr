@@ -1,10 +1,22 @@
+{#
+List of insurance companies in Practice Settings
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Stephen Waite <stephen.waite@cmsvt.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <html>
     <head>
         {{ setupHeader(['common','datatables','datatables-colreorder','datatables-dt','datatables-bs']) }}
         <title>{{ "Insurance Companies"|xlt }} {{ applicationTitle|text }}</title>
     </head>
 <body>
-<a href="{{webroot|attr}}/controller.php?practice_settings&insurance_company&action=edit" onclick="top.restoreSession()" class="btn btn-secondary btn-add">{{'Add a Company'|xlt}}</a>
+<a href="{{webroot|attr}}/controller.php?controller=practice_settings&action=insurance_company&sub_action=edit" onclick="top.restoreSession()" class="btn btn-secondary btn-add">{{'Add a Company'|xlt}}</a>
 <div class="table-responsive pt-3">
     <table class="table table-striped" id="insurance">
         <thead>
@@ -24,7 +36,7 @@
         {% for insurancecompany in icompanies %}
         <tr>
             <td>
-                <a href="{{webroot|attr}}/controller.php?practice_settings&insurance_company&action=edit&id={{insurancecompany.id|attr_url}}" onclick="top.restoreSession()">
+                <a href="{{webroot|attr}}/controller.php?controller=practice_settings&action=insurance_company&sub_action=edit&id={{insurancecompany.id|attr_url}}" onclick="top.restoreSession()">
                     {{insurancecompany.name|text}}
                 </a>
             </td>

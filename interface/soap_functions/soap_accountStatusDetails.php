@@ -10,7 +10,7 @@
  * @author     Eldho Chacko <eldho@zhservices.com>
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
- * @copyright  Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -28,9 +28,9 @@ use OpenEMR\Core\OEGlobalsBag;
 set_time_limit(0);
 $GLOBALS_REF = $GLOBALS;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$eRxSOAP = new eRxSOAP();
-$eRxSOAP->setGlobals(new eRxGlobals($GLOBALS_REF))
-    ->setStore(new eRxStore())
+$eRxSOAP = new ERxSoap();
+$eRxSOAP->setGlobals(new ERxGlobals($GLOBALS_REF))
+    ->setStore(new ERxStore())
     ->setAuthUserId($session->get('authUserID'));
 
 if (array_key_exists('patient', $_REQUEST)) {

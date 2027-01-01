@@ -19,13 +19,34 @@
 const IN_OFFICE_CAT_ID = '2';
 const OUT_OF_OFFICE_CAT_ID = '3';
 
-// This is for callback by the find-patient popup.
+// This is for callback by the Patient box (public/js/patient-lookup/appointment-patient.js),
+// or by the find-patient popup when Live Patient Search is off.
+// The patient last chosen in the Patient box. It is kept apart from form_pid because the live
+// patient search clears form_pid while a new name is typed. null until the page has loaded.
+var chosenPatientPid = null;
+
+document.addEventListener('DOMContentLoaded', function () {
+    var f = document.forms[0];
+    if (chosenPatientPid === null && f && f.form_pid) {
+        chosenPatientPid = f.form_pid.value;
+    }
+});
+
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
+    // A follow-up is about one patient, so another patient starts without one.
+    var previousPid = chosenPatientPid === null ? f.form_pid.value : chosenPatientPid;
+    if (f.form_followup_interval && !['', '0', String(pid)].includes(previousPid)) {
+        f.form_followup_interval.value = '';
+    }
+    chosenPatientPid = String(pid);
     f.form_pid.value = pid;
     var dobstyle = (dob == '' || dob.substr(5, 10) == '00-00') ? '' : 'none';
-    document.getElementById('dob_row').style.display = dobstyle;
+    var dobRow = document.getElementById('dob_row');
+    // The classic dialog starts the row hidden by class; from here its style decides.
+    dobRow.classList.remove('d-none');
+    dobRow.style.display = dobstyle;
     let event = new CustomEvent('openemr:appointment:patient:set', {
         bubbles: true,
         detail: {form: f, pid: pid, lname: lname, fname: fname, dob: dob}
@@ -33,7 +54,7 @@ function setpatient(pid, lname, fname, dob) {
     f.dispatchEvent(event);
 }
 
-// This invokes the find-patient popup.
+// This invokes the find-patient popup (when Live Patient Search is off).
 function sel_patient() {
     var title = addEditEventConfig.translations.patientSearch;
     dlgopen('find_patient_popup.php', 'findPatient', 650, 300, '', title);
@@ -65,6 +86,32 @@ $(function () {
     document.forms[0].appendChild(token);
 });
 
+// The classic appointment dialog (UI/UX Enhancements > New Appointment Dialog off) grays
+// the labels of disabled fields; the new dialog styles them in CSS instead.
+function isClassicDialog() {
+    return !document.body.classList.contains('appointment-redesign');
+}
+
+// The classic dialog's status and room lists are the small size. Remove with
+// UI/UX Enhancements > New Appointment Dialog.
+document.addEventListener('DOMContentLoaded', function () {
+    if (!isClassicDialog()) {
+        return;
+    }
+    ['form_apptstatus', 'form_room'].forEach(function (id) {
+        var list = document.getElementById(id);
+        if (list) {
+            list.classList.add('form-control-sm');
+        }
+    });
+});
+
+function setLabelColor(id, color) {
+    if (isClassicDialog()) {
+        document.getElementById(id).style.color = color;
+    }
+}
+
 // Do whatever is needed when a new event category is selected.
 // For now this means changing the event title and duration.
 function set_display() {
@@ -74,6 +121,9 @@ function set_display() {
         var catid = s.options[s.selectedIndex].value;
         var style_apptstatus = document.getElementById('title_apptstatus').style;
         var style_prefcat = document.getElementById('title_prefcat').style;
+        // The classic dialog starts these hidden by class; from here their style decides.
+        document.getElementById('title_prefcat').classList.remove('d-none');
+        f.form_prefcat.classList.remove('d-none');
         if (catid == IN_OFFICE_CAT_ID) { // In Office
             style_apptstatus.display = 'none';
             style_prefcat.display = '';
@@ -81,14 +131,14 @@ function set_display() {
             f.form_prefcat.style.display = '';
             f.form_duration.disabled = false;
             f.form_duration.value = 0;
-            document.getElementById('tdallday4').style.color = 'var(--gray)';
+            setLabelColor('tdallday4', 'var(--gray)');
         } else {
             style_prefcat.display = 'none';
             style_apptstatus.display = '';
             f.form_prefcat.style.display = 'none';
             f.form_apptstatus.style.display = '';
             f.form_duration.disabled = false;
-            document.getElementById('tdallday4').style.color = '';
+            setLabelColor('tdallday4', '');
         }
     }
 }
@@ -142,9 +192,9 @@ function set_allday() {
             durationDisabled = false;
         }
     }
-    document.getElementById('tdallday1').style.color = color1;
-    document.getElementById('tdallday2').style.color = color2;
-    document.getElementById('tdallday5').style.color = color2;
+    setLabelColor('tdallday1', color1);
+    setLabelColor('tdallday2', color2);
+    setLabelColor('tdallday5', color2);
     f.form_hour.disabled = timeDisabled;
     f.form_minute.disabled = timeDisabled;
     if (addEditEventConfig.timeDisplayFormat == 1 && f.form_ampm) {
@@ -158,25 +208,39 @@ function set_repeat() {
     var f = document.forms[0];
     var isdisabled = true;
     var mycolor = 'var(--gray)';
-    var myvisibility = 'hidden';
     if (f.form_repeat.checked) {
         f.days_every_week.checked = false;
-        document.getElementById("days_label").style.color = mycolor;
+        setLabelColor('days_label', mycolor);
         var days = document.getElementById("days").getElementsByTagName('input');
         var labels = document.getElementById("days").getElementsByTagName('label');
         for (var i = 0; i < days.length; i++) {
             days[i].disabled = isdisabled;
-            labels[i].style.color = mycolor;
+            if (isClassicDialog()) {
+                labels[i].style.color = mycolor;
+            }
         }
         isdisabled = false;
         mycolor = 'var(--black)';
-        myvisibility = 'visible';
     }
     f.form_repeat_type.disabled = isdisabled;
     f.form_repeat_freq.disabled = isdisabled;
     f.form_enddate.disabled = isdisabled;
-    document.getElementById('tdrepeat1').style.color = mycolor;
-    document.getElementById('tdrepeat2').style.color = mycolor;
+    setLabelColor('tdrepeat1', mycolor);
+    setLabelColor('tdrepeat2', mycolor);
+    showRepeatChoices();
+}
+
+// Show the repeat choices only for the kind of repeat that is checked, and the
+// until date for either. The classic dialog shows them all the time.
+function showRepeatChoices() {
+    if (isClassicDialog()) {
+        return;
+    }
+    const f = document.forms[0];
+    const show = (id, shown) => document.getElementById(id)?.classList.toggle('d-none', !shown);
+    show('repeat_options', f.form_repeat.checked);
+    show('days', f.days_every_week.checked);
+    show('repeat_until', f.form_repeat.checked || f.days_every_week.checked);
 }
 
 // Event when days_every_week is checked.
@@ -187,34 +251,35 @@ function set_days_every_week() {
         f.form_repeat.checked = false;
         f.form_repeat_type.disabled = true;
         f.form_repeat_freq.disabled = true;
-        document.getElementById('tdrepeat1').style.color = 'var(--gray)';
+        setLabelColor('tdrepeat1', 'var(--gray)');
 
         //enable end_date setting
-        document.getElementById('tdrepeat2').style.color = 'var(--black)';
+        setLabelColor('tdrepeat2', 'var(--black)');
         f.form_enddate.disabled = false;
 
         var isdisabled = false;
         var mycolor = 'var(--black)';
-        var myvisibility = 'visible';
     } else {
         var isdisabled = true;
         var mycolor = 'var(--gray)';
-        var myvisibility = 'hidden';
     }
-    document.getElementById("days_label").style.color = mycolor;
+    setLabelColor('days_label', mycolor);
     var days = document.getElementById("days").getElementsByTagName('input');
     var labels = document.getElementById("days").getElementsByTagName('label');
     for (var i = 0; i < days.length; i++) {
         days[i].disabled = isdisabled;
-        labels[i].style.color = mycolor;
+        if (isClassicDialog()) {
+            labels[i].style.color = mycolor;
+        }
     }
 
     //If no repetition is checked, disable end_date setting.
     if (!f.days_every_week.checked && !f.form_repeat.checked) {
         //disable end_date setting
-        document.getElementById('tdrepeat2').style.color = mycolor;
+        setLabelColor('tdrepeat2', mycolor);
         f.form_enddate.disabled = isdisabled;
     }
+    showRepeatChoices();
 }
 
 // Monitor start date changes to adjust repeat type options.
@@ -321,3 +386,13 @@ function find_available(extra) {
     // completed.
     dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }
+
+// A choice in the Follow-up menu fills the Follow-up box, which still takes any text.
+document.addEventListener('click', (event) => {
+    const choice = event.target instanceof Element ? event.target.closest('[data-followup]') : null;
+    const box = document.getElementById('form_followup_interval');
+    if (choice && box) {
+        box.value = choice.dataset.followup;
+        box.focus();
+    }
+});

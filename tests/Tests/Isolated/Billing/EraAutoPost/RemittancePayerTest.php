@@ -49,28 +49,28 @@ final class RemittancePayerTest extends TestCase
             Era835::check('CHK2', '25.00', [['12-22', '1', '25.00']], control: '0002'),
         ));
 
-        $this->assertSame(77, $this->payer(['CHK1' => '77', 'CHK2' => '77'])->forFile($path));
+        $this->assertSame([77], $this->payer(['CHK1' => '77', 'CHK2' => '77'])->forFile($path));
     }
 
-    public function testNoCompanyIsOfferedWhenTheChecksDoNotAgreeOrOneLeadsNowhere(): void
+    public function testAFileWithChecksOfSeveralCompaniesNamesEachUnlessACheckLeadsNowhere(): void
     {
         $path = Era835::write($this->directory, 'a.edi', Era835::file(
             Era835::check('CHK1', '70.00', [['10-20', '1', '70.00']]),
             Era835::check('CHK2', '25.00', [['12-22', '1', '25.00']], control: '0002'),
         ));
 
-        $this->assertSame(0, $this->payer(['CHK1' => '77', 'CHK2' => '88'])->forFile($path));
+        $this->assertSame([77, 88], $this->payer(['CHK1' => '77', 'CHK2' => '88'])->forFile($path));
         // None of the second check's claims was matched to an insurance company.
-        $this->assertSame(0, $this->payer(['CHK1' => '77', 'CHK2' => ''])->forFile($path));
-        $this->assertSame(0, $this->payer(['CHK1' => '0', 'CHK2' => '0'])->forFile($path));
+        $this->assertSame([], $this->payer(['CHK1' => '77', 'CHK2' => ''])->forFile($path));
+        $this->assertSame([], $this->payer(['CHK1' => '0', 'CHK2' => '0'])->forFile($path));
     }
 
     public function testNoCompanyIsOfferedForAFileThatIsMissingOrIsNotAnEra(): void
     {
         $notAnEra = Era835::write($this->directory, 'b.edi', 'not an 835');
 
-        $this->assertSame(0, $this->payer([])->forFile($this->directory . '/missing.edi'));
-        $this->assertSame(0, $this->payer([])->forFile($notAnEra));
+        $this->assertSame([], $this->payer([])->forFile($this->directory . '/missing.edi'));
+        $this->assertSame([], $this->payer([])->forFile($notAnEra));
     }
 
     /**
@@ -78,11 +78,11 @@ final class RemittancePayerTest extends TestCase
      */
     private function payer(array $payers): RemittancePayer
     {
-        $poster = new class ($payers) implements CheckPoster {
+        $poster = new readonly class ($payers) implements CheckPoster {
             /**
              * @param array<string, string> $payers
              */
-            public function __construct(private readonly array $payers)
+            public function __construct(private array $payers)
             {
             }
 

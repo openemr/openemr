@@ -164,13 +164,13 @@ function get_group_encounter_data($encounter_id)
  */
 function if_to_create_for_patient($status)
 {
-    $sql = 'SELECT toggle_setting_1 FROM list_options WHERE list_id = \'attendstat\' AND toggle_setting_1 = 1 AND option_id = ?';
+    $sql = "SELECT toggle_setting_1 FROM list_options WHERE list_id = 'attendstat' AND toggle_setting_1 = 1 AND option_id = ?";
     return sqlQuery($sql, [$status]);
 }
 
 function getAttendanceStatus($status)
 {
-    $sql = 'SELECT title FROM list_options WHERE list_id = \'attendstat\' AND option_id = ?';
+    $sql = "SELECT title FROM list_options WHERE list_id = 'attendstat' AND option_id = ?";
     $result = sqlQuery($sql, [$status]);
     return $result['title'];
 }

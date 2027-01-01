@@ -52,7 +52,7 @@ class CodeManager
 
         for ($iter = 0; $row = sqlFetchArray($stmt); $iter++) {
             $code = new Code($row['id'], $row['code'], $row['code_text'], $row['code_type']);
-            array_push($codes, $code);
+            $codes[] = $code;
         }
 
         return $codes;
@@ -61,7 +61,7 @@ class CodeManager
     /**
      * @return Code
      */
-    public function get($id)
+    public function get($id): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Code
     {
         $row = sqlQuery(self::SQL_SELECT . " " . self::SQL_WHERE_GET, [$id]);
         if (!$row) {

@@ -20,6 +20,7 @@ require_once("../drugs/drugs.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -284,11 +285,17 @@ if (!empty($_POST['form_refresh'])) {
                    generate_display_field(['data_type' => '1','list_id' => 'drug_form'], $row['form']) .
                    ' ' .
                        generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['interval']);
-            // if ($row['patient_id'] == $last_patient_id) {
-            if (strcmp((string) $row['pubpid'], (string) $last_patient_id) === 0) {
-                $patient_name = $patient_id  = '';
+            if (strcmp((string) $row['pubpid'], (string) $last_patient_id) == 0) {
+                $patient_name = '';
+                $patient_id = '';
                 if ($row['id'] == $last_prescription_id) {
-                    $prescription_id = $drug_name = $ndc_number = $drug_units = $refills = $reactions = $instructed = '';
+                    $prescription_id = '';
+                    $drug_name = '';
+                    $ndc_number = '';
+                    $drug_units = '';
+                    $refills = '';
+                    $reactions = '';
+                    $instructed = '';
                 }
             }
             ?>
@@ -321,7 +328,7 @@ if (!empty($_POST['form_refresh'])) {
             <?php echo text($reactions); ?>
   </td>
   <td>
-     <a href='../drugs/dispense_drug.php?sale_id=<?php echo attr_url($row['sale_id']); ?>'
+     <a href='<?php echo attr('../drugs/dispense_drug.php?' . QueryString::buildUntyped(['sale_id' => $row['sale_id']])); ?>'
     style='color:#0000ff' target='_blank'>
             <?php echo text(oeFormatShortDate($row['sale_date'])); ?>
    </a>
@@ -338,7 +345,6 @@ if (!empty($_POST['form_refresh'])) {
  </tr>
             <?php
             $last_prescription_id = $row['id'];
-         // $last_patient_id = $row['patient_id'];
             $last_patient_id = $row['pubpid'];
         } // end while
     } // end if

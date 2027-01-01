@@ -17,11 +17,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\DeletePayment;
@@ -96,37 +96,37 @@ if (isset($_POST["mode"])) {
             $PaymentDateString = ' deposit_date ';
         }
 
-        if ($FromDate !== '') {
+        if ($FromDate != '') {
             $QueryString .= " $And $PaymentDateString >=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($FromDate);
         }
 
-        if ($ToDate !== '') {
+        if ($ToDate != '') {
             $QueryString .= " $And $PaymentDateString <=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($ToDate);
         }
 
-        if ($PaymentMethod !== '') {
+        if ($PaymentMethod != '') {
             $QueryString .= " $And payment_method =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentMethod;
         }
 
-        if ($CheckNumber !== '') {
+        if ($CheckNumber != '') {
             $QueryString .= " $And reference like ?";
             $And = ' and ';
             $sqlBindArray[] = '%' . $CheckNumber . '%';
         }
 
-        if ($PaymentAmount !== '') {
+        if ($PaymentAmount != '') {
             $QueryString .= " $And pay_total =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentAmount;
         }
 
-        if ($PayingEntity !== '') {
+        if ($PayingEntity != '') {
             if ($PayingEntity === 'insurance') {
                 $QueryString .= " $And payer_id !='0'";
             }
@@ -138,14 +138,14 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentCategory !== '') {
+        if ($PaymentCategory != '') {
             $QueryString .= " $And adjustment_code =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentCategory;
         }
 
-        if ($PaymentFrom !== '') {
-            if ($PayingEntity === 'insurance' || $PayingEntity === '') {
+        if ($PaymentFrom != '') {
+            if ($PayingEntity === 'insurance' || $PayingEntity == '') {
                 //-------------------
                 $res = sqlStatement("SELECT insurance_companies.name FROM insurance_companies
             where insurance_companies.id =?", [$PaymentFrom]);
@@ -175,7 +175,7 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentStatus !== '') {
+        if ($PaymentStatus != '') {
             $QsString = "select ar_session.session_id, pay_total, global_amount, sum(pay_amount) sum_pay_amount " .
                 "from ar_session,ar_activity WHERE " .
                 "ar_activity.deleted IS NULL AND ar_session.session_id = ar_activity.session_id " .
@@ -202,11 +202,11 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentSortBy !== '') {
+        if ($PaymentSortBy != '') {
             $SortFieldOld = isset($_POST['SortFieldOld']) ? trim((string) $_POST['SortFieldOld']) : '';
             $Sort = isset($_POST['Sort']) ? trim((string) $_POST['Sort']) : '';
             if ($SortFieldOld == $PaymentSortBy) {
-                $Sort = $Sort === 'DESC' || $Sort === '' ? 'ASC' : 'DESC';
+                $Sort = $Sort === 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
             } else {
                 $Sort = 'ASC';
             }
@@ -504,19 +504,20 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         //=============================================
                                         $CountIndex++;
                                         $bgcolor = $CountIndex % 2 === 1 ? '#ddddff' : '#ffdddd';
+                                        $editPaymentUrl = 'edit_payment.php?' . QueryString::buildUntyped(['payment_id' => $RowSearch['session_id']]);
                                         ?>
                                         <tr bgcolor='<?php echo attr($bgcolor); ?>' class="text">
                                             <td>
                                                 <a href="#" onclick="javascript:return DeletePayments(<?php echo attr_js($RowSearch['session_id']); ?>);"><img border="0" src="../pic/Delete.gif"></a>
                                             </td>
                                             <td>
-                                                <a class="medium_modal" href="edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>"><?php echo text($RowSearch['session_id']); ?></a>
+                                                <a class="medium_modal" href="<?php echo attr($editPaymentUrl); ?>"><?php echo text($RowSearch['session_id']); ?></a>
                                             </td>
                                             <td>
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo Utilities::isDateEmpty($RowSearch['check_date']) ? '&nbsp;' : text(oeFormatShortDate($RowSearch['check_date'])); ?></a>
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'"><?php echo Utilities::isDateEmpty($RowSearch['check_date']) ? '&nbsp;' : text(oeFormatShortDate($RowSearch['check_date'])); ?></a>
                                             </td>
                                             <td>
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'">
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'">
                                                 <?php
                                                 $frow['data_type'] = 1;
                                                 $frow['list_id'] = 'payment_type';
@@ -532,19 +533,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 ?></a>
                                             </td>
                                             <td>
-                                                <!--<a class='iframe medium_modal' href="edit_payment.php?payment_id=<?php echo htmlspecialchars((string) $RowSearch['session_id']); ?>"><?php echo $Payer == '' ? '&nbsp;' : htmlspecialchars((string) $Payer); ?></a>-->
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>')"><?php echo $Payer == '' ? '&nbsp;' : text($Payer); ?></a><!--link to iframe-->
+                                                <!--<a class='iframe medium_modal' href="<?php echo attr($editPaymentUrl); ?>"><?php echo $Payer == '' ? '&nbsp;' : htmlspecialchars((string) $Payer); ?></a>-->
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>')"><?php echo $Payer == '' ? '&nbsp;' : text($Payer); ?></a><!--link to iframe-->
                                             </td>
                                             <td>
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'><?php echo $RowSearch['payer_id'] * 1 > 0 ? text($RowSearch['payer_id']) : '&nbsp;'; ?></a>
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'><?php echo $RowSearch['payer_id'] * 1 > 0 ? text($RowSearch['payer_id']) : '&nbsp;'; ?></a>
                                             </td>
                                             <td class="text-left">
-                                                <!--<a class='iframe medium_modal' href="edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>"><?php
+                                                <!--<a class='iframe medium_modal' href="<?php echo attr($editPaymentUrl); ?>"><?php
                                                 $frow['data_type'] = 1;
                                                 $frow['list_id'] = 'payment_method';
                                                 generate_print_field($frow, $RowSearch['payment_method']);
                                                 ?></a>-->
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'">
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'">
                                                 <?php
                                                 $frow['data_type'] = 1;
                                                 $frow['list_id'] = 'payment_method';
@@ -552,11 +553,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 ?></a>
                                             </td>
                                             <td class="text-left">
-                                                <!--<a class='iframe medium_modal' href="edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>"><?php echo $RowSearch['reference'] == '' ? '&nbsp;' : text($RowSearch['reference']); ?></a>-->
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo $RowSearch['reference'] == '' ? '&nbsp;' : text($RowSearch['reference']); ?></a>
+                                                <!--<a class='iframe medium_modal' href="<?php echo attr($editPaymentUrl); ?>"><?php echo $RowSearch['reference'] == '' ? '&nbsp;' : text($RowSearch['reference']); ?></a>-->
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'"><?php echo $RowSearch['reference'] == '' ? '&nbsp;' : text($RowSearch['reference']); ?></a>
                                             </td>
                                             <td class="text-left">
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'">
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'">
                                         <?php
                                                 $rs = sqlStatement("select pay_total,global_amount from ar_session where session_id=?", [$RowSearch['session_id']]);
                                                 $row = sqlFetchArray($rs);
@@ -573,10 +574,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 echo $UndistributedAmount * 1 == 0 ? xlt('Fully Paid') : xlt('Unapplied'); ?></a>
                                             </td>
                                             <td class="text-right">
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo text($RowSearch['pay_total']); ?></a>
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'"><?php echo text($RowSearch['pay_total']); ?></a>
                                             </td>
                                             <td class="<?php echo attr($StringClass ?? ''); ?>right text-right">
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo text(number_format($UndistributedAmount, 2)); ?></a>
+                                                <a class="medium_modal" href='<?php echo attr($editPaymentUrl); ?>'"><?php echo text(number_format($UndistributedAmount, 2)); ?></a>
                                             </td>
                                         </tr>
                                         <?php

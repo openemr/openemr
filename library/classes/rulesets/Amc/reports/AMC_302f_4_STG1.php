@@ -11,7 +11,7 @@
  */
 
 
-class AMC_302f_4_STG1 extends AbstractAmcReport
+class Amc302f4STG1 extends AbstractAmcReport
 {
     public function getTitle(): string
     {
@@ -25,11 +25,14 @@ class AMC_302f_4_STG1 extends AbstractAmcReport
 
     public function createDenominator(): AmcFilterIF
     {
-        return new AMC_302f_4_STG1_Denominator();
+        return new Amc302f4Stg1Denominator();
     }
 
     public function createNumerator(): AmcFilterIF
     {
-        return new AMC_302f_4_STG1_Numerator();
+        return new Amc302f4Stg1Numerator();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc302f4STG1::class, 'AMC_302f_4_STG1');

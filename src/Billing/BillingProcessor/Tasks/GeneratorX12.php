@@ -34,6 +34,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
+    use PreparesProfessionalClaims;
     use WritesToBillingLog;
 
     /**
@@ -73,7 +74,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
                 $this->encounter_claim,
                 false,
                 $hlCount,
-                payerId: $claim->getSelectedPayerId()
+                payerId: $claim->getSelectedPayerId(),
+                presentation: $this->presentation[spl_object_id($claim)] ?? null
             )
         );
         $this->appendToLog($log);
@@ -84,12 +86,19 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
         $this->batch->addClaim($claim);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->mixedPartnersReason($claims)
+            ?? ($this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null);
+    }
+
     /**
      * This function is called before main claim loop to set up this
      * generator object.
      */
     public function setup(array $context)
     {
+        $this->preparePresentation($context['claims']);
         $this->batch = new BillingClaimBatch('.txt', $context);
     }
 
@@ -190,7 +199,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
         if ($success) {
             $this->printToScreen(xl('X-12 Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
+            $this->printToScreen($this->batchFailureMessage($this->batch));
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file

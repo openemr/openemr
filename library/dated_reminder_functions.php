@@ -240,15 +240,14 @@ function getRemindersHTML($today, $reminders = []): string
 
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
-            $warning = '<i class=\'fa fa-exclamation-triangle fa-lg text-danger\' aria-hidden=\'true\'></i> ' . xlt('OVERDUE');
-            // $class = 'bold alert dr';
+            $warning = "<i class='fa fa-exclamation-triangle fa-lg text-danger' aria-hidden='true'></i> " . xlt('OVERDUE');
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg\' style=\'color: var(--orange)\' aria-hidden=\'true\'></i> ' . xlt('TODAY');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg' style='color: var(--orange)' aria-hidden='true'></i> " . xlt('TODAY');
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) > $today) {
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg text-success\' aria-hidden=\'true\'></i> ' . xlt('UPCOMING');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg text-success' aria-hidden='true'></i> " . xlt('UPCOMING');
             $class = '';
         }
 
@@ -269,7 +268,7 @@ function getRemindersHTML($today, $reminders = []): string
             </p>';
     }
 
-    return ($pdHTML == '' ? '<i class=\'fa fa-exclamation-circle fa-lg\' aria-hidden=\'true\'></i> ' . xlt('No Reminders') : $pdHTML);
+    return ($pdHTML == '' ? "<i class='fa fa-exclamation-circle fa-lg' aria-hidden='true'></i> " . xlt('No Reminders') : $pdHTML);
 }
 
 // ------------------------------------------------
@@ -288,7 +287,7 @@ function setReminderAsProcessed($rID, $userID = false): void
         $userID = $session->get('authUserID');
     }
 
-    if (is_numeric($rID) and $rID > 0) {
+    if (is_numeric($rID) && $rID > 0) {
         // --- check if this user can remove this message
         // --- need a better way of checking the current user, I don't like using the session for checks
         $rdrSQL = sqlStatement("SELECT count(dr.dr_id) c FROM `dated_reminders` dr JOIN `dated_reminders_link` drl ON dr.dr_id = drl.dr_id WHERE drl.to_id = ? AND dr.`dr_id` = ? LIMIT 0,1", [$userID, $rID]);
@@ -350,13 +349,13 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
     if (
 // ------- Should run data checks before running this function for more accurate error reporting
 // ------- check sendTo is not empty
-        !empty($sendTo) and
+        !empty($sendTo) &&
 // ------- check dueDate, only allow valid dates, todo -> enhance date checker
-        preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) $dueDate) and
+        preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) $dueDate) &&
 // ------- check priority, only allow 1-3
-        intval($priority) <= 3 and
+        intval($priority) <= 3 &&
 // ------- check message, only up to 255 characters
-        strlen((string) $message) <= 255 and strlen((string) $message) > 0 and
+        strlen((string) $message) <= 255 && (string) $message !== '' &&
 // ------- check if PatientID is set and in numeric
         is_numeric($patID)
     ) {
@@ -455,20 +454,20 @@ function logRemindersArray(): array
 
 //------------------------------------------
 // ----- HANDLE PROCESSED/PENDING FILTER ONLY RUN THIS IF BOTH ARE NOT SET
-    if (isset($_GET['processed']) and !isset($_GET['pending'])) {
+    if (isset($_GET['processed']) && !isset($_GET['pending'])) {
         $where = ($where == '' ? 'dr.message_processed = 1' : $where . ' AND dr.message_processed = 1');
-    } elseif (!isset($_GET['processed']) and isset($_GET['pending'])) {
+    } elseif (!isset($_GET['processed']) && isset($_GET['pending'])) {
         $where = ($where == '' ? 'dr.message_processed = 0' : $where . ' AND dr.message_processed = 0');
     }
 
 //------------------------------------------
 // ----- HANDLE DATE RANGE FILTERS
-    if (isset($_GET['sd']) and $_GET['sd'] != '') {
+    if (isset($_GET['sd']) && $_GET['sd'] != '') {
         $where = ($where == '' ? 'dr.dr_message_sent_date >= ?' : $where . ' AND dr.dr_message_sent_date >= ?');
         $input[] = DateToYYYYMMDD($_GET['sd']) . ' 00:00:00';
     }
 
-    if (isset($_GET['ed']) and $_GET['ed'] != '') {
+    if (isset($_GET['ed']) && $_GET['ed'] != '') {
         $where = ($where == '' ? 'dr.dr_message_sent_date <= ?' : $where . ' AND dr.dr_message_sent_date <= ?');
         $input[] = DateToYYYYMMDD($_GET['ed']) . ' 23:59:59';
     }

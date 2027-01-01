@@ -33,37 +33,13 @@ Header::setupAssets();
 class OemrUI
 {
     private $action;
-    private $action_bot_js;
-    private $action_href;
-    private $action_icon;
-    private $action_title;
-    private $action_top_js;
     private $arrAction;
-    private $arrexpandIcon;
     private $arrFiles;
-    private $arrOeUiSettings;
-    private $arrow_direction;
-    private $close;
-    private $collectToken;
-    private $container;
-    private $contractTitle;
     private $current_state;
     private $display_help_icon;
-    private $expand_icon_class;
-    private $expand_title;
     private $expandable;
-    private $expandable_icon;
-    private $expandTitle;
-    private $header_expand_js;
     private $heading;
     private $help_file;
-    private $help_icon;
-    private $help_modal;
-    private $jquery_draggable;
-    private $modal_body;
-    private $print;
-    private $target;
-    private $web_root;
     private readonly EventDispatcherInterface $ed;
     private readonly Environment $twig;
     private $page_id;
@@ -220,8 +196,10 @@ class OemrUI
             'title' => $title,
             'href' => "#",
             'iconClass' => "fa fa-fw fa-lg $icon",
+            // The link is the control screen readers announce; its icon is decoration.
             'attributes' => [
-                'aria-hidden' => 'true',
+                'role' => 'button',
+                'aria-label' => $title,
             ],
             'anchorClasses' => [
                 $anchor_class,
@@ -470,6 +448,16 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
@@ -510,7 +498,7 @@ class OemrUI
                         });
                     }
                 }
-                $(this).prop('title', elementTitle);
+                $(this).prop('title', elementTitle).attr('aria-label', elementTitle);
             });
         });
         </script>

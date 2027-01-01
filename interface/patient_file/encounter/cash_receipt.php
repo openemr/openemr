@@ -53,7 +53,6 @@ $first_issue = 1;
 <p>
 <?php
 $titleres = getPatientData($pid, "fname,lname,providerID");
-// $sql = "select * from facility where billing_location = 1";
 $sql = "select f.* from facility f " .
     "LEFT JOIN form_encounter fe on fe.facility_id = f.id " .
     "where fe.encounter = ?";
@@ -91,9 +90,6 @@ if ($date_result = sqlQuery("select date from form_encounter where encounter=? a
 </table>
 <br /><br />
 <?php
- // $provider = getProviderName($titleres['providerID']);
-
- // print "Provider: " . $provider  . "<br />";
 
  $formsBaseDir = OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/forms";
  $inclookupres = sqlStatement("select distinct formdir from forms where pid=?", [$pid]);
@@ -123,15 +119,6 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
         $total = 0.0;
     $copay = 0.0;
 
-// test
-//  foreach ($result as $key => $val) {
-//      print "<h2>$key</h2>";
-//      foreach($val as $key2 => $val2) {
-//          print "<p> $key2 = $val2 </p>\n";
-//      }
-//  }
-// end test
-
     $counter = 0;
     foreach ($result as $iter) {
         $html = '';
@@ -160,7 +147,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter === 0) {
+                    if ($counter == 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -189,7 +176,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
     $val = $billing_html[$key];
         print $val;
     $balance = $total - $copay;
-    if ($balance !== 0.00) {
+    if ($balance != 0.00) {
         print "<tr><td>" . xlt('balance') . "</td><td></td><td>" . xlt('Please pay this amount') . ":</td><td>" . text(oeFormatMoney($balance)) . "</td></tr>\n";
     }
 }

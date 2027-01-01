@@ -85,7 +85,7 @@ class FhirValidationService
             operationOutcomeResourceService('fatal', 'invalid', 'resourceType Not Found');
         }
         $diff = array_diff_key($data, (array) $patientResource);
-        if ($diff) {
+        if ($diff !== []) {
             return $this->operationOutcomeResourceService(
                 'error',
                 'invalid',
@@ -101,10 +101,6 @@ class FhirValidationService
         string $code_value,
         string $details_value
     ): FHIROperationOutcome {
-        $outcome = UtilsService::createOperationOutcomeResource($severity_value, $code_value, $details_value);
-        if (!$outcome instanceof FHIROperationOutcome) {
-            throw new \RuntimeException('Expected FHIROperationOutcome from UtilsService');
-        }
-        return $outcome;
+        return UtilsService::createOperationOutcomeResource($severity_value, $code_value, $details_value);
     }
 }

@@ -2,7 +2,7 @@
 
 /**
  * A FHIR search whose parameter value doesn't parse is marked, and answered with 400 and an OperationOutcome;
- * an unknown parameter, a value that can't be satisfied, and a refused patient scope keep today's empty result.
+ * so is an unknown parameter. A value that can't be satisfied and a refused patient scope keep the empty result.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,15 +27,10 @@ namespace OpenEMR\Services\FHIR\Traits {
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR {
 
-    use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
     use OpenEMR\RestControllers\RestControllerHelper;
     use OpenEMR\Services\FHIR\FhirSearchSyntaxError;
-    use OpenEMR\Services\FHIR\FhirServiceBase;
-    use OpenEMR\Services\Search\FhirSearchParameterDefinition;
     use OpenEMR\Services\Search\SearchFieldException;
-    use OpenEMR\Services\Search\SearchFieldType;
     use OpenEMR\Services\Search\SearchParameterSyntaxException;
-    use OpenEMR\Services\Search\ServiceField;
     use OpenEMR\Validators\ProcessingResult;
     use PHPUnit\Framework\TestCase;
     use Symfony\Component\HttpFoundation\Response;
@@ -84,12 +79,59 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
             $this->assertNull(FhirSearchSyntaxError::find($result));
         }
 
-        public function testAnUnknownParameterKeepsTheEmptyResult(): void
+        public function testAnUnknownParameterIsAnsweredWith400NamingIt(): void
         {
-            $result = (new SearchSyntaxTestService())->getAll(['nosuchparam' => '1']);
+            $service = new SearchSyntaxTestService();
+            $result = $service->getAll(['nosuchparam' => '1']);
 
+            $this->assertFalse($service->searchWasReached);
             $this->assertFalse($result->isValid());
+            // Not a syntax error: Provenance tells the two apart, and ignores a service that lacks a parameter.
             $this->assertNull(FhirSearchSyntaxError::find($result));
+            $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($result));
+
+            $response = RestControllerHelper::getFhirSearchErrorResponse($result);
+            $this->assertNotNull($response);
+            $psr = RestControllerHelper::getFhirSearchErrorPsrResponse($result);
+            $this->assertNotNull($psr);
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $psr->getStatusCode());
+            foreach ([(string) $response->getContent(), (string) $psr->getBody()] as $body) {
+                $outcome = json_decode($body, true);
+                $this->assertIsArray($outcome);
+                $this->assertSame('OperationOutcome', $outcome['resourceType'] ?? null);
+                $this->assertSame(
+                    [[
+                        'severity' => 'error',
+                        'code' => 'not-supported',
+                        'diagnostics' => "Search parameter 'nosuchparam' is not supported for this search.",
+                    ]],
+                    $outcome['issue'] ?? null
+                );
+            }
+        }
+
+        public function testAnUnknownParameterIsRefusedWhicheverOrderTheParametersComeIn(): void
+        {
+            foreach ([['_id' => 'not-a-uuid', 'nosuchparam' => '1'], ['nosuchparam' => '1', '_id' => 'not-a-uuid']] as $search) {
+                $service = new SearchSyntaxTestService();
+                $result = $service->getAll($search);
+
+                $this->assertFalse($service->searchWasReached);
+                $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($result));
+            }
+        }
+
+        /**
+         * A mapped service clears its data and keeps the errors when one of its services lacks the parameter.
+         */
+        public function testTheUnsupportedMarkSurvivesAMappedServiceCombiningResults(): void
+        {
+            $combined = new ProcessingResult();
+            $combined->addProcessingResult((new SearchSyntaxTestService())->getAll(['nosuchparam' => '1']));
+            $combined->clearData();
+
+            $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($combined));
         }
 
         public function testARefusedPatientScopeIsNotTurnedIntoASyntaxError(): void
@@ -208,7 +250,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
         public function testThereIsNoErrorResponseForAnyOtherResult(): void
         {
             $service = new SearchSyntaxTestService();
-            foreach ([['birthdate' => 'ge2020-01-01'], ['nosuchparam' => '1'], ['_id' => 'not-a-uuid']] as $search) {
+            foreach ([['birthdate' => 'ge2020-01-01'], ['_id' => 'not-a-uuid']] as $search) {
                 $result = $service->getAll($search);
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorResponse($result));
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorPsrResponse($result));
@@ -241,86 +283,6 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
                 $this->assertNotInstanceOf(SearchParameterSyntaxException::class, $exception);
                 $this->assertSame('nosuchparam', $exception->getField());
             }
-        }
-    }
-
-    /**
-     * @internal A FhirServiceBase with one date and one uuid search parameter, and no records.
-     */
-    final class SearchSyntaxTestService extends FhirServiceBase
-    {
-        public bool $searchWasReached = false;
-
-        /**
-         * @param array<string, mixed> $fhirSearchParameters
-         * @return array<mixed>
-         */
-        public function searchFields(array $fhirSearchParameters): array
-        {
-            return $this->createOpenEMRSearchParameters($fhirSearchParameters);
-        }
-
-        /**
-         * @return array<string, FhirSearchParameterDefinition>
-         */
-        protected function loadSearchParameters(): array
-        {
-            return [
-                '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
-                'birthdate' => new FhirSearchParameterDefinition('birthdate', SearchFieldType::DATE, ['DOB']),
-            ];
-        }
-
-        /**
-         * @return array<string, mixed>
-         */
-        public function parseFhirResource(FHIRDomainResource $fhirResource): array
-        {
-            return [];
-        }
-
-        /**
-         * @param array<mixed> $dataRecord
-         * @param bool $encode
-         */
-        public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource
-        {
-            return new FHIRDomainResource();
-        }
-
-        /**
-         * @param mixed $openEmrRecord
-         */
-        protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
-        {
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param string $fhirResourceId
-         * @param array<mixed> $updatedOpenEMRRecord
-         */
-        protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
-        {
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param array<mixed> $openEMRSearchParameters
-         */
-        protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
-        {
-            $this->searchWasReached = true;
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param mixed $dataRecord
-         * @param bool $encode
-         */
-        public function createProvenanceResource($dataRecord, $encode = false): null
-        {
-            return null;
         }
     }
 }

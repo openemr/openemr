@@ -45,6 +45,7 @@
 #       context env vars)
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 RAW_FETCH_BASE_URL="${RAW_FETCH_BASE_URL:-https://raw.githubusercontent.com/openemr/openemr}"
 

@@ -406,7 +406,7 @@ class ContactTelecomService extends BaseService
 
         if ($systems === null) {
             $systemsList = $this->listService->getOptionsByListName('telecom_systems');
-            $systems = array_reduce($systemsList, function ($map, $item) {
+            $systems = array_reduce($systemsList, function (array $map, $item): array {
                 $map[$item['option_id']] = $item['title'];
                 return $map;
             }, []);
@@ -422,7 +422,7 @@ class ContactTelecomService extends BaseService
 
         if ($uses === null) {
             $usesList = $this->listService->getOptionsByListName('telecom_uses');
-            $uses = array_reduce($usesList, function ($map, $item) {
+            $uses = array_reduce($usesList, function (array $map, $item): array {
                 $map[$item['option_id']] = $item['title'];
                 return $map;
             }, []);

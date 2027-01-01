@@ -7,7 +7,9 @@
  * @package OpenEMR
  * @link    https://www.open-emr.org
  * @author  Stephen Nielson <snielson@discoverandchange.com>
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -346,7 +349,9 @@ class ObservationController
             $observation['authorized'] = $session->get('userauthorized') ?? 0;
 
             // grab any ids before postData can overwrite them
-            $originalIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $observation['sub_observations'] ?? []));
+            $subObservations = $observation['sub_observations'] ?? [];
+            $subObservations = is_array($subObservations) ? array_filter($subObservations, is_array(...)) : [];
+            $originalIds = array_filter(array_map(fn(array $sub) => $sub['id'] ?? 0, $subObservations));
 
             // Merge only the clinical fields the enhanced observation form
             // legitimately edits. Server-controlled identity + provenance
@@ -667,9 +672,7 @@ class ObservationController
 
     private function buildObservationFormUrl(int|string $formId, string $status): string
     {
-        return OEGlobalsBag::getInstance()->getWebRoot()
-            . "/interface/forms/observation/new.php?id=" . urlencode((string) $formId)
-            . "&status=" . urlencode($status);
+        return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/observation/new.php?" . QueryString::build(['id' => (string) $formId, 'status' => $status]);
     }
 
     /**

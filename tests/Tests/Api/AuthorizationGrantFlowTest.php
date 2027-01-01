@@ -11,10 +11,13 @@
 
 namespace OpenEMR\Tests\Api;
 
+use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEHttpKernel;
@@ -43,6 +46,11 @@ final class AuthorizationGrantFlowTest extends TestCase
             $clientEntity->setIdentifier($clientIdentifier);
             $clientRepository->remove($clientEntity, true);
         }
+        // Clear captured version for admin so later tests in same process aren't affected
+        $adminUser = (new UserService())->getUserByUsername('admin');
+        if (is_array($adminUser) && isset($adminUser['uuid'])) {
+            UserTokenVersionGuard::clearCapture((string) $adminUser['uuid']);
+        }
     }
 
     private function getMockSession(): Session
@@ -61,8 +69,12 @@ final class AuthorizationGrantFlowTest extends TestCase
     {
         $serverScopes = new ServerScopeListEntity();
         $scopes = $serverScopes->getAllSupportedScopesList();
-        $scopesString = implode(" ", $scopes);
-//        $scopesString = ApiTestClient::ALL_SCOPES;
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(" ", $scopeStrings);
         $redirectUri = "http://localhost:8080/oauth2/callback";
         $kernel = $this->createTestKernel();
         [$clientIdentifier, $clientSecret] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
@@ -74,7 +86,6 @@ final class AuthorizationGrantFlowTest extends TestCase
 
         // now attempt the login flow, redirecting to the blank login screen
         $patientSelectPage = $this->requestTestLoginFlow($loginLocation, $session, $kernel);
-//        $this->assertStringEndsWith(AuthorizationController::ENDPOINT_SCOPE_AUTHORIZE_CONFIRM, $scopeConfirmationPage, 'Redirect location should end with scope authorize confirm endpoint');
         $this->assertStringEndsWith(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectPage, 'Redirect location should end with SMART on FHIR patient select path');
 
         // now do the patient selection flow
@@ -92,7 +103,6 @@ final class AuthorizationGrantFlowTest extends TestCase
             $redirectUri,
             $clientIdentifier,
             $clientSecret,
-            $session,
             $scopesString,
             $kernel
         );
@@ -156,7 +166,12 @@ final class AuthorizationGrantFlowTest extends TestCase
 
         $kernelB = $this->createTestKernel();
         $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
-        $scopesString = implode(' ', $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
         [$cidB, $csecB] = $this->requestTestRegistrationEndpoint($kernelB, $flow['redirect_uri'], $scopesString);
         $this->assertIsString($cidB);
         $this->assertIsString($csecB);
@@ -167,6 +182,75 @@ final class AuthorizationGrantFlowTest extends TestCase
         ]);
         $this->assertGreaterThanOrEqual(400, $resp['status'], 'Response body: ' . $resp['body']);
         $this->assertLessThan(500, $resp['status'], 'Rejection must be a 4xx client-error. Body: ' . $resp['body']);
+    }
+
+    public function testTokenExchangeRejectsAfterUserRevocation(): void
+    {
+        // Sign in, then revoke all of the user's tokens before token exchange.
+        // The capture was done at sign-in time (before password confirmation),
+        // so the version bump from revocation will invalidate the exchange.
+        $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
+        $redirectUri = 'http://localhost:8080/oauth2/callback';
+        $kernel = $this->createTestKernel();
+        [$cid, $csec] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
+        $this->assertIsString($cid);
+        $this->assertIsString($csec);
+
+        $session = $this->getMockSession();
+        $session->set('nonce', 'test_nonce');
+        $loginLocation = $this->requestTestAuthorizeEndpoint($session, $scopesString, $cid, $kernel);
+        // Capture happens here (verifyLogin reads user_token_version before password confirmation)
+        $patientSelectPage = $this->requestTestLoginFlow($loginLocation, $session, $kernel);
+        $this->assertStringEndsWith(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectPage);
+
+        // Revoke all of the user's tokens immediately after login (capture time).
+        // This bumps user_token_version, so the previously captured version no
+        // longer matches at token-save time.
+        $userService = new UserService();
+        $adminUser = $userService->getUserByUsername("admin");
+        $this->assertIsArray($adminUser, "Admin user should exist");
+        AuthUtils::revokeOAuthTokensForUser((int) $adminUser['id']);
+
+        // Continue the flow after revocation: patient select → consent → code generation
+        $scopeConfirmationPage = $this->requestTestPatientSelectionFlow($patientSelectPage, $session, $kernel);
+        $this->requestTestScopeConfirmationPageEndpoint($session, $scopeConfirmationPage, $kernel);
+        $location = $this->requestTestAuthorizationCodeEndpoint($session, $scopesString, $kernel, $redirectUri);
+
+        // Exchange should fail with invalid_grant because captured version no longer matches
+        $parts = parse_url($location);
+        $this->assertIsArray($parts);
+        $this->assertArrayHasKey('query', $parts);
+        parse_str((string) $parts['query'], $query);
+        $code = $query['code'];
+        $this->assertIsString($code);
+        $this->assertNotSame('', $code);
+
+        $tokenRequest = HttpRestRequest::create('/oauth2/default/token', 'POST', [
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+        ], [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode($cid . ':' . $csec),
+        ]);
+        $exchangeSession = $this->getMockSession();
+        $authController = $this->getAuthorizationController($exchangeSession, $kernel);
+        $response = $authController->oauthAuthorizeToken($tokenRequest);
+        $this->assertGreaterThanOrEqual(400, $response->getStatusCode(), 'Exchange should fail after revocation');
+        $this->assertLessThan(500, $response->getStatusCode(), 'Rejection must be a 4xx client-error, not 5xx');
+        $responseBody = json_decode((string) $response->getBody(), true);
+        self::assertIsArray($responseBody);
+        $this->assertArrayHasKey('error', $responseBody, 'Response should contain error field');
+        $this->assertSame('invalid_grant', $responseBody['error'], 'Error should be invalid_grant');
+
+        // No token row should have been saved for this client_id
+        $tokens = QueryUtils::fetchRecords('SELECT * FROM api_token WHERE client_id = ?', [$cid]);
+        $this->assertCount(0, $tokens, 'No token should be saved after revocation');
     }
 
     /**
@@ -184,7 +268,12 @@ final class AuthorizationGrantFlowTest extends TestCase
     protected function obtainAuthorizationCode(): array
     {
         $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
-        $scopesString = implode(' ', $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
         $redirectUri = 'http://localhost:8080/oauth2/callback';
         $kernel = $this->createTestKernel();
 
@@ -524,7 +613,6 @@ final class AuthorizationGrantFlowTest extends TestCase
         string $redirectUri,
         string $clientIdentifier,
         string $clientSecret,
-        Session $session,
         string $scopesString,
         OEHttpKernel $kernel
     ): void {
@@ -565,14 +653,13 @@ final class AuthorizationGrantFlowTest extends TestCase
         $this->assertNotEquals($originalSessionId, $session->getId(), "Session ID should be a new session");
     }
 
-    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel)
+    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel): string
     {
         // we will grab the patient selection page and then simulate the user selecting a patient
         $request = HttpRestRequest::create($patientSelectPage);
         $authController = $this->getAuthorizationController($session, $kernel);
         $patientSelectionResponse = $authController->dispatchSMARTAuthorizationEndpoint($patientSelectPage, $request);
         $this->assertEquals(Response::HTTP_OK, $patientSelectionResponse->getStatusCode(), 'Patient selection page should return 200 status code');
-        // $this->assertStringContainsString(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectionResponse->getContent(), 'Patient selection page should contain patient select path');
 
         // now we will make a post request to select a patient
         $patientSelectionSubmissionPage = $authController->authBaseFullUrl . SMARTAuthorizationController::PATIENT_SELECT_CONFIRM_ENDPOINT;

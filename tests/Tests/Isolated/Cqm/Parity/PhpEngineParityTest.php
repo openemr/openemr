@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Parity;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\PhpCqmCalculation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +34,7 @@ final class PhpEngineParityTest extends TestCase
         }
         $dir = self::measuresDir($fixture->reportingYear) . "/{$fixture->measure}";
         $results = (new PhpCqmCalculation())->calculate(
-            json_encode($fixture->patients, JSON_THROW_ON_ERROR),
+            Json::encode($fixture->patients),
             self::readJson("$dir/{$fixture->measure}.json"),
             self::readFile("$dir/value_sets.json"),
             $fixture->reportingYear . '0101000000'
@@ -105,7 +106,7 @@ final class PhpEngineParityTest extends TestCase
      */
     private static function readJson(string $path): array
     {
-        $data = json_decode(self::readFile($path), true, 512, JSON_THROW_ON_ERROR);
+        $data = Json::decode(self::readFile($path));
         return is_array($data) ? $data : throw new \RuntimeException("Unreadable $path");
     }
 

@@ -5,7 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,7 +23,7 @@ require('C_FormPainMap.class.php');
 function painmap_report($pid, $encounter, $cols, $id): void
 {
     /* Create a form object. */
-    $c = new C_FormPainMap();
+    $c = new FormPainMapController();
     /* Render the form. */
     echo $c->report_action($id);
 }

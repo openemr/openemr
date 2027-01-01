@@ -15,10 +15,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// PasswordChangeGate sends a held user here, outside the tab shell
+$allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -39,14 +42,14 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 <?php Header::setupHeader(); ?>
 <title><?php echo xlt('Change Password'); ?></title>
 
-<script src="checkpwd_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr('checkpwd_validation.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <script>
 //Validating password and display message if password field is empty - starts
 var webroot=<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?>;
 function update_password()
 {
-    top.restoreSession();
+    if (typeof top.restoreSession === 'function') top.restoreSession();
     // Not Empty
     // Strong if required
     // Matches

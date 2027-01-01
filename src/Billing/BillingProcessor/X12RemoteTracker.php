@@ -72,7 +72,7 @@ class X12RemoteTracker extends BaseService
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
         $sendLock = new X12RemoteSendLock();
-        foreach ($x12_remotes as $x12_remote) {
+        foreach ($x12_remotes ?? [] as $x12_remote) {
             if (!is_array($x12_remote)) {
                 continue;
             }
@@ -107,12 +107,7 @@ class X12RemoteTracker extends BaseService
         }
 
         // Make sure local claim file exists and can we have permission to read it
-        // We try both the SFTP directory and the edi root directory
-        $claim_file = $x12_remote['x12_sftp_local_dir'] . $x12_remote['x12_filename'];
-        if (!file_exists($claim_file)) {
-            $claim_file = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/" . $x12_remote['x12_filename'];
-        }
-
+        $claim_file = self::localClaimFile($x12_remote);
         $claim_file_contents = file_get_contents($claim_file);
         if (false === $claim_file_contents) {
             $x12_remote['status'] = self::STATUS_CLAIM_FILE_ERROR;
@@ -169,6 +164,26 @@ class X12RemoteTracker extends BaseService
             // Disconnect from the remote server
             $sftp->disconnect();
         }
+    }
+
+    /**
+     * Where a tracked claim file is: the partner's local directory, or the
+     * site's edi directory when it isn't there.
+     *
+     * @param array<mixed> $x12_remote A tracker row joined to its x12_partners row
+     */
+    public static function localClaimFile(array $x12_remote): string
+    {
+        $directory = $x12_remote['x12_sftp_local_dir'] ?? null;
+        $filename = $x12_remote['x12_filename'] ?? null;
+        $filename = is_string($filename) ? $filename : '';
+        if (is_string($directory) && $directory !== '') {
+            $partnerFile = BillingClaimBatch::directoryPrefix($directory) . $filename;
+            if (file_exists($partnerFile)) {
+                return $partnerFile;
+            }
+        }
+        return OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/edi/' . $filename;
     }
 
     /**
@@ -331,7 +346,7 @@ class X12RemoteTracker extends BaseService
         $sql = "UPDATE x12_remote_tracker SET ";
         $sql .= $query['set'];
         $sql .= "WHERE id = ?";
-        array_push($query['bind'], $fields['id']);
+        $query['bind'][] = $fields['id'];
         return sqlStatement($sql, $query['bind']);
     }
 
@@ -364,7 +379,7 @@ class X12RemoteTracker extends BaseService
      * @param string $status
      * @return array
      */
-    public function fetchByStatus($status = self::STATUS_WAITING)
+    public function fetchByStatus($status = self::STATUS_WAITING): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
@@ -374,7 +389,10 @@ class X12RemoteTracker extends BaseService
         ]);
     }
 
-    public function fetchAll()
+    /**
+     * @return array<mixed>|null
+     */
+    public function fetchAll(): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",

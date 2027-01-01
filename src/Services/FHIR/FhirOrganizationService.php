@@ -28,8 +28,8 @@ use Psr\Log\LoggerInterface;
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
  * @author             Stephen Nielson <stephen@nielson.org>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
- * @copyright          Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 class FhirOrganizationService implements IResourceSearchableService, IResourceReadableService, IResourceUpdateableService, IResourceCreatableService, IFhirExportableResourceService, IResourceUSCIGProfileService
@@ -57,7 +57,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $this->addMappedService($this->facilityService);
         $this->addMappedService($this->insuranceService);
         // TODO: ask @brady.miller if we need x12 clearinghouses here for our organization list... eventually yes, but for ONC?
-        // TODO: @adunsulag look at adding Pharmacies on here as well... @see C_Pharmacy class
+        // TODO: @adunsulag look at adding Pharmacies on here as well... @see PharmacyController class
         $this->addMappedService(new FhirOrganizationProcedureProviderService());
         // External organizations from the address book, such as a referral's recipient (#14710).
         $this->addMappedService(new FhirOrganizationAddressBookService());
@@ -186,7 +186,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         return $processingResult;
     }
 
-    public function getPrimaryBusinessEntityReference()
+    public function getPrimaryBusinessEntityReference(): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         return $this->facilityService->getPrimaryBusinessEntityReference();
     }
@@ -195,9 +195,8 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the organization that we can find connected to the user.
      *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
-     * @return FHIRReference|null
      */
-    public function getOrganizationReferenceFromUserReference(FHIRReference $user)
+    public function getOrganizationReferenceFromUserReference(FHIRReference $user): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
@@ -214,7 +213,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
-    public function getOrganizationReferenceForUser($userUuid)
+    public function getOrganizationReferenceForUser($userUuid): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         return $this->facilityService->getOrganizationReferenceForUser($userUuid);
     }

@@ -133,7 +133,7 @@ try {
                onClick="gotoReport(<?php echo attr_js($record['documentId']); ?>, <?php echo attr_js($record['pname']); ?>, <?php echo attr_js($record['pid']); ?>,<?php echo attr_js($record['pubpid'] ?? $record['pid']); ?>,<?php echo attr_js($record['DOB']); ?>);">
                 <?php echo text($record['title']); ?>
             </a>
-        <?php } ?>
+            <?php } ?>
             <?php if ($record['requiresValidation']) { ?>
             <span class="validation-line">
                 <?php echo text($record['title']); ?>
@@ -152,7 +152,7 @@ try {
         <span class="validation-totals validation-totals-failed badge badge-pill badge-danger p-2 d-none">
                 <?php echo xlt("Errors"); ?> <span class="validation-totals-count">0</span>
         </span>
-        <?php } ?>
+            <?php } ?>
             <?php if ($record['isCda']) { ?>
         <details class="validation-report-errors d-none">
             <summary><?php echo xlt("Validation report"); ?></summary>
@@ -161,7 +161,7 @@ try {
             <a href="javascript:void(0)" onClick='previewCCDADocument(event,<?php echo attr_js($record['documentId']);?>);'
                 ><?php echo xlt("View Processed Document"); ?></a>
         </details>
-        <?php }
+            <?php }
         } ?>
     </div>
 </div>
@@ -197,7 +197,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
             // now we need to make an ajax async request to the server with the document id
             let docId = validateRecord.dataset['doc'];
-            let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/messages/validate_messages_document_ajax.php?csrf=\" + " . js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>
+            let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot() . '/library/ajax/messages/validate_messages_document_ajax.php?csrf=" + ' . js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>
 
             window.fetch(url + "&doc=" + encodeURIComponent(docId) )
                 .then(function(result) {
@@ -271,7 +271,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         });
         parent.left_nav.setPatient(pname, pid, pubpid, '', str_dob);
         parent.left_nav.setPatientEncounter(EncounterIdArray, EncounterDateArray, CalendarCategoryArray);
-        var docurl = '../controller.php?document&view' + "&patient_id=" + encodeURIComponent(pid) + "&document_id=" + encodeURIComponent(doc_id) + "&";
+        var docurl = '../controller.php?controller=document&action=view' + "&patient_id=" + encodeURIComponent(pid) + "&document_id=" + encodeURIComponent(doc_id) + "&";
         var paturl = 'patient_file/summary/demographics.php?pid=' + encodeURIComponent(pid);
         parent.left_nav.loadFrame('dem1', 'pat', paturl);
         parent.left_nav.loadFrame('doc0', 'enc', docurl);
@@ -287,7 +287,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
      */
     function previewDocument(doc_id) {
         top.restoreSession();
-        var docurl = '../controller.php?document&view' + "&patient_id=0&document_id=" + encodeURIComponent(doc_id) + "&";
+        var docurl = '../controller.php?controller=document&action=view' + "&patient_id=0&document_id=" + encodeURIComponent(doc_id) + "&";
         parent.left_nav.loadFrame('adm0', 'msc', docurl);
     }
 

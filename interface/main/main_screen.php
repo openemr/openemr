@@ -24,6 +24,8 @@ $sessionAllowWrite = true;
 $resumesPendingMfaLogin = true;
 // It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
 $allowedDuringMfaEnrollment = true;
+// It decides the same for a required password change
+$allowedDuringPasswordChange = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -31,15 +33,19 @@ use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\LoginPasswordStatus;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionUtil;
@@ -76,7 +82,7 @@ function generate_html_u2f(): void
 {
     global $appId;
     ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/u2f-api.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/u2f-api.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <script>
         function doAuth() {
             var f = document.getElementById("u2fform");
@@ -190,7 +196,7 @@ if (isset($_POST['new_login_session_management'])) {
         if ($isU2F) {
             // There is at least one U2F key registered so we have to request or verify key data.
             // https is required, and with a proxy the server might not see it.
-            $scheme = "https://"; // isset($_SERVER['HTTPS']) ? "https://" : "http://";
+            $scheme = "https://";
             $appId = $scheme . $_SERVER['HTTP_HOST'];
             $u2f = new u2flib_server\U2F($appId);
         }
@@ -326,7 +332,7 @@ if (isset($_POST['new_login_session_management'])) {
 
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '      <form method="post" action="main_screen.php?auth=login&site=' . attr_url($_GET['site']) . '" target="_top" name="challenge_form" id="challenge_form">';
+                echo '      <form method="post" action="' . attr('main_screen.php?' . QueryString::build(['auth' => 'login', 'site' => CurrentRequest::get()->query->getString('site')])) . '" target="_top" name="challenge_form" id="challenge_form">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Provide TOTP code') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -367,7 +373,7 @@ if (isset($_POST['new_login_session_management'])) {
                 }
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '          <form method="post" name="u2fform" id="u2fform" action="main_screen.php?auth=login&site=' . attr_url($_GET['site']) . '" target="_top">';
+                echo '          <form method="post" name="u2fform" id="u2fform" action="' . attr('main_screen.php?' . QueryString::build(['auth' => 'login', 'site' => CurrentRequest::get()->query->getString('site')])) . '" target="_top">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Insert U2F Key') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -456,48 +462,55 @@ SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
 
-// Fetch the password expiration date (note LDAP skips this)
-$is_expired = false;
-if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
-    $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
-    $current_date = date('Y-m-d');
-    if (!empty($result['last_update_password'])) {
-        $pwd_last_update = $result['last_update_password'];
-    } else {
-        error_log("OpenEMR ERROR: there is a problem with recording of last_update_password entry in users_secure table");
-        $pwd_last_update = $current_date;
-    }
+// Record a required change before the MFA enrollment exit below, so the hold outlasts force_mfa.
+// LDAP users keep their password in the directory, so neither expiry nor a required change applies.
+$passwordStatus = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => LoginPasswordStatus::forUser(
+    AuthUtils::useActiveDirectory() ? null : SignedInUser::id($session),
+    OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
+    ServiceContainer::getClock()->now(),
+    ServiceContainer::getLogger(),
+));
+$is_expired = $passwordStatus->expired;
 
-    // Display the password expiration message (will show during the grace time)
-    $pwd_alert_date = date('Y-m-d', strtotime($pwd_last_update . '+' . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . ' days'));
-
-    if (empty(strtotime($pwd_alert_date))) {
-        error_log("OpenEMR ERROR: there is a problem when trying to check if user's password is expired");
-    } elseif (strtotime($current_date) >= strtotime($pwd_alert_date)) {
-        $is_expired = true;
-    }
-}
-
-// When the site requires MFA (force_mfa global), a user with no registered
+// When the site requires MFA for how this user signed in (force_mfa, and
+// force_mfa_google_signin for a Google sign-in), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
 // was challenged for it above.
-$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
 $mfaUtils = new MfaUtils($session->get('authUserID'));
 // A held session never answered a second factor. If the user has one by now
-// (registered from another session), sign the held session out to sign in
-// with it; only a session that was never held is released below.
-if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+// (registered from another session), or the site no longer holds this
+// sign-in, sign the held session out to sign in again; only a session that
+// was never held is released below.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $mfaUtils->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    authLoginScreen();
+    header('Location: ' . $signInAgainUrl);
+    exit();
 }
-if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
+    // A hold starts only in the request whose login verified a first factor.
+    // Any other session that needs enrollment (one that signed in before the
+    // site required MFA for it, reaching here by opening a patient in a new
+    // window or by posting login fields) signs in again, since a Google hold
+    // waives the password.
+    if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
+        $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
+        authCloseSession();
+        header('Location: ' . $signInAgainUrl);
+        exit();
+    }
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();
 }
 MfaEnrollmentGate::release($session);
+
+if (PasswordChangeGate::isHeld($session)) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . PasswordChangeGate::CHANGE_PATH);
+    exit();
+}
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
@@ -507,7 +520,7 @@ $session->remove('open_patient_tab');
 if ($is_expired) {
     // display the php file containing the password expiration message.
     array_unshift($_tabs, [
-        'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
+        'notes' => "interface/main/pwd_expires_alert.php?" . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]),
         'id' => "adm",
         "label" => xl("Password Reset"),
     ]);
@@ -532,10 +545,13 @@ if ($is_expired) {
     ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
-    $_notes = "calendar/index.php?pid=" . attr_url($_GET['pid']);
-    $_notes = (isset($_GET['date'])) ? $_notes . "&date=" . attr_url($_GET['date']) : $_notes;
+    $query = CurrentRequest::get()->query;
+    $calendarParams = ['pid' => $query->getString('pid')];
+    if ($query->has('date')) {
+        $calendarParams['date'] = $query->getString('date');
+    }
     $_tabs[] = [
-        'notes' => $_notes,
+        'notes' => 'calendar/index.php?' . QueryString::build($calendarParams),
         'id' => "cal",
         "label" => xl("Calendar"),
     ];
@@ -555,9 +571,7 @@ $session->set('token_main_php', $tokenMainPhp);
 SessionUtil::unsetSession('token_main_php_at');
 $siteId = $session->get('site_id');
 header(
-    'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .
-    "/interface/main/tabs/main.php?token_main=" . urlencode($tokenMainPhp) .
-    "&site=" . urlencode(is_string($siteId) ? $siteId : '')
+    'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/main.php?" . QueryString::build(['token_main' => $tokenMainPhp, 'site' => is_string($siteId) ? $siteId : ''])
 );
 exit();
 ?>

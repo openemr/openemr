@@ -9,8 +9,8 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2005-2006 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -18,6 +18,10 @@
 use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,7 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
 // landing page definition -- where to go if something goes wrong
-$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 //
 
 // kick out if patient not authenticated
@@ -52,28 +56,28 @@ require_once("$srcdir/appointments.inc.php");
 
 // Things that might be passed by our opener.
 //
-$eid = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
-$date = filter_input(INPUT_GET, 'date') ?: '';
-$userid = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-$default_catid = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 5;
-$patientid = filter_input(INPUT_GET, 'patid', FILTER_VALIDATE_INT) ?: 0;
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
+$date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+$userid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$default_catid = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 5;
+$patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 //
 
 // did someone tamper with eid?
 $checkEidInAppt = false;
 $patient_appointments = fetchAppointments('1970-01-01', '2382-12-31', $pid);
-$checkEidInAppt = array_search($eid, array_column($patient_appointments, 'pc_eid'));
+$checkEidInAppt = array_search((string) $eid, array_column($patient_appointments, 'pc_eid'), true);
 
 if ($eid !== 0 && $checkEidInAppt === false) {
     echo xlt("Error: Invalid Event ID");
     exit();
 }
 
-$form_action = filter_input(INPUT_POST, 'form_action') ?: '';
-$facility = filter_input(INPUT_POST, 'facility', FILTER_VALIDATE_INT) ?: 0;
-$form_provider_ae = filter_input(INPUT_POST, 'form_provider_ae', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
+$form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
+$facility = InputInt::of(CurrentRequest::get()->request, 'facility') ?: 0;
+$form_provider_ae = InputInt::of(CurrentRequest::get()->request, 'form_provider_ae') ?: 0;
+$form_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
+$form_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
 
 if (!empty($_POST['form_pid'])) {
     if ($_POST['form_pid'] != $pid) {
@@ -93,7 +97,7 @@ if (!empty($_POST['form_pid'])) {
     }
 }
 
-$date = $date ? substr((string) $date, 0, 4) . '-' . substr((string) $date, 4, 2) . '-' . substr((string) $date, 6) : date("Y-m-d");
+$date = $date ? substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6) : date("Y-m-d");
 // internationalize the date
 $date = oeFormatShortDate($date);
 
@@ -611,7 +615,6 @@ if ($userid) {
         }
 
         echo " durations[" . attr($crow['pc_catid']) . "] = " . attr($duration) . ";\n";
-        // echo " rectypes[" . $crow['pc_catid'] . "] = " . $crow['pc_recurrtype'] . "\n";
         $catoptions .= "    <option value='" . attr($crow['pc_catid']) . "'";
         if ($eid !== 0) {
             if ($crow['pc_catid'] == $row['pc_catid']) {
@@ -639,7 +642,7 @@ if ($userid) {
 </script>
 <body class="skin-blue">
     <div class="container-fluid">
-        <form method='post' name='theaddform' id='theaddform' action='add_edit_event_user.php?eid=<?php echo attr_url($eid); ?>'>
+        <form method='post' name='theaddform' id='theaddform' action='<?php echo attr('add_edit_event_user.php?' . QueryString::build(['eid' => $eid])); ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'portal-appointment'); ?>" />
             <div class="col-12">
                 <input type="hidden" name="form_action" id="form_action" value="" />

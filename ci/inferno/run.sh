@@ -16,7 +16,7 @@ clone_files() {
 
     if [[ -d "${INFERNO_FILES_DIR}" ]] && ls -A "${INFERNO_FILES_DIR}" 2>/dev/null; then
         echo "Copying files from ${INFERNO_FILES_DIR} to ${TARGET_DIR}..."
-        cp -r "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
+        cp -R "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
         return 0
     fi
 

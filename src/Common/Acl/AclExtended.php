@@ -20,6 +20,7 @@
 namespace OpenEMR\Common\Acl;
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Globals\UserSettingsService;
@@ -35,15 +36,22 @@ class AclExtended
      * Per-request memo of getUserPermissions() results, keyed by username.
      * Mutation paths must call clearUserPermissionsCache() before re-checking.
      *
-     * @var array<string, array<mixed>>
+     * @var array<string, array<array<array<bool>>>>
      */
     private static array $userPermissionsCache = [];
+
+    /**
+     * Per-request memo of holds() results, keyed by username, section, ACO and return value.
+     *
+     * @var array<string, array<array<array<bool>>>>
+     */
+    private static array $heldCache = [];
 
     // Any membership or ACL change can affect any cached user result and the
     // superuser probe cached in AclMain, so drop both on any mutation.
     private static function resetAclCaches(): void
     {
-        self::$userPermissionsCache = [];
+        self::clearUserPermissionsCache();
         AclMain::clearSuperuserCache();
     }
 
@@ -267,7 +275,7 @@ class AclExtended
                 // If this is not the first group to be added, then will skip below
                 // and will be added. If this is the first group, then need to
                 // go thru several steps before adding the group.
-                if ($counter == 1) {
+                if ($counter === 1) {
                     // get ID of user ARO object, if it exist
                     $user_aro_id = $gacl->get_object_id('users', $user_name, 'ARO');
                     if ($user_aro_id) {
@@ -1063,37 +1071,90 @@ class AclExtended
     }
 
     /**
-     * Update the provided array of ACOs that the designated group has permission for.
+     * Update the provided array of ACOs that the designated group has entries for,
+     * directly or through the groups above it.
      * This is an array keyed on ACO section ID with values that are arrays keyed on ACO ID
-     * with values that are arrays keyed on return value.
+     * with values that are arrays keyed on return value: true when allowed, false when denied.
+     * As in AclMain::aclCheckCore(), a denial takes precedence, and entries that are disabled
+     * or limited to an AXO do not count.
      *
      * @param  string  $group_name            Name of group
-     * @param  array   $perms                 The array to update
+     * @param  array<array<array<bool>>> $perms The array to update
      */
-    public static function getGroupPermissions($group_name, &$perms)
+    public static function getGroupPermissions($group_name, &$perms): void
     {
-        $gacl = self::collectGaclApiObject();
-        $acl_ids = $gacl->search_acl(false, false, false, false, $group_name, false, false, false, false);
-        foreach ($acl_ids as $acl_id) {
-            $acl = $gacl->get_acl($acl_id);
-            $ret = $acl['return_value'];
-            foreach ($acl['aco'] as $sectionid => $acos) {
-                if ($sectionid != 'placeholder') {
-                    foreach ($acos as $aco) {
-                        $perms[$sectionid][$aco][$ret] = 1;
-                    }
-                }
+        self::addPermissions($group_name, null, $perms);
+    }
+
+    /**
+     * Update $perms, as described for getGroupPermissions(), from the entries of a group or of
+     * a user, including those of the groups above.
+     *
+     * @param array<array<array<bool>>> $perms The array to update
+     */
+    private static function addPermissions(?string $groupName, mixed $username, array &$perms): void
+    {
+        // entries are combined below and not in SQL, which can ignore case in return values
+        $sql = <<<'SQL'
+        SELECT
+            aco.section_value,
+            aco.value,
+            acl.return_value,
+            acl.allow
+        FROM gacl_acl AS acl
+        INNER JOIN gacl_aco_map AS aco ON acl.id = aco.acl_id
+        WHERE
+            acl.enabled = 1
+            AND acl.id IN (
+                SELECT map.acl_id
+                FROM gacl_aro_groups AS grp
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE grp.name = ?
+                UNION
+                SELECT direct.acl_id
+                FROM gacl_aro_map AS direct
+                WHERE direct.section_value = 'users' AND direct.value = ?
+                UNION
+                SELECT map.acl_id
+                FROM gacl_aro AS aro
+                INNER JOIN gacl_groups_aro_map AS member ON aro.id = member.aro_id
+                INNER JOIN gacl_aro_groups AS grp ON member.group_id = grp.id
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE aro.section_value = 'users' AND aro.value = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_map AS axo
+                WHERE axo.acl_id = acl.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_groups_map AS axog
+                WHERE axog.acl_id = acl.id
+            )
+        SQL;
+        $rows = QueryUtils::fetchRecordsNoLog($sql, [$groupName, $username, $username]);
+        /** @var array{section_value: string, value: string, return_value: ?string, allow: int|string} $row */
+        foreach ($rows as $row) {
+            $section = $row['section_value'];
+            $aco = $row['value'];
+            $ret = $row['return_value'] ?? '';
+            if ($section !== 'placeholder') {
+                $perms[$section][$aco][$ret] = (bool)$row['allow'] && ($perms[$section][$aco][$ret] ?? true);
             }
         }
     }
 
     /**
-     * Return an array of all ACOs that the designated user has permission for.
-     * This is an array keyed on ACO section ID with values that are arrays keyed on ACO ID
-     * with values that are arrays keyed on return value.
+     * Return an array of all ACOs that the designated user has entries for, directly or
+     * through groups and the groups above them, as described for getGroupPermissions().
      *
      * @param  string  $username              Name of user
-     * @return array                          The array of ACOs
+     * @return array<array<array<bool>>>      The array of ACOs
      */
     public static function getUserPermissions($username = ''): array
     {
@@ -1107,14 +1168,8 @@ class AclExtended
         if ($cacheKey !== null && array_key_exists($cacheKey, self::$userPermissionsCache)) {
             return self::$userPermissionsCache[$cacheKey];
         }
-        $gacl = self::collectGaclApiObject();
         $perms = [];
-        $username_acl_groups = self::aclGetGroupTitles($username); // array of roles for the user
-        if ($username_acl_groups) {
-            foreach ($username_acl_groups as $group_name) {
-                self::getGroupPermissions($group_name, $perms);
-            }
-        }
+        self::addPermissions(null, $username, $perms);
         if ($cacheKey !== null) {
             self::$userPermissionsCache[$cacheKey] = $perms;
         }
@@ -1124,6 +1179,7 @@ class AclExtended
     public static function clearUserPermissionsCache(): void
     {
         self::$userPermissionsCache = [];
+        self::$heldCache = [];
     }
 
     /**
@@ -1134,20 +1190,7 @@ class AclExtended
     public static function iHavePermissionsOf($username): bool
     {
         $perms = self::getUserPermissions($username);
-        $myperms = self::getUserPermissions();
-        foreach ($perms as $sectionid => $acos) {
-            foreach ($acos as $aco => $rets) {
-                foreach ($rets as $ret => $dummy) {
-                    // Next test is just to speed things up.
-                    if (empty($myperms[$sectionid][$aco][$ret]) && empty($myperms[$sectionid][$aco]['write'])) {
-                        if (!aclMain::aclCheckCore($sectionid, $aco, '', $ret)) {
-                            return false;
-                        }
-                    }
-                }
-            }
-        }
-        return true;
+        return self::holdsAll($perms);
     }
 
     /**
@@ -1159,19 +1202,41 @@ class AclExtended
     {
         $perms = [];
         self::getGroupPermissions($group_name, $perms);
-        $myperms = self::getUserPermissions();
+        return self::holdsAll($perms);
+    }
+
+    /**
+     * Test if the logged-in user has every permission allowed in $perms.
+     *
+     * @param array<array<array<bool>>> $perms As described for getGroupPermissions()
+     */
+    private static function holdsAll(array $perms): bool
+    {
         foreach ($perms as $sectionid => $acos) {
             foreach ($acos as $aco => $rets) {
-                foreach ($rets as $ret => $dummy) {
-                    // Next test is just to speed things up.
-                    if (empty($myperms[$sectionid][$aco][$ret]) && empty($myperms[$sectionid][$aco]['write'])) {
-                        if (!aclMain::aclCheckCore($sectionid, $aco, '', $ret)) {
-                            return false;
-                        }
+                foreach ($rets as $ret => $allowed) {
+                    if ($allowed && !self::holds((string)$sectionid, (string)$aco, (string)$ret)) {
+                        return false;
                     }
                 }
             }
         }
         return true;
+    }
+
+    /**
+     * Test if the logged-in user has a permission. Write includes the other return values,
+     * unless they are denied.
+     */
+    private static function holds(string $section, string $aco, string $returnValue): bool
+    {
+        $username = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
+        if (!is_string($username) || $username === '') {
+            return false;
+        }
+        // the users page asks for the same permissions for every user it lists
+        return self::$heldCache[$username][$section][$aco][$returnValue]
+            ??= AclMain::aclCheckCore($section, $aco, $username, $returnValue)
+                || AclMain::aclCheckCore($section, $aco, $username, [$returnValue, 'write']);
     }
 }

@@ -5,14 +5,15 @@
  * @link       https://www.open-emr.org
  * @author     Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- * @copyright  Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(dirname(__DIR__, 4) . "/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Modules\WenoModule\Services\LogProperties;
 use OpenEMR\Modules\WenoModule\Services\TransmitProperties;
@@ -35,9 +36,9 @@ if ($logurlparam === 'error') {
     exit;
 }
 
-$url = "https://online.wenoexchange.com/en/EPCS/RxLog?useremail=";
+$url = "https://online.wenoexchange.com/en/EPCS/RxLog";
 
-$urlOut = $url . urlencode($provider_info['email'] ?? '') . "&data=" . urlencode($logurlparam);
+$urlOut = $url . '?' . QueryString::buildUntyped(['useremail' => $provider_info['email'] ?? '', 'data' => $logurlparam]);
 $wenoLog = new WenoLogService();
 $wenoLog->insertWenoLog("Online Weno RxLog", "Requested", $urlOut);
 
@@ -50,6 +51,6 @@ $wenoLog->insertWenoLog("Online Weno RxLog", "Requested", $urlOut);
         title="Weno Rx"
         width="100%"
         height="100%"
-        src="<?php echo $urlOut; ?>">
+        src="<?php echo attr($urlOut); ?>">
     </iframe>
 </div>

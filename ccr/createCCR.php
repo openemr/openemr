@@ -15,6 +15,8 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -47,7 +49,6 @@ if (isset($_GET['portal_auth'])) {
 require_once(__DIR__ . "/../interface/globals.php");
 require_once(__DIR__ . "/../library/sql-ccr.inc.php");
 require_once(__DIR__ . "/transmitCCD.php");
-require_once(__DIR__ . "/../custom/code_types.inc.php");
 
 
 if ($notPatientPortal) {
@@ -114,17 +115,6 @@ function createCCR($action, $raw = "no", $requested_by = ""): void
        require_once("createCCRResult.php");
        $e_Body->appendChild($e_Results);
 
-
-       // ///////////////// Procedures
-
-       // $e_Procedures = $ccr->createElement('Procedures');
-       // require_once("createCCRProcedure.php");
-       // $e_Body->appendChild($e_Procedures);
-
-       // ////////////////// Footer
-
-       // $e_VitalSigns = $ccr->createElement('VitalSigns');
-       // $e_Body->appendChild($e_VitalSigns);
 
        // ///////////// Actors
 
@@ -384,8 +374,8 @@ function createHybridXML($ccr): void
     echo $main_xml;
 }
 
-if ($_POST['ccrAction']) {
-    $raw = $_POST['raw'];
+if (InputString::of(CurrentRequest::get()->request, 'ccrAction')) {
+    $raw = InputString::of(CurrentRequest::get()->request, 'raw');
   /* If transmit requested, fail fast if the recipient address fails basic validation */
     if (str_starts_with((string) $raw, "send")) {
         $send_to = trim(stripslashes(substr((string) $raw, 5)));
@@ -394,8 +384,8 @@ if ($_POST['ccrAction']) {
             return;
         }
 
-        createCCR($_POST['ccrAction'], $raw, $_POST['requested_by']);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw, InputString::of(CurrentRequest::get()->request, 'requested_by'));
     } else {
-        createCCR($_POST['ccrAction'], $raw);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw);
     }
 }

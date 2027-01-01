@@ -1,10 +1,10 @@
 <?php
 
 /**
- * The insurance company a remittance file is posted for, worked out as unattended posting does.
+ * The insurance companies a remittance file is posted for, worked out as unattended posting does.
  *
- * A person posting the file by hand is offered this company, so that both ways of posting
- * a file look for its earlier postings under the same one.
+ * A person posting the file by hand is offered this company, or each check's own when there are
+ * several, so that both ways of posting a file look for its earlier postings under the same one.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -26,27 +26,26 @@ final readonly class RemittancePayer
     }
 
     /**
-     * @return int the insurance_companies.id every check in the file leads to; 0 when the file
-     *             cannot be read, has no check, a check leads to no company, or its checks
-     *             lead to more than one
+     * @return list<int> the insurance_companies.id the file's checks lead to, each once; empty when
+     *                   the file cannot be read, has no check, or a check leads to no company
      */
-    public function forFile(string $path): int
+    public function forFile(string $path): array
     {
         if (!is_file($path)) {
-            return 0;
+            return [];
         }
         $remittance = $this->reader->read($path);
         if ($remittance->error !== '' || $remittance->checks === []) {
-            return 0;
+            return [];
         }
         $payers = [];
         foreach ($remittance->checks as $check) {
             $payer = $this->poster->payerFor($check);
             if (!ctype_digit($payer) || (int) $payer === 0) {
-                return 0;
+                return [];
             }
             $payers[(int) $payer] = true;
         }
-        return count($payers) === 1 ? array_key_first($payers) : 0;
+        return array_keys($payers);
     }
 }

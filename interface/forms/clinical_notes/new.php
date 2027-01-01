@@ -19,10 +19,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Forms\EncounterSensitivityGuard;
-use OpenEMR\Common\Session\EncounterSessionUtil;
-use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -41,16 +41,15 @@ require_once("$srcdir/formatting.inc.php");
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
-$formid = (int)($_GET['id'] ?? 0);
+$formid = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'clinical_notes');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
-(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), EncounterSessionUtil::getEncounter());
-
 $clinicalNotesService = new ClinicalNotesService();
 $alertMessage = '';
-if (empty($formid)) {
+// Reuse the encounter's form only for a user who may change it. One who may only add forms gets a
+// blank form, which saves as a new one.
+if ($formid === 0 && AclMain::aclCheckForm('clinical_notes', '', 'write')) {
     $sql = "SELECT form_id, encounter FROM `forms` WHERE formdir = 'clinical_notes' AND pid = ? AND encounter = ? AND deleted = 0 LIMIT 1";
     $formid = sqlQuery($sql, [$session->get('pid'), $session->get('encounter')])['form_id'] ?? 0;
     if (!empty($formid)) {
@@ -60,8 +59,8 @@ if (empty($formid)) {
 
 $clinical_notes_type = $clinicalNotesService->getClinicalNoteTypes();
 $clinical_notes_category = $clinicalNotesService->getClinicalNoteCategories();
-$getDefaultValue = function ($items) {
-    $selectedItem = array_filter($items, fn($val): mixed => $val['selected']);
+$getDefaultValue = function (array $items) {
+    $selectedItem = array_filter(array_filter($items, is_array(...)), fn(array $val): bool => $val['selected'] === true);
     if (empty($selectedItem)) {
         return ''; // default to an empty value if there is no default option
     }
@@ -71,7 +70,7 @@ $getDefaultValue = function ($items) {
 $defaultType = $getDefaultValue($clinical_notes_type);
 $defaultCategory = $getDefaultValue($clinical_notes_category);
 if ($formid) {
-    $records = $clinicalNotesService->getClinicalNotesForPatientForm($formid, $session->get('pid'), $session->get('encounter')) ?? [];
+    $records = $clinicalNotesService->getClinicalNotesForPatientForm($formid, $session->get('pid'), $session->get('encounter'));
     $check_res = [];
     foreach ($records as $record) {
         // we are only going to include active clinical notes, but we leave them as historical records in the system
@@ -98,7 +97,7 @@ if ($formid) {
             ,'clinical_notes_type' => $defaultType
             ,'clinical_notes_category' => $defaultCategory
             ,'description' => ''
-            ,'date' =>date('Y-m-d')
+            ,'date' => date('Y-m-d')
         ]
     ];
 }

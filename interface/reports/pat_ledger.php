@@ -23,6 +23,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/appointm
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,12 +37,16 @@ if (!empty($_POST)) {
 }
 
 $facilityService = new FacilityService();
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -458,7 +463,7 @@ if ($_REQUEST['form_csvexport']) {
 
         <div class="row hideaway" >
             <div class="col-sm-12">
-                <form method='post' action='pat_ledger.php?form=<?php echo attr_url($type_form); ?>&patient_id=<?php echo attr_url($form_pid); ?>' id='theform' onsubmit='return top.restoreSession()'>
+                <form method='post' action='<?php echo attr('pat_ledger.php?' . QueryString::buildUntyped(['form' => $type_form, 'patient_id' => $form_pid])); ?>' id='theform' onsubmit='return top.restoreSession()'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <div id="report_parameters">
                         <input type='hidden' name='form_refresh' id='form_refresh' value=''/>
@@ -604,13 +609,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
     if ($_REQUEST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Code/Enc Dt") . ',';
-            echo csvEscape("Description") . ',';
-            echo csvEscape("Billed/Who") . ',';
-            echo csvEscape("Type/Units") . ',';
-            echo csvEscape("Chg/Pmt Amount") . "\n";
-        }
+        echo csvEscape("Code/Enc Dt") . ',';
+        echo csvEscape("Description") . ',';
+        echo csvEscape("Billed/Who") . ',';
+        echo csvEscape("Type/Units") . ',';
+        echo csvEscape("Chg/Pmt Amount") . "\n";
     } else {
         $facility = !$form_facility ? $facilityService->getPrimaryBusinessEntity() : $facilityService->getById($form_facility);
 
@@ -744,8 +747,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
                 $hdr_printed = false;
             }
-
-            $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+            $enc_units = 0;
+            $enc_chg = 0;
+            $enc_pmt = 0;
+            $enc_adj = 0;
+            $enc_bal = 0;
         }
 
         if ($erow['id']) {
@@ -774,7 +780,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $print .= "<td class='detail' colspan='2'>" . text($code_desc) . "</td>";
             $who = ($erow['name'] == '') ? xl('Self') : xl('Insurance');
             $bill = substr($erow['bill_date'] ?? '', 0, 10);
-            if ($bill === '') {
+            if ($bill == '') {
                 $bill = 'unbilled';
             }
 
@@ -854,13 +860,13 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $events = fetchNextXAppts($current_date2, $form_pid);
             $next_appoint_date = oeFormatShortDate($events[0]['pc_eventDate'] ?? null);
             $next_appoint_time = substr(($events[0]['pc_startTime'] ?? ''), 0, 5);
-            if (strlen($events[0]['umname'] ?? '') !== 0) {
+            if (strlen($events[0]['umname'] ?? '') != 0) {
                 $next_appoint_provider = $events[0]['ufname'] . ' ' . $events[0]['umname'] . ' ' .  $events[0]['ulname'];
             } else {
                 $next_appoint_provider = ($events[0]['ufname'] ?? '') . ' ' .  ($events[0]['ulname'] ?? '');
             }
 
-            if (strlen($next_appoint_time) !== 0) { ?>
+            if (strlen($next_appoint_time) != 0) { ?>
                                         <tr>
                                         <td class="title" ><?php echo xlt('Next Appointment Date') . ': ' . text($next_appoint_date) . ' ' . xlt('Time') . ' ' . text($next_appoint_time) . ' ' . xlt('Provider') . ' ' . text($next_appoint_provider); ?></td>
                                         </tr>
@@ -888,7 +894,8 @@ if (! $_REQUEST['form_csvexport']) {
             </div>
         </div>
     </div><!--end of container div-->
-    <?php assert(isset($oemr_ui)); $oemr_ui->oeBelowContainerDiv();?>
+    <?php assert(isset($oemr_ui));
+    $oemr_ui->oeBelowContainerDiv();?>
 </body>
 
 </html>

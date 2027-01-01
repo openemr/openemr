@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -431,7 +433,7 @@ class ContactRelationService extends BaseService
                 } catch (SqlQueryException $e) {
                     if (
                         $attempt < $maxAttempts
-                        && str_contains($e->getMessage(), 'Duplicate entry')
+                        && str_contains($e->sqlError, 'Duplicate entry')
                     ) {
                         continue;
                     }
@@ -676,7 +678,8 @@ class ContactRelationService extends BaseService
      *
      * @param array<string, ISearchField> $searchParameters
      */
-    public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult {
+    public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult
+    {
         $processingResult = new ProcessingResult();
         $sql = "SELECT
             puuid
@@ -821,7 +824,7 @@ class ContactRelationService extends BaseService
      *
      * @param int $contactId The contact whose relationships we're querying
      * @param bool $includeInactive Whether to include inactive relationships
-     * @return array Array of relationships with entity details from all target entity types
+     * @return list<array<mixed>> Array of relationships with entity details from all target entity types
      */
     public function getRelationshipsWithDetails(
         int $ownerContactId,
@@ -1155,7 +1158,7 @@ class ContactRelationService extends BaseService
         $patient = QueryUtils::querySingleRow("SELECT * FROM patient_data WHERE id = ?", [$patientId]);
 
         if (!$patient) {
-            throw new \Exception("Patient not found: $patientId");
+            throw new \RuntimeException("Patient not found: $patientId");
         }
 
         // Create person from patient demographics
@@ -1177,13 +1180,13 @@ class ContactRelationService extends BaseService
         $result = $personService->create($personData);
 
         if (!$result->hasData()) {
-            throw new \Exception("Failed to create person for patient: $patientId");
+            throw new \RuntimeException("Failed to create person for patient: $patientId");
         }
 
         // getData() returns an array of items, get the first one
         $personData = $result->getData()[0] ?? $result->getData();
         if (empty($personData['id'])) {
-            throw new \Exception("Failed to create person for patient: no ID returned");
+            throw new \RuntimeException("Failed to create person for patient: no ID returned");
         }
 
         $personId = $personData['id'];
@@ -1198,7 +1201,7 @@ class ContactRelationService extends BaseService
         );
 
         if (!$linkResult->hasData()) {
-            throw new \Exception("Failed to link person to patient: person=$personId, patient=$patientId");
+            throw new \RuntimeException("Failed to link person to patient: person=$personId, patient=$patientId");
         }
 
         $this->getLogger()->info("Created and linked person for patient", [
@@ -1219,6 +1222,7 @@ class ContactRelationService extends BaseService
      * @param array $relatedPersonData Array of relationship data from form
      * @return array Array of saved relationship records
      * @throws ContactRecordOwnershipException when a submitted relation belongs to a different contact or person
+     * @throws \RuntimeException when a relation or its person could not be stored; none of the relations are saved
      */
     public function saveRelatedPersons(
         string $ownerTable,
@@ -1261,6 +1265,7 @@ class ContactRelationService extends BaseService
                     if ($action == 'INACTIVATE' || $action == 'DELETE') {
                         if (!empty($owner_contact_relation_id)) {
                             $result = $this->deactivateRelationship($owner_contact_relation_id);
+                            $this->assertStored($result);
                             if ($result->hasData()) {
                                 $savedRecords[] = $result->getData()[0];
                             }
@@ -1297,22 +1302,14 @@ class ContactRelationService extends BaseService
                     // If target is a patient, get or create their person record
                     if ($targetTable === 'patient_data') {
                         $originalPatientId = $targetId;
-                        try {
-                            $targetPersonId = $this->getOrCreatePersonForPatient($targetId);
-                            $targetTable = 'person';
-                            $targetId = $targetPersonId;
+                        $targetPersonId = $this->getOrCreatePersonForPatient($targetId);
+                        $targetTable = 'person';
+                        $targetId = $targetPersonId;
 
-                            $this->getLogger()->debug("Resolved patient to person", [
-                                'patient_id' => $originalPatientId,
-                                'person_id' => $targetPersonId
-                            ]);
-                        } catch (\Throwable $e) {
-                            $this->getLogger()->error("Failed to get/create person for patient", [
-                                'patient_id' => $originalPatientId,
-                                'error' => $e->getMessage()
-                            ]);
-                            continue;
-                        }
+                        $this->getLogger()->debug("Resolved patient to person", [
+                            'patient_id' => $originalPatientId,
+                            'person_id' => $targetPersonId
+                        ]);
                     } else {
                         // Target is already a person
                         $targetTable = 'person';
@@ -1350,7 +1347,11 @@ class ContactRelationService extends BaseService
 
                         // UPDATE
                         $personService = new PersonService();
-                        $personService->update($targetId, $person_metadata);
+                        $personResult = $personService->update($targetId, $person_metadata);
+                        if (!$personResult->isValid()) {
+                            throw new \RuntimeException("A related person's details were rejected");
+                        }
+                        $this->assertStored($personResult);
                     }
 
                     $contact_relation_metadata = [
@@ -1374,6 +1375,7 @@ class ContactRelationService extends BaseService
                     } else { // UPDATE
                         $result = $this->updateRelationship((int) $owner_contact_relation_id, $contact_relation_metadata);
                     }
+                    $this->assertStored($result);
 
                     if ($result->hasData()) {
                         $savedRecords[] = $result->getData()[0];
@@ -1406,6 +1408,18 @@ class ContactRelationService extends BaseService
         });
     }
 
+
+    /**
+     * Turn a reported storage failure into an exception, so the surrounding transaction rolls back.
+     *
+     * Validation messages are not failures here: a relation that already exists is left as it is.
+     */
+    private function assertStored(ProcessingResult $result): void
+    {
+        if ($result->hasInternalErrors()) {
+            throw new \RuntimeException('A related person could not be saved');
+        }
+    }
 
     /**
      * Populate ContactRelation object from array data

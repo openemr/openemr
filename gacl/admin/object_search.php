@@ -1,12 +1,22 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that searches for objects.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -26,8 +36,9 @@ switch ($_GET['action']) {
     case 'Search':
         $gacl_api->debug_text('Submit!!');
 
-        //Function to pass array_walk to trim all entries in an array.
-        function array_walk_trim(&$array_field): void {
+        // Callback for array_walk() that trims, lowercases and quotes each entry.
+        function array_walk_trim(&$array_field): void
+        {
             global $db;
             $array_field = $db->qStr(strtolower(trim((string) $array_field)));
         }
@@ -38,8 +49,8 @@ switch ($_GET['action']) {
         $exploded_value_search_str = explode("\n", $value_search_str);
         $exploded_name_search_str = explode("\n", $name_search_str);
 
-        if (count($exploded_value_search_str) > 1 OR count($exploded_name_search_str) > 1) {
-            //Given a list, lets try to match all lines in it.
+        if (count($exploded_value_search_str) > 1 || count($exploded_name_search_str) > 1) {
+            // Given a list, match any line in it.
             array_walk($exploded_value_search_str, array_walk_trim(...));
             array_walk($exploded_name_search_str, array_walk_trim(...));
         } else {
@@ -52,15 +63,15 @@ switch ($_GET['action']) {
             }
         }
 
-        //Search
+        // Search
         $query = '
 			SELECT	section_value,value,name
-			FROM	'. $gacl_api->_db_table_prefix . $object_type .'
-			WHERE	section_value='. $db->qStr($_GET['section_value']) .'
+			FROM	' . $gacl_api->_db_table_prefix . $object_type . '
+			WHERE	section_value=' . $db->qStr($_GET['section_value']) . '
 			AND		(';
 
         if (count($exploded_value_search_str) > 1) {
-            $query .= 'lower(value) IN ('. implode(',', $exploded_value_search_str) .')';
+            $query .= 'lower(value) IN (' . implode(',', $exploded_value_search_str) . ')';
         } else {
             $query .= 'lower(value) LIKE ' . $db->qStr($value_search_str);
         }
@@ -68,7 +79,7 @@ switch ($_GET['action']) {
         $query .= ' OR ';
 
         if (count($exploded_name_search_str) > 1) {
-            $query .= 'lower(name) IN ('. implode(',', $exploded_name_search_str) .')';
+            $query .= 'lower(name) IN (' . implode(',', $exploded_name_search_str) . ')';
         } else {
             $query .= 'lower(name) LIKE ' . $db->qStr($name_search_str);
         }
@@ -95,7 +106,7 @@ switch ($_GET['action']) {
         $smarty->assign('value_search_str', $_GET['value_search_str']);
         $smarty->assign('name_search_str', $_GET['name_search_str']);
 
-        //break;
+        // Fall through to assign the values that every request needs.
     default:
         $smarty->assign('src_form', $_GET['src_form']);
         $smarty->assign('section_value', $_GET['section_value']);
@@ -106,11 +117,10 @@ switch ($_GET['action']) {
         break;
 }
 
-$smarty->assign('current', $object_type .'_search');
-$smarty->assign('page_title', strtoupper($object_type) .' Search');
+$smarty->assign('current', $object_type . '_search');
+$smarty->assign('page_title', strtoupper($object_type) . ' Search');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/object_search.tpl');
-?>

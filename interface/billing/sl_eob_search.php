@@ -33,7 +33,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
 use OpenEMR\Billing\EraAutoPost\RemittancePayer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
-use OpenEMR\Billing\EraFilenameValidator;
 use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
@@ -41,10 +40,12 @@ use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\UploadedEraStore;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
@@ -52,6 +53,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Storage\Location;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -348,7 +350,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         <div class="form-row p-2">
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_name"><?php echo xlt('Name'); ?>:</label>
-                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla("Any part of the patient name, or \"last,first\", or \"X-Y\""); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
+                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla('Any part of the patient name, or "last,first", or "X-Y"'); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
                             </div>
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_pid"><?php echo xlt('Chart ID'); ?>:</label>
@@ -475,32 +477,23 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
                                     if ($parseResult !== '') {
                                         $alertmsg .= $parseResult;
+                                        $shouldParseEra = false;
+                                        $eracount = 0;
+                                        $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
-                                        }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
+                                // Save only an ERA that was extracted and parsed without error.
+                                if ($shouldParseEra) {
+                                    $eraStore = new UploadedEraStore(
+                                        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+                                        ServiceContainer::getLogger()
+                                    );
+                                    $eraOutcome = $eraStore->store($eraname, $eraFile->getContent());
+                                    $alertmsg .= $eraOutcome->message;
+                                    if (!$eraOutcome->stored) {
+                                        $eraname = '';
                                     }
                                 }
                             } // End 835 upload
@@ -584,15 +577,17 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     // The posting window looks for an earlier posting of a check, and of each claim
                     // payment, under the insurance company it is opened for: unattended posting and
                     // the ERA worklist post for one, so this page asks for it too. The company
-                    // unattended posting would post the file for comes chosen.
-                    $eraPayer = (new RemittancePayer(
+                    // unattended posting would post the file for comes chosen; when its checks
+                    // lead to several, posting each check for its own does.
+                    $filePayers = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
                     ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
-                    $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
+                    $eraPayers = (new WorklistRepository())->insuranceCompanies($filePayers);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
-                        'chosen' => $eraPayer,
+                        'chosen' => count($filePayers) === 1 ? $filePayers[0] : 0,
+                        'eachCheck' => count($filePayers) > 1,
                         'eraname' => $eraname,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
@@ -710,7 +705,7 @@ if ($searchRequest->getString('form_search') === 'Upload') { ?>
     <?php
 }
 ?>
-<script src="<?php echo attr(OEGlobalsBag::getInstance()->getString('webroot')); ?>/interface/billing/sl_eob_search_sort.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getString('webroot') . '/interface/billing/sl_eob_search_sort.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 </body>
 </html>

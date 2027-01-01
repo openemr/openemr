@@ -22,11 +22,11 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('isZipDocumentUrl', () => {
     test.each([
-        ['/controller.php?document&retrieve&patient_id=1&document_id=2&type=.zip', true],
-        ['/controller.php?document&retrieve&type=.zip&as_file=false', true],
-        ['/controller.php?document&retrieve&patient_id=1&document_id=2', false],
-        ['/controller.php?document&retrieve&type=.zipx', false],
-        ['/controller.php?document&retrieve&mytype=.zip', false],
+        ['/controller.php?controller=document&action=retrieve&patient_id=1&document_id=2&type=.zip', true],
+        ['/controller.php?controller=document&action=retrieve&type=.zip&as_file=false', true],
+        ['/controller.php?controller=document&action=retrieve&patient_id=1&document_id=2', false],
+        ['/controller.php?controller=document&action=retrieve&type=.zipx', false],
+        ['/controller.php?controller=document&action=retrieve&mytype=.zip', false],
     ])('%s', (url, expected) => {
         expect(zipImages.isZipDocumentUrl(url)).toBe(expected);
     });

@@ -13,6 +13,7 @@
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 
 class AuthorizationService
 {
@@ -110,9 +111,6 @@ class AuthorizationService
         return $this->start_date;
     }
 
-    /**
-     * @param $start_data
-     */
     public function setStartDate($start_data): void
     {
         $this->start_date = $start_data;
@@ -144,9 +142,6 @@ class AuthorizationService
         $this->cpt = $cpt;
     }
 
-    /**
-     * @return int|null
-     */
     public function getInitUnits(): ?int
     {
         return $this->init_units;
@@ -157,9 +152,6 @@ class AuthorizationService
         $this->init_units = $init_units;
     }
 
-    /**
-     * @return int|null
-     */
     public function getRemainingUnits(): ?int
     {
         return $this->remaining_units;
@@ -170,7 +162,12 @@ class AuthorizationService
         $this->remaining_units = $remaining_units;
     }
 
-    public function listPatientAuths(): false|array|\ADORecordSet_mysqli
+    /**
+     * Every patient with their authorizations, one row for each, or one row without any.
+     *
+     * @throws SqlQueryException when the query fails, so that a report does not read as "no authorizations"
+     */
+    public function listPatientAuths(): \ADORecordSet
     {
         $sql = "SELECT DISTINCT pd.pid AS mrn, pd.fname, pd.lname, mpa.pid, mpa.auth_num, mpa.start_date, mpa.end_date, mpa.cpt, mpa.init_units, ins.provider " . "
             FROM `patient_data` pd " . "
@@ -178,12 +175,7 @@ class AuthorizationService
             LEFT JOIN `insurance_data` ins ON  `ins`.`pid` = `pd`.`pid` " . "
             ORDER BY pd.lname";
 
-        try {
-            return sqlStatement($sql);
-        } catch (\Throwable $e) {
-            error_log("Database error in listPatientAuths: " . $e->getMessage());
-            return false;
-        }
+        return QueryUtils::sqlStatementThrowException($sql);
     }
 
     public static function registerFacility(): false|array

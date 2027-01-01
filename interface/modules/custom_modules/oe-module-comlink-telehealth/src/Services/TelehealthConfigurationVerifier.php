@@ -17,16 +17,10 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Util\TelehealthAuthUtils;
-use GuzzleHttp\Client;
 use Psr\Log\LoggerInterface;
 
 class TelehealthConfigurationVerifier
 {
-    private readonly Client $httpClient;
-
-    /**
-     * @var TeleHealthRemoteRegistrationService $telehealthRegistration
-     */
     private readonly TeleHealthRemoteRegistrationService $telehealthRegistration;
 
 
@@ -36,7 +30,6 @@ class TelehealthConfigurationVerifier
         private readonly TeleHealthUserRepository $userRepository,
         private readonly TelehealthGlobalConfig $config
     ) {
-        $this->httpClient = new Client();
         $this->telehealthRegistration = $this->provisioningService->getRemoteRegistrationService();
     }
 
@@ -64,6 +57,9 @@ class TelehealthConfigurationVerifier
                     // provision the user through the normal process
                     $provider = $this->provisioningService->getOrCreateTelehealthProvider($user);
                 }
+                if (!$provider instanceof TeleHealthUser) {
+                    throw new TelehealthProvisioningServiceRequestException('Could not find the telehealth user after provisioning');
+                }
                 $bridgeSettings = $this->getVerifyBridgeSettings($provider);
                 http_response_code(200);
                 $resultObject['message'] = xlt('Settings verified');
@@ -86,7 +82,7 @@ class TelehealthConfigurationVerifier
         return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
-    private function suspendAndActivateUser(array $user)
+    private function suspendAndActivateUser(array $user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
         $didSuspend = $this->telehealthRegistration->suspendUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());

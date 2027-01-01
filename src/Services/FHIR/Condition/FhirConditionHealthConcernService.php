@@ -95,7 +95,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
             self::CATEGORY_ASSESSMENT_CONDITION_COGNITIVE_STATUS,
             self::CATEGORY_ASSESSMENT_CONDITION_TREATMENT_INTERVENTION_STATUS,
             self::CATEGORY_ASSESSMENT_CONDITION_CARE_EXPERIENCE_PREFERENCE
-        ]);
+        ], true);
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

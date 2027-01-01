@@ -57,15 +57,16 @@
  * NOTE: All of the magic constants for the data types here are found in library/layout.inc.php
  */
 
-require_once(dirname(__DIR__) . "/custom/code_types.inc.php");
-
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\Types\BillingCodeType;
 use OpenEMR\Common\Forms\Types\LocalProviderListType;
+use OpenEMR\Common\Forms\Types\ProviderIdList;
 use OpenEMR\Common\Forms\Types\SmokingStatusType;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
+use OpenEMR\Common\Layouts\SignerHead;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -212,7 +213,7 @@ function generate_select_list(
 
     $got_selected = false;
     $lang_id = $session->get('language_choice', '1');
-    for ($active = 1; $active == 1 || ($active == 0 && $include_inactive); --$active) {
+    for ($active = 1; $active === 1 || ($active == 0 && $include_inactive); --$active) {
         $_optgroup = (bool) $include_inactive;
 
         // List order depends on language translation options.
@@ -257,7 +258,7 @@ function generate_select_list(
             // ai generated code by google-labs-jules starts
             if (
                 ($currvalue === null && $lrow['is_default'] && !$ignore_default) ||
-                (strlen($currvalue ?? '') > 0 && in_array($lrow['option_id'], $selectedValues))
+                ((is_scalar($currvalue) && (string) $currvalue !== '') && in_array($lrow['option_id'], $selectedValues))
             ) {
                 // Deselect the initial empty option if a real selection is made.
                 if (!$multiple && ($_options[0]['value'] ?? '') === '') {
@@ -291,7 +292,7 @@ function generate_select_list(
     /*
       To show the inactive item in the list if the value is saved to database
       */
-    if (!$got_selected && strlen($currvalue ?? '') > 0) {
+    if (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '')) {
         $_sql = "SELECT * FROM list_options WHERE list_id = ? AND activity = 0 AND option_id = ? ORDER BY seq, title";
         $lres_inactive = sqlStatement($_sql, [$list_id, $currvalue]);
         $lrow_inactive = sqlFetchArray($lres_inactive);
@@ -307,7 +308,7 @@ function generate_select_list(
         }
     }
 
-    if (!$got_selected && strlen($currvalue ?? '') > 0 && !$multiple) {
+    if (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '') && !$multiple) {
         $list_id = $backup_list;
         $lrow = sqlQuery("SELECT title FROM list_options WHERE list_id = ? AND option_id = ?", [$list_id, $currvalue]);
 
@@ -316,9 +317,9 @@ function generate_select_list(
             $_options[0]['isSelected'] = false;
         }
         $_options[] = [
-            'value' => attr($currvalue),
+            'value' => attr((string) $currvalue),
             'isSelected' => true,
-            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text($currvalue),
+            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text((string) $currvalue),
         ];
         if (!is_array($lrow)) {
             $_metadata['error'] = [
@@ -326,7 +327,7 @@ function generate_select_list(
                 'text' => xlt('Fix this'),
             ];
         }
-    } elseif (!$got_selected && strlen($currvalue ?? '') > 0 && $multiple) {
+    } elseif (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '') && $multiple) {
         // if not found in main list, display all selected values that exist in backup list
         $list_id = $backup_list;
 
@@ -397,7 +398,7 @@ function generate_select_list(
     $output[] = $_selectString;
 
     if (array_key_exists('error', $_metadata)) {
-        $_errorString = sprintf("<span title=\"%s\">%s</span>", $_metadata['error']['title'], $_metadata['error']['text']);
+        $_errorString = sprintf('<span title="%s">%s</span>', $_metadata['error']['title'], $_metadata['error']['text']);
         $output[] = $_errorString;
     }
 
@@ -588,7 +589,7 @@ function genLabResults($frow, $currvalue, $outtype = 0, $disabled = ''): string
 //
 function generate_form_field($frow, $currvalue): void
 {
-    global $rootdir, $date_init, $code_types, $membership_group_number;
+    global $date_init, $membership_group_number;
     $frow = is_array($frow) ? $frow : [];
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
@@ -696,7 +697,7 @@ function generate_form_field($frow, $currvalue): void
         if ($data_type == 46) {
             // support for single-selection list with comment support
             $selectedValues = explode("|", (string) $currvalue);
-            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) == 1)) {
+            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) === 1)) {
                 $display = "display:none";
                 $comment = "";
             } else {
@@ -753,12 +754,12 @@ function generate_form_field($frow, $currvalue): void
         if (str_contains($tmp, '^')) {
             $tmp = '';
         }
-        if ($field_id == 'pubpid' && strlen($tmp) > 0) {
+        if ($field_id == 'pubpid' && $tmp !== '') {
             echo " onkeyup='maskkeyup(this,\"$tmp\")'";
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (LayoutsUtils::isOption($edit_options, '1') && strlen($currescaped) > 0) {
+        if (LayoutsUtils::isOption($edit_options, '1') && $currescaped !== '') {
             echo " readonly";
         }
 
@@ -996,7 +997,7 @@ function generate_form_field($frow, $currvalue): void
             echo ">$optionLabel</option>";
         }
 
-        if (!$got_selected && strlen((string) $currvalue) > 0) {
+        if (!$got_selected && (string) $currvalue !== '') {
             echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
             echo "</select>";
             echo " <span class='text-danger' title='" . xla('Please choose a valid selection from the list.') . "'>" . xlt('Fix this') . "!</span>";
@@ -1052,7 +1053,6 @@ function generate_form_field($frow, $currvalue): void
             for ($count = 0; $lrow = sqlFetchArray($lres); ++$count) {
                 $option_id = $lrow['option_id'];
                 $option_id_esc = htmlspecialchars((string) $option_id, ENT_QUOTES);
-                // if ($count) echo "<br />";
                 if ($count % $cols == 0) {
                     if ($count) {
                         echo "</tr>";
@@ -1186,7 +1186,6 @@ function generate_form_field($frow, $currvalue): void
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        // echo "<!-- $query -->\n"; // debugging
         $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
@@ -1318,7 +1317,7 @@ function generate_form_field($frow, $currvalue): void
             //
             if (
                 (strlen((string) $currvalue) == 0 && $lrow['is_default']) ||
-                (strlen((string) $currvalue)  > 0 && $option_id == $currvalue)
+                ((string) $currvalue !== '' && $option_id == $currvalue)
             ) {
                 echo " checked";
                 $got_selected = true;
@@ -1337,7 +1336,7 @@ function generate_form_field($frow, $currvalue): void
         }
 
         echo "</table>";
-        if (!$got_selected && strlen((string) $currvalue) > 0) {
+        if (!$got_selected && (string) $currvalue !== '') {
             $fontTitle = htmlspecialchars(xl('Please choose a valid selection.'), ENT_QUOTES);
             $fontText = htmlspecialchars(xl('Fix this'), ENT_NOQUOTES);
             echo "$currescaped <span class='text-danger' title='$fontTitle'>$fontText!</span>";
@@ -1372,11 +1371,14 @@ function generate_form_field($frow, $currvalue): void
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }
@@ -1469,11 +1471,10 @@ function generate_form_field($frow, $currvalue): void
     } elseif ($data_type == 34) {
         // $data_type == 33
         // Race and Ethnicity. After added support for backup lists, this is now the same as datatype 36; so have migrated it there.
-        // $data_type == 33
 
         $arr = explode("|*|*|*|", (string) $currvalue);
         echo "<div>"; // wrapper for myHideOrShow()
-        echo "<a href='../../../library/custom_template/custom_template.php?type=form_{$field_id}&contextName=" . htmlspecialchars($list_id_esc, ENT_QUOTES) . "' class='iframe_medium text-body text-decoration-none'>";
+        echo "<a href='" . attr('../../../library/custom_template/custom_template.php?' . QueryString::buildUntyped(['type' => "form_{$field_id}", 'contextName' => $list_id])) . "' class='iframe_medium text-body text-decoration-none'>";
         echo "<div id='form_{$field_id}_div' class='text-area' style='min-width: 133px'>" . $arr[0] . "</div>";
         echo "<div style='display: none'><textarea name='form_{$field_id}' id='form_{$field_id}' class='form-control$smallform' style='display: none' $lbfonchange $disabled>" . $currvalue . "</textarea></div>";
         echo "</a>";
@@ -1569,9 +1570,9 @@ function generate_form_field($frow, $currvalue): void
             $uname = text($urow['fname'] . ' ' . $urow['lname']);
             $optionId = attr($urow['id']);
             echo "<option value='$optionId'";
-            $selectedValues = explode("|", (string) $currvalue);
+            $selectedValues = ProviderIdList::fromStoredValue((string) $currvalue);
 
-            if (in_array($optionId, $selectedValues)) {
+            if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";
                 $got_selected = true;
             }
@@ -2092,7 +2093,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             }
             echo "<td width='" . attr($tdpct) . "%' nowrap>";
             echo "<input type='radio'";
-            if (strlen((string) $currvalue)  > 0 && $option_id == $currvalue) {
+            if ((string) $currvalue !== '' && $option_id == $currvalue) {
                 // Do not use defaults for these printable forms.
                 echo " checked";
             }
@@ -2138,11 +2139,14 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }
@@ -2200,7 +2204,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
     } elseif ($data_type == 31) { // static text.  read-only, of course.
         echo parse_static_text($frow, $value_allowed);
     } elseif ($data_type == 34) {
-        echo "<a href='../../../library/custom_template/custom_template.php?type=form_{$field_id}&contextName=" . htmlspecialchars($list_id_esc, ENT_QUOTES) . "' class='iframe_medium text-body text-decoration-none'>";
+        echo "<a href='" . attr('../../../library/custom_template/custom_template.php?' . QueryString::buildUntyped(['type' => "form_{$field_id}", 'contextName' => $list_id])) . "' class='iframe_medium text-body text-decoration-none'>";
         echo "<div id='form_{$field_id}_div' class='text-area'></div>";
         echo "<div style='display: none'><textarea name='form_{$field_id}' class='form-control' id='form_{$field_id}' style='display: none'></textarea></div>";
         echo "</a>";
@@ -2241,7 +2245,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars($tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -2284,7 +2288,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars((string) $tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -2543,8 +2547,6 @@ function generate_display_field($frow, $currvalue): string
             $s .= "<tr><td class='font-weight-bold align-top'>" . htmlspecialchars(xl_list_label($lrow['title']), ENT_NOQUOTES) . "&nbsp;</td>";
 
             $restype = ($restype == '1') ? xl('Normal') : (($restype == '2') ? xl('Abnormal') : xl('N/A'));
-            // $s .= "<td class='text align-top'>$restype</td></tr>";
-            // $s .= "<td class='text align-top'>$resnote</td></tr>";
             $s .= "<td class='text align-top'>" . htmlspecialchars($restype, ENT_NOQUOTES) . "&nbsp;</td>";
             $s .= "<td class='text align-top'>" . htmlspecialchars($resnote, ENT_NOQUOTES) . "</td>";
             $s .= "</tr>";
@@ -2555,7 +2557,6 @@ function generate_display_field($frow, $currvalue): string
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        // echo "<!-- $query -->\n"; // debugging
         $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
@@ -2614,7 +2615,7 @@ function generate_display_field($frow, $currvalue): string
                 $s .= "<tr>";
             }
             $checked = ((strlen((string) $currvalue) == 0 && $lrow['is_default']) ||
-                (strlen((string) $currvalue)  > 0 && $option_id == $currvalue));
+                ((string) $currvalue !== '' && $option_id == $currvalue));
             if (!$show_unchecked && $checked) {
                 $s .= "<td nowrap>";
                 $s .= text(xl_list_label($lrow['title'])) . '&nbsp;&nbsp;';
@@ -2660,11 +2661,14 @@ function generate_display_field($frow, $currvalue): string
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }
@@ -2689,8 +2693,6 @@ function generate_display_field($frow, $currvalue): string
             $res = xl('N/A');
         }
 
-        // $s .= "<td class='text align-top'>$restype</td></tr>";
-        // $s .= "<td class='text align-top'>$resnote</td></tr>";
         if ($data_type == 28) {
             if (!empty($resnote)) {
                 $s .= "<td class='text align-top'>" . htmlspecialchars($resnote, ENT_NOQUOTES) . "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>";
@@ -3183,7 +3185,7 @@ function disp_end_row(): void
 function disp_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         disp_end_row();
     }
 }
@@ -3218,7 +3220,7 @@ function bs_disp_end_row(): void
 function bs_disp_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         bs_disp_end_row();
     }
 }
@@ -3884,11 +3886,11 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
         // Check the children of each top-level group to see if any of them are initially open.
         // If not, make the first such child initially open.
         foreach ($grparr as $tmprow1) {
-            if (strlen((string) $tmprow1['grp_group_id']) == 1) {
+            if (strlen((string) $tmprow1['grp_group_id']) === 1) {
                 $got_init_open = false;
                 $keyfirst = false;
                 foreach ($grparr as $key2 => $tmprow2) {
-                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) == 2) {
+                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) === 2) {
                         if (!$keyfirst) {
                             $keyfirst = $key2;
                         }
@@ -3973,7 +3975,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                             attr($gs_group_seq) . "' value='1' " .
                             "onclick='return divclick(this," . attr_js('div_' . $gs_group_seq) . ");'";
                         $gs_display_style = $gs_init_open ? 'block' : 'none';
-                        if ($gs_display_style == 'block') {
+                        if ($gs_display_style === 'block') {
                             echo " checked";
                         }
                         echo " /><b>" . text(xl_layout_label($gs_group_name)) . "</b></span>\n";
@@ -4130,7 +4132,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
         } // End this group.
 
         // Close any groups still open.
-        while (strlen($gs_group_levels) > 0) {
+        while ($gs_group_levels !== '') {
             $gs_group_name = $grparr[$gs_group_levels]['grp_title'];
             if (strlen($gs_group_levels) > 1) {
                 // No div for an empty sub-group name.
@@ -4675,7 +4677,7 @@ function lbf_current_value($frow, $formid, $encounter)
         } elseif (str_starts_with((string) $field_id, 'em_')) {
             $field_id = substr((string) $field_id, 3);
             $table = 'employer_data';
-            $orderby = 'ORDER BY date DESC LIMIT 1';
+            $orderby = 'ORDER BY date DESC, id DESC LIMIT 1';
         } else {
             $table = 'patient_data';
             $orderby = '';
@@ -4770,7 +4772,12 @@ function lbf_current_value($frow, $formid, $encounter)
 
 function signer_head(): string
 {
-    return "<link href=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/css/signer_modal.css?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\" rel=\"stylesheet\"/>\n<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/assets/signature_pad.umd.js?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/assets/signer_api.js?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\"></script>";
+    $globalsBag = OEGlobalsBag::getInstance();
+    return (new SignerHead(
+        $globalsBag->getWebRoot(),
+        $globalsBag->getString('assets_static_relative'),
+        $globalsBag->getString('v_js_includes'),
+    ))->render();
 }
 
 // This returns stuff that needs to go into the <head> section of a caller using
@@ -4779,7 +4786,7 @@ function signer_head(): string
 //
 function lbf_canvas_head($small = true): string
 {
-    $s = "<link  href=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/literallycanvas/css/literallycanvas.css\" rel=\"stylesheet\" />\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-with-addons.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-dom.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/literallycanvas/js/literallycanvas.min.js\"></script>";
+    $s = '<link  href="' . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/literallycanvas/css/literallycanvas.css\" rel=\"stylesheet\" />\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-with-addons.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-dom.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/literallycanvas/js/literallycanvas.min.js"></script>';
     if ($small) {
         $s .= <<<EOD
 <style>

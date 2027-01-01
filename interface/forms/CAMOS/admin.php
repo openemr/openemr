@@ -7,22 +7,23 @@
  * @link      https://www.open-emr.org
  * @author    Mark Leeds <drleeds@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2006-2009 Mark Leeds <drleeds@gmail.com>
+ * @copyright Copyright (c) 2006-2009 Mark Leeds <drleeds@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once('../../globals.php');
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+require_once('../../globals.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $request = CurrentRequest::get();
@@ -39,8 +40,8 @@ $tbl_camos_category = escape_table_name("form_CAMOS_category");
 $tbl_camos_subcategory = escape_table_name("form_CAMOS_subcategory");
 $tbl_camos_item = escape_table_name("form_CAMOS_item");
 
-if (filter_input(INPUT_POST, 'export')) {
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
+if (InputString::of($request->request, 'export')) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
@@ -83,8 +84,8 @@ if (filter_input(INPUT_POST, 'export')) {
     echo "<h1>" . xlt("failed") . "</h1>";
 }
 
-if (filter_input(INPUT_POST, 'import')) {
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
+if (InputString::of($request->request, 'import')) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
@@ -168,7 +169,7 @@ if (filter_input(INPUT_POST, 'import')) {
                         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, subcategory_id) VALUES (?, ?, ?)", [$session->get('authUser'), $value, $subcategory_id]);
                     }
 
-                    if ($postfix === 0) {
+                    if ($postfix == 0) {
                         $insert_value = $value;
                     }
 

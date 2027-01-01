@@ -11,11 +11,12 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2015 Rich Genandt <rgenandt@gmail.com>
- * @copyright Copyright (C) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -28,13 +29,16 @@ $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -233,7 +237,7 @@ function portal_PrintCreditDetail(array $detail, $pat, bool $unassigned = false)
         $print .= "</tr>\n";
         echo $print;
         if ($pmt['follow_up_note'] != '') {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr bgcolor='" . attr($bgcolor) . "'>";
             $print .= "<td class='detail' colspan='2'></td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -284,7 +288,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 <html>
 <head>
     <?php Header::setupHeader(['no_main-theme', 'portal-theme', 'datetime-picker']); ?>
-    <script src="<?php echo $globalsBag->getString('webroot') ?>/library/js/common.js?v=<?php echo $v_js_includes; ?>"></script>
+    <script src="<?php echo attr($globalsBag->getString('webroot') . '/library/js/common.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <script>
         function checkSubmit() {
             document.forms[0].elements['form_refresh'].value = true;
@@ -489,8 +493,11 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 
                             $hdr_printed = false;
                         }
-
-                        $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+                        $enc_units = 0;
+                        $enc_chg = 0;
+                        $enc_pmt = 0;
+                        $enc_adj = 0;
+                        $enc_bal = 0;
                     }
 
                     if ($erow['id']) {
@@ -509,7 +516,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                             $code_desc = substr((string) $code_desc, 0, 50) . '...';
                         }
 
-                        $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+                        $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
                         $print = "<tr bgcolor='" . attr($bgcolor) . "'>";
                         $print .= "<td class='detail'>" . text($erow['code']) . "</td>";
                         $print .= "<td class='detail' colspan='2'>" . text($code_desc) . "</td>";
@@ -563,7 +570,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 $uac = portal_GetAllUnapplied($pid, $from_date, $to_date);
                 if (count($uac) > 0) {
                     if ($orow) {
-                        $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+                        $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
                         echo "<tr class='bg-white'><td colspan='9'></td></tr>\n";
                     }
 
@@ -622,7 +629,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 <div class='text'>
                     <?php echo xlt('Please input search criteria above, and click Submit to view results.'); ?>
                 </div>
-            <?php } ?>
+        <?php } ?>
     </form>
 </body>
 </html>

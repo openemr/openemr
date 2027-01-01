@@ -60,7 +60,7 @@ class BaseMenuItem implements MenuItemInterface
     {
         foreach ($opts as $key => $value) {
             if (property_exists($this, $key)) {
-                $this->$key = $value;
+                $this->{$key} = $value;
             }
         }
 

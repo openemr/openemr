@@ -5,8 +5,8 @@
  * @link       https://www.open-emr.org
  * @author     Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- * @copyright  Copyright (c) 2024-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2024-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -107,7 +107,7 @@ function downloadWenoPrescriptionLog(): void
 /**
  * Handle download errors.
  */
-function handleDownloadError(string $errorMessage): void
+function handleDownloadError(string $errorMessage): never
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     EventAuditLogger::getInstance()->newEvent(

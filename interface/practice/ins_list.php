@@ -20,12 +20,19 @@
 
 require_once("../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+if (!AclMain::aclCheckCore('admin', 'practice', '', 'write') && !AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo or admin/practice: Insurance Company List", xl("List Insurance Companies"));
+}
 
 
 // Putting a message here will cause a popup window to display it.
@@ -45,14 +52,14 @@ function addwhere($where, $colname, $value)
 // search parameters passed by our opener (ins_search.php).
 
 $where = '';
-$where = addwhere($where, 'i.name', $_GET['form_name']);
-$where = addwhere($where, 'i.attn', $_GET['form_attn']);
-$where = addwhere($where, 'i.cms_id', $_GET['form_cms_id']);
-$where = addwhere($where, 'a.line1', $_GET['form_addr1']);
-$where = addwhere($where, 'a.line2', $_GET['form_addr2']);
-$where = addwhere($where, 'a.city', $_GET['form_city']);
-$where = addwhere($where, 'a.state', $_GET['form_state']);
-$where = addwhere($where, 'a.zip', $_GET['form_zip']);
+$where = addwhere($where, 'i.name', InputString::of(CurrentRequest::get()->query, 'form_name'));
+$where = addwhere($where, 'i.attn', InputString::of(CurrentRequest::get()->query, 'form_attn'));
+$where = addwhere($where, 'i.cms_id', InputString::of(CurrentRequest::get()->query, 'form_cms_id'));
+$where = addwhere($where, 'a.line1', InputString::of(CurrentRequest::get()->query, 'form_addr1'));
+$where = addwhere($where, 'a.line2', InputString::of(CurrentRequest::get()->query, 'form_addr2'));
+$where = addwhere($where, 'a.city', InputString::of(CurrentRequest::get()->query, 'form_city'));
+$where = addwhere($where, 'a.state', InputString::of(CurrentRequest::get()->query, 'form_state'));
+$where = addwhere($where, 'a.zip', InputString::of(CurrentRequest::get()->query, 'form_zip'));
 
 $phone_parts = [];
 $area_code = null;
@@ -63,7 +70,7 @@ $digits = null;
 if (
     preg_match(
         "/(\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {
@@ -75,7 +82,7 @@ if (
 if (
     preg_match(
         "/\d\d\d\D*(\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {
@@ -87,7 +94,7 @@ if (
 if (
     preg_match(
         "/\d\d\d\D*\d\d\d\D*(\d\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {
@@ -171,8 +178,8 @@ if (empty($res->_numOfRows)) {
     echo " <td>" . xlt('No matches found.') . "</td>";
 }
 while ($row = sqlFetchArray($res)) {
-    $anchor = "<a href=\"\" onclick=\"return setins(" .
-    attr_js($row['id']) . "," . attr_js($row['name']) . ")\">";
+    $anchor = '<a href="" onclick="return setins(' .
+    attr_js($row['id']) . "," . attr_js($row['name']) . ')">';
     $phone = '&nbsp';
     if ($row['number'] ?? null) {
         $phone = text($row['area_code']) . '-' . text($row['prefix']) . '-' . text($row['number']);

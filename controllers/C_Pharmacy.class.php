@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Pharmacy class
+ * PharmacyController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_Pharmacy extends Controller
+class PharmacyController extends Controller
 {
     public $pharmacies;
     public $totalpages;
@@ -23,7 +23,7 @@ class C_Pharmacy extends Controller
         parent::__construct();
         $this->pharmacies = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=pharmacy&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->Pharmacy = new Pharmacy();
         $this->totalpages = $this->Pharmacy->totalPages();
@@ -62,15 +62,14 @@ class C_Pharmacy extends Controller
             return;
         }
 
-        // print_r($_POST);
         $this->pharmacies[0] = is_numeric($_POST['id']) ? new Pharmacy($_POST['id']) : new Pharmacy();
 
         parent::populate_object($this->pharmacies[0]);
-        // print_r($this->pharmacies[0]);
-        // echo $this->pharmacies[0]->toString(true);
         $this->pharmacies[0]->persist();
-        // echo "action processed";
         $_POST['process'] = "";
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");// Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=pharmacy&sub_action=list");// Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PharmacyController::class, 'C_Pharmacy');

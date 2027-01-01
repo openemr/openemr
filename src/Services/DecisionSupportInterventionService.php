@@ -198,9 +198,6 @@ class DecisionSupportInterventionService extends BaseService
     /**
      * Returns the list of attributes for a given service.  If the service is null
      * then it will return the default attributes for the list.
-     *
-     * @param $listId
-     * @param $dsiServiceId
      */
     private function getAttributes($listId, ?string $dsiServiceId): array
     {

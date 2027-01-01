@@ -296,7 +296,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $scopeValidatorArray = $scopeValidatorFactory->buildScopeValidatorArray($attributes['oauth_scopes']);
         $request->setAccessTokenScopeValidationArray($scopeValidatorArray);
         $request->setAccessTokenId($tokenId);
-//        $request->setAccessTokenScopes($attributes['oauth_scopes']);
         $request->setRequestUserRole($userRole);
         $request->setRequestUser($userId, $user);
         $request->attributes->set('tokenId', $tokenId);
@@ -344,7 +343,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
         // Set user role in the session
         $session->set('userRole', $userRole);
-        if ($userRole == 'users') {
+        if ($userRole === 'users') {
             $session->set('authUser', $user["username"] ?? null);
             $session->set('authUserID', $user["id"] ?? null);
             $userService = $this->getUserService();
@@ -363,7 +362,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
                 $this->logger()->debug("BearerTokenAuthorizationStrategy::setupSessionForUserRole api is userRole populating token context for request due to smart launch scope");
                 $this->populateTokenContextForRequest($request);
             }
-        } elseif ($userRole == 'patient') {
+        } elseif ($userRole === 'patient') {
             $session->set('pid', $user['pid'] ?? null);
             $this->logger()->debug("dispatch.php request setup for patient role", ['patient' => $session->get('pid')]);
         } elseif ($userRole === 'system') {
@@ -514,10 +513,10 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         //  for now assuming:
         //   users has access to oemr and fhir
         //   patient has access to port and fhir
-        if ($userRole == 'users' && (self::is_api_request($resource) || self::is_fhir_request($resource))) {
+        if ($userRole === 'users' && (self::is_api_request($resource) || self::is_fhir_request($resource))) {
             $this->logger()->debug("dispatch.php valid role and user has access to api/fhir resource", ['resource' => $resource]);
             // good to go
-        } elseif ($userRole == 'patient' && (self::is_portal_request($resource) || self::is_fhir_request($resource))) {
+        } elseif ($userRole === 'patient' && (self::is_portal_request($resource) || self::is_fhir_request($resource))) {
             $this->logger()->debug("dispatch.php valid role and patient has access portal resource", ['resource' => $resource]);
             // good to go
         } elseif ($userRole === 'system' && (self::is_fhir_request($resource))) {

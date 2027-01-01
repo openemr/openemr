@@ -52,7 +52,7 @@ use function sqlStatement;
 /**
  * @phpstan-import-type UsersRow from \OpenEMR\Common\Database\TableTypes
  */
-class C_EncounterVisitForm
+class EncounterVisitFormController
 {
     private readonly Environment $twig;
 
@@ -67,7 +67,7 @@ class C_EncounterVisitForm
     public function __construct(
         $templatePath,
         Kernel $kernel,
-        private array $issueTypes,
+        private readonly array $issueTypes,
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -81,7 +81,7 @@ class C_EncounterVisitForm
 
     private function setMode(?string $mode): void
     {
-        if (in_array($mode, ['new', 'edit', 'followup'])) {
+        if (in_array($mode, ['new', 'edit', 'followup'], true)) {
             $this->mode = $mode;
         } else {
             throw new \InvalidArgumentException('Invalid mode provided');
@@ -95,7 +95,7 @@ class C_EncounterVisitForm
         echo RenderFormFieldHelper::shouldDisplayFormField(OEGlobalsBag::getInstance()->get($field), $displayMode) ? '' : 'd-none';
     }
 
-    public function getCareTeamFacilityForPatient($pid)
+    public function getCareTeamFacilityForPatient($pid): ?string
     {
         // TODO: We should put helper methods into CareTeamService for this.
         $care_team_facility = sqlQuery("SELECT `care_team_facility` FROM `patient_data` WHERE `pid` = ?", [$pid]);
@@ -164,7 +164,7 @@ class C_EncounterVisitForm
             $providers[] = [
                 'id' => $user['id'],
                 'name' => $this->providerName($user) . $flag_it,
-                'selected' => ($provider_id === $p_id)
+                'selected' => ($provider_id == $p_id)
             ];
         }
         // A saved encounter keeps its provider even if that user is no longer
@@ -204,7 +204,7 @@ class C_EncounterVisitForm
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override): array {
+        $facilities = array_map(function (array $facility) use ($default_fac_override): array {
             return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
@@ -690,7 +690,7 @@ class C_EncounterVisitForm
             $validationConstraints = json_decode((string) $validationConstraints["new_encounter"]["rules"], true);
             if ($validationConstraints === false) {
                 $validationConstraints = [];
-                (new \OpenEMR\Common\Logging\SystemLogger())->error("C_EncounterVisitForm: Error decoding validation constraints for encounter form");
+                (new \OpenEMR\Common\Logging\SystemLogger())->error("EncounterVisitFormController: Error decoding validation constraints for encounter form");
             }
         }
 
@@ -752,7 +752,7 @@ class C_EncounterVisitForm
             return $provider;
         }, $MBO->getReferringProviders());
 
-        $orderingProviders = array_map(function ($provider) use ($encounter) {
+        $orderingProviders = array_map(function (array $provider) use ($encounter): array {
             $provider['selected'] = $provider['id'] == ($encounter['ordering_provider_id'] ?? 0);
             return $provider;
         }, $MBO->getOrderingProviders());
@@ -868,3 +868,6 @@ class C_EncounterVisitForm
         return $default_fac_override;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterVisitFormController::class, 'OpenEMR\\Forms\\NewPatient\\C_EncounterVisitForm');

@@ -249,8 +249,7 @@ class Tree
         // we've got the left value, and now that we've processed
         // the children of this node we also know the right value
         $sql = "UPDATE " . $this->_table . " SET lft=?, rght=? WHERE id=?;";
-        // echo $sql . "<br />";
-        $this->_db->Execute($sql, [$left, $right, $parent]) or die("Error: " . text($sql) . " " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$left, $right, $parent]) || die("Error: " . text($sql) . " " . text($this->_db->ErrorMsg()));
 
         // return the right value of this node + 1
         return $right + 1;
@@ -286,14 +285,13 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET rght=rght+2 WHERE rght>=?";
-        $this->_db->Execute($sql, [$next_right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$next_right]) || die("Error: " . text($this->_db->ErrorMsg()));
         $sql = "UPDATE " . $this->_table . " SET lft=lft+2 WHERE lft>=?";
-        $this->_db->Execute($sql, [$next_right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$next_right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $id = $this->_db->GenID($this->_table . "_seq");
         $sql = "INSERT INTO " . $this->_table . " SET name=?, value=?, aco_spec=?, codes=?, lft=?, rght=?, parent=?, id=?";
-        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $next_right, ($next_right + 1), $parent_id, $id]) or die("Error: " . text($sql) . " :: " . text($this->_db->ErrorMsg()));
-      // $this->rebuild_tree(1,1);
+        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $next_right, ($next_right + 1), $parent_id, $id]) || die("Error: " . text($sql) . " :: " . text($this->_db->ErrorMsg()));
         $this->load_tree();
         return $id;
     }
@@ -317,7 +315,7 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET name = ?, value = ?, aco_spec = ?, codes = ? WHERE id = ?";
-        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $id]) or die(xlt('Error') . ": " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $id]) || die(xlt('Error') . ": " . text($this->_db->ErrorMsg()));
         $this->load_tree();
         return $id;
     }
@@ -331,7 +329,6 @@ class Tree
     {
 
         $sql = "SELECT * from " . $this->_table . " where id = ?";
-        // echo $sql . "<br />";
         $result = $this->_db->Execute($sql, [$id]) or die("Error: " . text($this->_db->ErrorMsg()));
 
         $left = 0;
@@ -345,27 +342,22 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET rght=rght-2 WHERE rght>?";
-        // echo $sql . "<br />";
-        $this->_db->Execute($sql, [$right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $sql = "UPDATE " . $this->_table . " SET lft=lft-2 WHERE lft>?";
-        // echo $sql . "<br />";
-        $this->_db->Execute($sql, [$right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $sql = "UPDATE " . $this->_table . " SET lft=lft-1, rght=rght-1 WHERE lft>? and rght < ?";
-        // echo $sql . "<br />";
-        $this->_db->Execute($sql, [$left, $right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$left, $right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         // only update the children's parent setting if the node has children
         if ($right > ($left + 1)) {
             $sql = "UPDATE " . $this->_table . " SET parent=? WHERE parent=?";
-            // echo $sql . "<br />";
-            $this->_db->Execute($sql, [$new_parent, $id]) or die("Error: " . text($this->_db->ErrorMsg()));
+            $this->_db->Execute($sql, [$new_parent, $id]) || die("Error: " . text($this->_db->ErrorMsg()));
         }
 
         $sql = "DELETE FROM " . $this->_table . " where id=?";
-        // echo $sql . "<br />";
-        $this->_db->Execute($sql, [$id]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$id]) || die("Error: " . text($this->_db->ErrorMsg()));
         $this->load_tree();
 
         return true;
@@ -418,13 +410,10 @@ function array_merge_2(&$array, &$array_i): void
 }
 
 
-function array_merge_n()
+function array_merge_n(mixed ...$arrays)
 {
     // Initialization of the resulting array:
     $array = [];
-
-    // Arrays to be merged (function's arguments):
-    $arrays = func_get_args();
 
     // Merging of each array with the resulting one:
     foreach ($arrays as $array_i) {

@@ -15,6 +15,9 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -26,7 +29,7 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'clinical_instructions');
 $check_res = $formid ? formFetch("form_clinical_instructions", $formid) : [];
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -42,7 +45,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
             <div class="row">
                 <div class="col-12">
                     <h2><?php echo xlt('Clinical Instructions'); ?></h2>
-                    <form method="post" name="my_form" action="<?php echo $rootdir; ?>/forms/clinical_instructions/save.php?id=<?php echo attr_url($formid); ?>">
+                    <form method="post" name="my_form" action="<?php echo attr($rootdir . '/forms/clinical_instructions/save.php?' . QueryString::build(['id' => $formid])); ?>">
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                         <fieldset>
                             <legend><?php echo xlt('Instructions'); ?></legend>

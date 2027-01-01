@@ -19,7 +19,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/globals.inc.php");
 
 /** @var array<string,array<string,array<int,mixed>>> $GLOBALS_METADATA */
@@ -30,9 +29,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -315,11 +316,9 @@ function checkBackgroundServices(): void
                             )
                         ) {
                             // special treatment for some vars
-                            switch ($fldid) {
-                                case 'first_day_week':
-                                    // update PostCalendar config as well
-                                    sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
-                                    break;
+                            if ($fldid == 'first_day_week') {
+                                // update PostCalendar config as well
+                                sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
                             }
 
                             // Replace old values
@@ -410,7 +409,7 @@ function checkBackgroundServices(): void
     $serverConfig = new ServerConfig();
     $apiUrl = $serverConfig->getInternalBaseApiUrl();
     ?>
-    <script src="edit_globals.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/javascript"></script>
+    <script src="<?php echo attr('edit_globals.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/javascript"></script>
     <script>
         window.oeUI.api.setApiUrlAndCsrfToken(<?php echo js_escape($apiUrl); ?>, <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'api')); ?>);
     </script>
@@ -489,9 +488,9 @@ function checkBackgroundServices(): void
             <div class="col-sm-12 px-0">
                 <?php if ($userMode) { ?>
                 <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php?mode=user' onsubmit='return top.restoreSession()'>
-                    <?php } else { ?>
+                <?php } else { ?>
                     <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php' onsubmit='return top.restoreSession()'>
-                        <?php } ?>
+                <?php } ?>
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                         <div class="clearfix">
                             <div class="btn-group oe-margin-b-10">
@@ -611,7 +610,7 @@ function checkBackgroundServices(): void
                                                 }
 
                                                 if (is_array($fldtype)) {
-                                                    echo "  <select class='form-control' name='form_$i' id='form_$i'>\n";
+                                                    echo "  <select class='form-control' name='form_$i' id='form_$i' data-global='" . attr($fldid) . "'>\n";
                                                     foreach ($fldtype as $key => $value) {
                                                         if ($userMode) {
                                                             if ($globalValue == $key) {
@@ -645,13 +644,13 @@ function checkBackgroundServices(): void
                                                     if ($userMode) {
                                                         $globalTitle = $globalValue;
                                                     }
-                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' " .
+                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' data-global='" . attr($fldid) . "' " .
                                                         "maxlength='15' value='" . attr($fldvalue) . "' />\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_TEXT) {
                                                     if ($userMode) {
                                                         $globalTitle = $globalValue;
                                                     }
-                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' " .
+                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' data-global='" . attr($fldid) . "' " .
                                                         "maxlength='255' value='" . attr($fldvalue) . "' />\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_DEFAULT_RANDOM_UUID) {
                                                     if ($userMode) {
@@ -662,7 +661,7 @@ function checkBackgroundServices(): void
                                                         $uuid4 = Uuid::uuid4();
                                                         $fldvalue = $uuid4->toString();
                                                     }
-                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' " .
+                                                    echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' data-global='" . attr($fldid) . "' " .
                                                         "maxlength='255' value='" . attr($fldvalue) . "' />\n";
                                                 } elseif (($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED) || ($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED_HASH)) {
                                                     // A stored value that cannot be decrypted (for example after the
@@ -708,7 +707,7 @@ function checkBackgroundServices(): void
 
                                                     echo "  </select>\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_CODE_TYPES) {
-                                                    global $code_types;
+                                                    $code_types = CodeTypeRegistry::codeTypes();
                                                     echo "  <select class='form-control' name='form_$i' id='form_$i'>\n";
                                                     foreach (array_keys($code_types) as $code_key) {
                                                         $codeLabel = is_string($code_types[$code_key]['label'] ?? null) ? $code_types[$code_key]['label'] : '';
@@ -765,6 +764,7 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
                                                         ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
+                                                        ['card_abrev' => 'card_tasks', 'card_name' => 'Tasks'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
@@ -882,7 +882,7 @@ function checkBackgroundServices(): void
                                                         }
 
                                                         echo ">";
-                                                        if ($h === 0) {
+                                                        if ($h == 0) {
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
@@ -946,7 +946,7 @@ function checkBackgroundServices(): void
     </div>
     <?php
     $post_srch_desc = $_POST['srch_desc'] ?? '';
-    if (!empty($post_srch_desc) && $srch_item === 0) {
+    if (!empty($post_srch_desc) && $srch_item == 0) {
         echo "<script>alert(" . js_escape($post_srch_desc . " - " . xl('search term was not found, please try another search')) . ");</script>";
     }
     ?>

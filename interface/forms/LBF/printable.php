@@ -18,18 +18,19 @@
 
 require_once(__DIR__ . "/../../globals.php");
 require_once("$srcdir/options.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -37,7 +38,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
-$formname = $_GET['formname'] ?? '';
+$formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
 
 // Use session patient/encounter for authorization — never trust request parameters for these.
 $patientid = (int) $pid;
@@ -116,11 +117,10 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // Html2pdf fails to generate checked checkboxes properly, so write plain HTML
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
-$PDF_OUTPUT = ($formid && $isblankform) ? false : true;
-// $PDF_OUTPUT = false; // debugging
+$PDF_OUTPUT = !$formid || !$isblankform;
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
     $config_mpdf['margin_header'] = OEGlobalsBag::getInstance()->getInt('pdf_top_margin');
@@ -383,7 +383,7 @@ while ($frow = sqlFetchArray($fres)) {
     // $i is now the number of initial matching levels.
 
     // If ending a group or starting a subgroup, terminate the current row and its table.
-    if ($group_table_active && ($i !== strlen($group_levels) || $i !== strlen((string) $this_levels))) {
+    if ($group_table_active && ($i != strlen($group_levels) || $i != strlen((string) $this_levels))) {
         lbf_printable_end_row();
         echo " </table>\n";
         $group_table_active = false;
@@ -444,7 +444,7 @@ while ($frow = sqlFetchArray($fres)) {
         }
     }
 
-    if ($item_count === 0 && $titlecols == 0) {
+    if ($item_count == 0 && $titlecols == 0) {
         $titlecols = 1;
     }
 
@@ -544,7 +544,6 @@ if ($fs && isset($LBF_SERVICES_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Services') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Services') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -566,7 +565,6 @@ if ($fs && isset($LBF_PRODUCTS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Products') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Products') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -591,7 +589,6 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Diagnoses') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Diagnoses') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -612,7 +609,7 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
 <?php
 if ($PDF_OUTPUT) {
     $content = ob_get_clean();
-    if (isset($_GET['return_content'])) {
+    if (CurrentRequest::get()->query->has('return_content')) {
         echo js_escape($content);
         exit();
     }

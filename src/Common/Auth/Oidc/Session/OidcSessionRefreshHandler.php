@@ -146,6 +146,9 @@ final readonly class OidcSessionRefreshHandler
         // Audit first: if the audit write fails, the session stays as it was
         // rather than extending with no record of the refresh.
         $this->auditLogger->refreshSucceeded($username);
+        // Drop expired tokens before adding the one replaced now, which this request checked
+        // before the refresh ran: keep it one more round, even if it has expired since.
+        $oidcSession->forgetExpiredReplacedTokens($now);
         $oidcSession->updateTokenExpiry($token);
 
         return OidcSessionRefreshResult::ok($token->expiresAt);

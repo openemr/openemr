@@ -195,10 +195,6 @@ class FormROS extends ORDataObject
             $this->populate();
         }
     }
-    public function populate()
-    {
-        parent::populate();
-    }
 
     public function set_id($id)
     {
@@ -1646,4 +1642,4 @@ class FormROS extends ORDataObject
         $string = "\n" . "ID: " . $this->id . "\n";
         return $html ? nl2br($string) : $string;
     }
-}   // end of Form
+}

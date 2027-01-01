@@ -1,21 +1,12 @@
 <?php
 
 /**
- * Smarty plugin
- * @package Smarty
- * @subpackage plugins
  * datetimepickerSupport() version for smarty templates
  *
- * Examples:
- *  {datetimepickerSupport}
- *  {datetimepickerSupport picker="time" seconds="show" input="format"}
- *
- * Copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -24,6 +15,11 @@
  * Type:     function<br />
  * Name:     datetimepickerSupport<br />
  * Purpose:  datetimepickerSupport in OpenEMR - Smarty templates<br />
+ *
+ * Examples:
+ *
+ * {datetimepickerSupport}
+ * {datetimepickerSupport picker="time" seconds="show" input="format"}
  *
  * @param array $params
  * @param Smarty $smarty

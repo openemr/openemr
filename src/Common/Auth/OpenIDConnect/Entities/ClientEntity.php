@@ -77,6 +77,11 @@ class ClientEntity implements ClientEntityInterface
      */
     private ?string $addressBookUuid = null;
 
+    /**
+     * The oauth_clients.token_version this client was read with, or null when it wasn't read from the database.
+     */
+    private ?int $tokenVersion = null;
+
     const DSI_TYPE_NONE = 0;
 
     const DSI_TYPE_EVIDENCE = 1;
@@ -153,6 +158,16 @@ class ClientEntity implements ClientEntityInterface
     public function setAddressBookUuid(?string $uuid): void
     {
         $this->addressBookUuid = $uuid;
+    }
+
+    public function getTokenVersion(): ?int
+    {
+        return $this->tokenVersion;
+    }
+
+    public function setTokenVersion(?int $tokenVersion): void
+    {
+        $this->tokenVersion = $tokenVersion;
     }
 
     public function setClientRole($role): void

@@ -15,6 +15,8 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -32,19 +34,16 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'gad7');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'gad7');
 
 if (!$encounter) {
     $encounter = date("Ymd");
 }
 
-if ($_GET["mode"] == "new") {
+if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit("form_gad7", $_POST, $formId, $userauthorized);
     (new FormService())->addForm($encounter, "GAD-7 Form", $newid, "gad7", $pid, $userauthorized);
-} elseif ($_GET["mode"] == "update") {
+} elseif (InputString::of(CurrentRequest::get()->query, "mode") == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'gad7');
     $pid = $session->get('pid');
     $authProvider = $session->get('authProvider');
@@ -69,14 +68,14 @@ if ($_GET["mode"] == "new") {
             $authProvider,
             $authUser,
             $userauthorized,
-            $_POST["nervous_score"],
-            $_POST["control_worry_score"],
-            $_POST["worry_score"],
-            $_POST["relax_score"],
-            $_POST["restless_score"],
-            $_POST["irritable_score"],
-            $_POST["fear_score"],
-            $_POST["difficulty"],
+            InputString::of(CurrentRequest::get()->request, "nervous_score"),
+            InputString::of(CurrentRequest::get()->request, "control_worry_score"),
+            InputString::of(CurrentRequest::get()->request, "worry_score"),
+            InputString::of(CurrentRequest::get()->request, "relax_score"),
+            InputString::of(CurrentRequest::get()->request, "restless_score"),
+            InputString::of(CurrentRequest::get()->request, "irritable_score"),
+            InputString::of(CurrentRequest::get()->request, "fear_score"),
+            InputString::of(CurrentRequest::get()->request, "difficulty"),
             $formId
         ]
     );

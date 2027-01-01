@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Isolated\FHIR\SMART;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
@@ -24,8 +25,8 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class ResourceConstraintFiltererTest extends TestCase {
-
+final class ResourceConstraintFiltererTest extends TestCase
+{
     public function testGetResourceValueForKey(): void
     {
         $surveyCategory = UtilsService::createCodeableConcept([
@@ -60,7 +61,8 @@ final class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function observationAccessProvider() : array {
+    public static function observationAccessProvider(): array
+    {
         return [
             ['social-history', 'user/Observation.s', true, ['social-history', 'survey']],
             ['social-history', 'user/Observation.r', true, ['social-history', 'survey']],
@@ -86,18 +88,22 @@ final class ResourceConstraintFiltererTest extends TestCase {
 //        Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern
 //        Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory
 //        Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|social-history
-        $httpRestRequest = HttpRestRequest::create('/fhir/Observation?category=' . $searchParam, 'GET');
+        $httpRestRequest = HttpRestRequest::create('/fhir/Observation?' . QueryString::build(['category' => $searchParam]), 'GET');
         $httpRestRequest->setRequestRequiredScope(ScopeEntity::createFromString($scope));
         $httpRestRequest->setAccessTokenScopeValidationArray($scopeValidatorArray);
         $observation = $this->createObservationWithCategories($observationCategories);
         $resourceConstraintFilterer = new ResourceConstraintFilterer();
         $shouldBeClause = $expectedAccessValue ? "allowed" : "denied";
-        $this->assertEquals($expectedAccessValue, $resourceConstraintFilterer->canAccessResource($observation, $httpRestRequest)
-            , "Access should be " .$shouldBeClause . " for Observation with categories " . implode(',', $observationCategories));
+        $this->assertEquals(
+            $expectedAccessValue,
+            $resourceConstraintFilterer->canAccessResource($observation, $httpRestRequest),
+            "Access should be " . $shouldBeClause . " for Observation with categories " . implode(',', $observationCategories)
+        );
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function conditionAccessProvider() : array {
+    public static function conditionAccessProvider(): array
+    {
         return [
             ['encounter-diagnosis', 'user/Condition.s', true, 'encounter-diagnosis'],
             ['encounter-diagnosis', 'user/Condition.r', true, 'encounter-diagnosis'],
@@ -117,7 +123,7 @@ final class ResourceConstraintFiltererTest extends TestCase {
             'user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis'
             , 'user/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern'
         ]);
-        $httpRestRequest = HttpRestRequest::create('/fhir/Condition?category=' . $searchParam, 'GET');
+        $httpRestRequest = HttpRestRequest::create('/fhir/Condition?' . QueryString::build(['category' => $searchParam]), 'GET');
         $httpRestRequest->setRequestRequiredScope(ScopeEntity::createFromString($scope));
         $httpRestRequest->setAccessTokenScopeValidationArray($scopeValidatorArray);
 
@@ -127,8 +133,11 @@ final class ResourceConstraintFiltererTest extends TestCase {
         $condition = $this->createConditionWithCategory($category);
         $resourceConstraintFilterer = new ResourceConstraintFilterer();
         $shouldBeClause = $expectedAccessValue ? "allowed" : "denied";
-        $this->assertEquals($expectedAccessValue, $resourceConstraintFilterer->canAccessResource($condition, $httpRestRequest)
-            , "Access should be " .$shouldBeClause . " for Condition with category " . $category);
+        $this->assertEquals(
+            $expectedAccessValue,
+            $resourceConstraintFilterer->canAccessResource($condition, $httpRestRequest),
+            "Access should be " . $shouldBeClause . " for Condition with category " . $category
+        );
 
         // we need to test that a request to GET /fhir/Condition with category=health-concern is allowed
         // where the resource has category health-concern

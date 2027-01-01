@@ -116,6 +116,6 @@ trait PatientExtension
 
     public function addTelcom(Telcom $telcom)
     {
-        $this->telcoms[]= $telcom;
+        $this->telcoms[] = $telcom;
     }
 }

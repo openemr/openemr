@@ -22,6 +22,7 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -106,8 +107,8 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
         echo "<option value='" . attr("$whid|$facid") . "'";
 
         if (
-            (strlen((string)$currvalue) === 0 && $lrow['is_default']) ||
-            (strlen((string)$currvalue) > 0 && $whid == $currvalue)
+            (strlen((string)$currvalue) == 0 && $lrow['is_default']) ||
+            ((string)$currvalue !== '' && $whid == $currvalue)
         ) {
             echo " selected";
             $got_selected = true;
@@ -118,7 +119,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
         ++$count;
     }
 
-    if (!$got_selected && strlen((string)$currvalue) > 0) {
+    if (!$got_selected && (string)$currvalue !== '') {
         echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
         echo "</select>";
         echo " <span class='text-danger' title='" .
@@ -349,7 +350,6 @@ if (!$drug_id) {
 
         $form_quantity = is_numeric($_POST['form_quantity']) ? intval($_POST['form_quantity']) : 0;
         $form_cost = sprintf('%0.2f', $_POST['form_cost']);
-        // $form_source_lot = $_POST['form_source_lot'] + 0;
 
         [$form_source_lot, $form_source_facility] = explode('|', (string)$_POST['form_source_lot']);
         $form_source_lot = intval($form_source_lot);
@@ -386,7 +386,7 @@ if (!$drug_id) {
         } elseif ($form_trans_type === 7) { // consumption
             $form_quantity = -$form_quantity;
             $form_cost = 0;
-        } elseif ($form_trans_type === 0) { // no transaction
+        } elseif ($form_trans_type == 0) { // no transaction
             $form_quantity = 0;
             $form_cost = 0;
         }
@@ -585,7 +585,7 @@ if (!$drug_id) {
     $title = $lot_id ? xl("Update Lot") : xl("Add Lot");
     ?>
     <h3 class="ml-1"><?php echo text($title); ?></h3>
-    <form method='post' name='theform' action='add_edit_lot.php?drug=<?php echo attr_url($drug_id); ?>&lot=<?php echo attr_url($lot_id); ?>' onsubmit='return validate()'>
+    <form method='post' name='theform' action='<?php echo attr('add_edit_lot.php?' . QueryString::buildUntyped(['drug' => $drug_id, 'lot' => $lot_id])); ?>' onsubmit='return validate()'>
         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
         <table class="table table-borderless w-100">
@@ -632,7 +632,7 @@ if (!$drug_id) {
                             ) {
                                 echo " disabled";
                             } else {
-                                if (isset($_POST['form_trans_type']) && $key === $form_trans_type) {
+                                if (isset($_POST['form_trans_type']) && $key == $form_trans_type) {
                                     echo " selected";
                                 }
                             }
@@ -771,7 +771,7 @@ if (!$drug_id) {
 
             <?php if ($lot_id && ($auth_admin || AclMain::aclCheckCore('inventory', 'destruction'))) { ?>
                 <input type='button' class="btn btn-danger" value='<?php echo xla('Destroy'); ?>'
-                    onclick="window.location.href='destroy_lot.php?drug=<?php echo attr_url($drug_id); ?>&lot=<?php echo attr_url($lot_id); ?>'" />
+                    onclick="window.location.href=<?php echo attr_js('destroy_lot.php?' . QueryString::buildUntyped(['drug' => $drug_id, 'lot' => $lot_id])); ?>" />
             <?php } ?>
 
             <input type='button' class="btn btn-primary btn-print" value='<?php echo xla('Print'); ?>' onclick='window.print()' />

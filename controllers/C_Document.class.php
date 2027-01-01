@@ -25,6 +25,9 @@ use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Documents\UploadErrors;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -43,7 +46,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class C_Document extends Controller
+class DocumentController extends Controller
 {
     public $documents;
     public $document_categories;
@@ -78,7 +81,7 @@ class C_Document extends Controller
         $this->patientService = new PatientService();
         $this->documents = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document&");
 
         if ($withCsrfToken && php_sapi_name() !== 'cli') {
             // skip when this is being called via command line for the ccda importing
@@ -252,8 +255,9 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                // the type found for the previous file must not carry over to this one
+                // the type and document found for the previous file must not carry over to this one
                 $mimetype = '';
+                $d = null;
                 $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
@@ -272,7 +276,7 @@ class C_Document extends Controller
                             // Folders and macOS metadata do not count; one non DICOM file makes the zip invalid.
                             $mimetype = DicomZip::normalizeIfDicom($za) ? "application/dicom+zip" : "application/zip";
                             $za->close();
-                            if ($mimetype == "application/dicom+zip") {
+                            if ($mimetype === "application/dicom+zip") {
                                 sleep(1); // Timing insurance in case of re-compression. Only acted on index so...!
                                 $_FILES['file']['size'][$key] = filesize($_FILES['file']['tmp_name'][$key]); // file may have grown.
                             }
@@ -287,7 +291,8 @@ class C_Document extends Controller
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);
                         } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                             error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                            $filetext = "";
+                            $errors->decryptionFailed($nameForError);
+                            continue;
                         }
                     }
                     if ($_POST['destination'] != '') {
@@ -362,7 +367,7 @@ class C_Document extends Controller
         // document via foreign_id; restrict it to a document the caller can
         // access in the current patient context so an arbitrary document cannot
         // be emailed out or annotated.
-        $documentForeignId = filter_input(INPUT_POST, 'foreign_id');
+        $documentForeignId = InputString::of(CurrentRequest::get()->request, 'foreign_id');
         if (is_string($documentForeignId) && $documentForeignId !== '') {
             $patientContext = is_scalar($patient_id) ? (string) $patient_id : null;
             $this->authorizeDocumentWrite($patientContext, $documentForeignId);
@@ -391,7 +396,7 @@ class C_Document extends Controller
                 // place it in a temporary file and will remove the file below after emailed
                 $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
                 $fh = fopen($temp_couchdb_url, "w");
-                fwrite($fh, base64_decode((string) $content));
+                fwrite($fh, \OpenEMR\Common\Utils\LenientBase64::decode((string) $content));
                 fclose($fh);
                 $temp_url = $temp_couchdb_url; // doing this ensure hard drive file never deleted in case something weird happens
             } else {
@@ -459,12 +464,23 @@ class C_Document extends Controller
         // The delete link sends this as document_pid; deleter.php refuses a document filed under another patient.
         $documentPid = $patient_id === null ? 0 : (int) $patient_id;
         $this->assign("document_pid", $documentPid);
-        $this->assign("csrf_token_form", CsrfUtils::collectCsrfToken(session: $session));
+        $csrf_token_form = CsrfUtils::collectCsrfToken(session: $session);
+        $this->assign("csrf_token_form", $csrf_token_form);
 
         $this->assign("file", $d);
-        $this->assign("web_path", $this->_link("retrieve") . "document_id=" . urlencode((string) $d->get_id()) . "&");
-        $this->assign("NOTE_ACTION", $this->_link("note"));
-        $this->assign("MOVE_ACTION", $this->_link("move") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("web_path", $this->link('retrieve', params: ['document_id' => $d->get_id()]));
+        $this->assign('web_path_inline', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'false']));
+        $this->assign('web_path_as_file', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'true']));
+        // dicom_frame.php builds the retrieve link from these ids. It needs web_path to show a document.
+        $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
+        $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
+            'csrf_token_form' => $csrf_token_form,
+            'web_path' => $webRoot . '/controller.php?controller=document',
+            'patient_id' => $patient_id,
+            'document_id' => $d->get_id(),
+        ]));
+        $this->assign("NOTE_ACTION", $this->link("note"));
+        $this->assign("MOVE_ACTION", $this->link('move', params: ['document_id' => $d->get_id(), 'process' => 'true']));
         $this->assign("hide_encryption", OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
         $this->assign("assets_static_relative", OEGlobalsBag::getInstance()->get('assets_static_relative'));
         $this->assign("webroot", OEGlobalsBag::getInstance()->get('webroot'));
@@ -478,15 +494,13 @@ class C_Document extends Controller
                 ")'>" . xlt('Delete') . "</a>";
         }
         $this->assign("delete_string", $delete_string);
-        $this->assign("REFRESH_ACTION", $this->_link("list"));
+        $this->assign("REFRESH_ACTION", $this->link("list"));
 
-        $this->assign("VALIDATE_ACTION", $this->_link("validate") .
-            "document_id=" . $d->get_id() . "&process=true");
+        $this->assign("VALIDATE_ACTION", $this->link('validate', params: ['document_id' => $d->get_id(), 'process' => 'true']));
 
         // Added by Rod to support document date update:
         $this->assign("DOCDATE", $d->get_docdate());
-        $this->assign("UPDATE_ACTION", $this->_link("update") .
-            "document_id=" . $d->get_id() . "&process=true");
+        $this->assign("UPDATE_ACTION", $this->link('update', params: ['document_id' => $d->get_id(), 'process' => 'true']));
 
         // Added by Rod to support document issue update:
         $issues_options = "<option value='0'>-- " . xlt('Select Issue') . " --</option>";
@@ -506,7 +520,7 @@ class C_Document extends Controller
 
         // For tagging to encounter
         // Populate the dropdown with patient's encounter list
-        $this->assign("TAG_ACTION", $this->_link("tag") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("TAG_ACTION", $this->link('tag', params: ['document_id' => $d->get_id(), 'process' => 'true']));
         $encOptions = "<option value='0'>-- " . xlt('Select Encounter') . " --</option>";
         $result_docs = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
             "LEFT JOIN openemr_postcalendar_categories ON fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? ORDER BY fe.date desc", [$patient_id]);
@@ -520,7 +534,7 @@ class C_Document extends Controller
 
         // clear encounter tag
         if ($d->get_encounter_id() != 0) {
-            $this->assign('clear_encounter_tag', $this->_link('clear_encounter_tag') . "document_id=" . urlencode((string) $d->get_id()));
+            $this->assign('clear_encounter_tag', $this->link('clear_encounter_tag', params: ['document_id' => $d->get_id()]));
         } else {
             $this->assign('clear_encounter_tag', 'javascript:void(0)');
         }
@@ -539,7 +553,7 @@ class C_Document extends Controller
 
         $this->assign("notes", $notes);
 
-        $this->assign("PROCEDURE_TAG_ACTION", $this->_link("image_procedure") . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign("PROCEDURE_TAG_ACTION", $this->link('image_procedure', params: ['document_id' => $d->get_id()]));
         // Populate the dropdown with procedure order list
         $imgOptions = "<option value='0'>-- " . xlt('Select Procedure') . " --</option>";
         $imgOrders  = sqlStatement("select procedure_name,po.procedure_order_id,procedure_code,poc.procedure_order_title from procedure_order po inner join procedure_order_code poc on poc.procedure_order_id = po.procedure_order_id where po.patient_id = ?", [$patient_id]);
@@ -556,7 +570,7 @@ class C_Document extends Controller
 
         $this->assign('TAG_PROCEDURE_LIST', $imgOptions);
 
-        $this->assign('clear_procedure_tag', $this->_link('clear_procedure_tag') . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign('clear_procedure_tag', $this->link('clear_procedure_tag', params: ['document_id' => $d->get_id()]));
 
         $this->_last_node = null;
 
@@ -653,16 +667,14 @@ class C_Document extends Controller
             }
         }
 
-        switch ($context) {
-            case "patient_picture":
-                $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
-                if ($document_id === null) {
-                    if ($disable_exit == true) {
-                        return null;
-                    }
-                    $this->terminator->error(404, '');
+        if ($context == "patient_picture") {
+            $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
+            if ($document_id === null) {
+                if ($disable_exit == true) {
+                    return null;
                 }
-                break;
+                $this->terminator->error(404, '');
+            }
         }
 
         $d = new Document($document_id);
@@ -708,7 +720,7 @@ class C_Document extends Controller
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                 $this->failCouchDbFetch($d);
             }
-            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
+            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : \OpenEMR\Common\Utils\LenientBase64::decode((string) $content);
             if ($disable_exit == true) {
                 return $filetext;
             }
@@ -719,13 +731,13 @@ class C_Document extends Controller
             header('Pragma: public');
             if ($doEncryption) {
                 $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
-                $ciphertext = $passwordCrypto->encrypt((string) $filetext, (string) $passphrase);
+                $ciphertext = $passwordCrypto->encrypt($filetext, (string) $passphrase);
                 header('Content-Disposition: attachment; filename="' . "/encrypted_aes_" . $d->get_name() . '"');
                 header("Content-Type: application/octet-stream");
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext));
                 echo $filetext;
@@ -746,7 +758,7 @@ class C_Document extends Controller
                 if ($d->is_encrypted()) {
                     $contentM = $this->cryptoGen->decryptFromFilesystem($respM->data);
                 } else {
-                    $contentM = base64_decode((string) $respM->data);
+                    $contentM = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                     $this->failCouchDbFetch($d);
@@ -770,26 +782,26 @@ class C_Document extends Controller
                         $document = base64_encode(file_get_contents($to_file_tmp_name));
                     }
                     $couchI->save_doc(['_id' => "converted_" . $couch_docid, 'data' => $document]);
-                    // remove to tmp files
-                    unlink($to_file_tmp);
                     unlink($to_file_tmp_name);
                 } else {
                     error_log("ERROR: Document '" . errorLogEscape($d->get_name()) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
                 // now collect the newly created converted jpg
                 $couchF = new CouchDB();
                 $respF = $couchF->retrieve_doc("converted_" . $couch_docid);
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($respF->data);
                 } else {
-                    $content = base64_decode((string) $respF->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respF->data);
                 }
             } else {
                 // decrypt/decode when converted jpg already exists
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
                 } else {
-                    $content = base64_decode((string) $resp->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
                 }
             }
             $filetext = $content;
@@ -799,7 +811,7 @@ class C_Document extends Controller
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
             header("Content-Type: image/jpeg");
             header("Content-Length: " . strlen($filetext));
             echo $filetext;
@@ -897,7 +909,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext ?? ''));
                 echo $filetext ?? '';
@@ -934,10 +946,11 @@ class C_Document extends Controller
                     // concurrent reader never picks up a short or half-written
                     // preview and a failed write never replaces a good one
                     $this->imageService->publishBytesAtomically($url, $to_file_encrypted);
-                    // remove unencrypted tmp files
-                    unlink($to_file_tmp);
+                    // remove the unencrypted preview
                     unlink($to_file_tmp_name);
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
             } else {
                 // convert file to jpg, publishing into the shared cache
                 // path only once the preview has been produced in full
@@ -960,7 +973,7 @@ class C_Document extends Controller
         header("Pragma: public");
         header("Expires: 0");
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
         header("Content-Type: image/jpeg");
         header("Content-Length: " . strlen($filetext));
         echo $filetext;
@@ -1104,7 +1117,7 @@ class C_Document extends Controller
         }
 
         // move to new patient
-        if (is_numeric($new_patient_id)) {
+        if (is_string($new_patient_id) && is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
@@ -1140,7 +1153,7 @@ class C_Document extends Controller
             if ($d->is_encrypted()) {
                 $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
             } else {
-                $content = base64_decode((string) $resp->data);
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
             }
         } else {
                 $url =  $d->get_url();
@@ -1191,8 +1204,7 @@ class C_Document extends Controller
         $messages = xl('Current Hash') . ": " . $current_hash . " | ";
         $messages .= xl('Stored Hash') . ": " . $d->get_hash();
         if ($d->get_hash() == '') {
-            $d->hash = $current_hash;
-            $d->persist();
+            $d->saveHash($current_hash);
             $d->populate();
             $messages .= xl('Hash did not exist for this file. A new hash was generated.');
         } elseif ($current_hash != $d->get_hash()) {
@@ -1227,12 +1239,12 @@ class C_Document extends Controller
             $messages = '';
             $file_name = $d->get_name();
             if (
+                is_string($docname) &&
                 $docname != '' &&
                  $docname != $file_name
             ) {
                 // Rename
-                $d->set_name($docname);
-                $d->persist();
+                $d->rename($docname);
                 $d->populate();
                 $messages .= xl('Document successfully renamed.') . "\n";
             }
@@ -1262,7 +1274,7 @@ class C_Document extends Controller
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->_last_node = null;
-        $categories_list = $this->tree->_get_categories_array($patient_id);
+        $categories_list = $this->tree->getCategoriesArray($patient_id);
         // print_r($categories_list);
 
         $menu  = new HTML_TreeMenu();
@@ -1274,8 +1286,8 @@ class C_Document extends Controller
 
         $is_new_referer = !empty($_GET['referer_flag']) ? 1 : 0;
         $is_new = isset($_GET['patient_name']) ? 1 : false;
-        $place_hld = isset($_GET['patient_name']) ? filter_input(INPUT_GET, 'patient_name') : false;
-        $cur_pid = isset($_GET['patient_id']) ? filter_input(INPUT_GET, 'patient_id') : $patient_id;
+        $place_hld = InputString::of(CurrentRequest::get()->query, 'patient_name') ?? false;
+        $cur_pid = InputString::of(CurrentRequest::get()->query, 'patient_id') ?? $patient_id;
         $used_msg = xl('Current patient unavailable here. Use Patient Documents');
         if ($cur_pid == '00') {
             if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
@@ -1338,13 +1350,13 @@ class C_Document extends Controller
             if (is_array($ar)  || !empty($id)) {
                 if ($node == null) {
                     // echo "r:" . $this->tree->get_node_name($id) . "<br />";
-                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                     $current_node = &$rnode;
                 } else {
                     // echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     $current_node = &$this->_last_node;
                 }
 
@@ -1353,13 +1365,13 @@ class C_Document extends Controller
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
                   // echo "b:" . $this->tree->get_node_name($id) . "<br />";
-                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     // there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     // this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
                       // echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }
@@ -1369,7 +1381,7 @@ class C_Document extends Controller
             $icon = "file3.png";
             if (!empty($categories[$id]) && is_array($categories[$id])) {
                 foreach ($categories[$id] as $doc) {
-                    $link = $this->_link("view") . "doc_id=" . urlencode((string) $doc['document_id']) . "&";
+                    $link = $this->link('view', params: ['doc_id' => $doc['document_id']]);
           // If user has no access then there will be no link.
                     if (!AclMain::aclCheckAcoSpec($doc['aco_spec'])) {
                         $link = '';
@@ -1501,11 +1513,11 @@ class C_Document extends Controller
         if (is_numeric($document_id)) {
             $messages = '';
             $file_name = $d->get_url_file();
-            if (!is_numeric($encounter_id)) {
+            if (!is_string($encounter_id) || !is_numeric($encounter_id)) {
                 $encounter_id = 0;
             }
 
-            $encounter_check = ( $encounter_check == 'on') ? 1 : 0;
+            $encounter_check = $encounter_check == 'on';
             if ($encounter_check) {
                 $provider_id = $session->get('authUserID');
 
@@ -1533,14 +1545,10 @@ class C_Document extends Controller
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
                 (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
-                $d->set_encounter_id($encounter);
-                $this->image_result_indication($d->id, $encounter);
-            } else {
-                $d->set_encounter_id($encounter_id);
-                $this->image_result_indication($d->id, $encounter_id);
+                $encounter_id = $encounter;
             }
-            $d->set_encounter_check($encounter_check);
-            $d->persist();
+            $this->image_result_indication($d->id, $encounter_id);
+            $d->tagToEncounter($encounter_id, $encounter_check);
 
             $messages .= xlt('Document tagged to Encounter successfully') . "\n";
         }
@@ -1647,3 +1655,6 @@ class C_Document extends Controller
         return $this->skip_acl_check;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentController::class, 'C_Document');

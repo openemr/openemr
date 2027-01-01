@@ -21,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\ClinicalNotesFormIds;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\InsuranceCompanyService;
@@ -307,13 +308,9 @@ class CdaTemplateImportDispose
         if (empty($clinical_note_array)) {
             return;
         }
-        $newid = '';
         $encounter_for_forms = null;
         $forms_encounters = null;
-        $res = QueryUtils::fetchRecords("SELECT MAX(form_id) as largestId FROM `form_clinical_notes`");
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = (new ClinicalNotesFormIds())->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get("authProvider");
@@ -1081,8 +1078,9 @@ class CdaTemplateImportDispose
         if (empty($pres_array)) {
             return;
         }
-
-        $oid_route = $unit_option_id = $oidu_unit = '';
+        $oid_route = '';
+        $unit_option_id = '';
+        $oidu_unit = '';
         foreach ($pres_array as $value) {
             $provider_id = null;
             $res_query_sel_users = [];
@@ -1214,8 +1212,8 @@ class CdaTemplateImportDispose
                 $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                 QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $value['dose_unit'], 1]);
             }
-
-            $res_q_sel_pres_cnt = $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
+            $res_q_sel_pres_cnt = null;
+            $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
             if (!empty($value['extension'])) {
                 $q_sel_pres = "SELECT *
                          FROM prescriptions
@@ -2188,7 +2186,7 @@ class CdaTemplateImportDispose
         $stored = $insuranceData->search(['type' => 'primary', 'pid' => $pid])->getData()[0] ?? null;
         if (is_array($stored) && self::hasEnteredDetails($stored)) {
             // Someone entered or completed this policy: the document's payer doesn't replace theirs.
-            ServiceContainer::getLogger()->info('QRDA import: the patient\'s primary policy was entered in OpenEMR, so it is kept', ['pid' => $pid]);
+            ServiceContainer::getLogger()->info("QRDA import: the patient's primary policy was entered in OpenEMR, so it is kept", ['pid' => $pid]);
             return;
         }
 
@@ -2332,9 +2330,6 @@ class CdaTemplateImportDispose
     }
 
 
-    /**
-     * @return int|mixed
-     */
     public function findClosestEncounterWithForm($item_date, $item_pid, $form = ''): int
     {
         $item_date = !empty($item_date) ? date('Y-m-d 23:59:59', strtotime((string) $item_date)) : null;
@@ -2365,7 +2360,7 @@ class CdaTemplateImportDispose
                 error_log(xlt("Skipping import. Document exists already. File Name") . ': ' . text($value['file_name']) . ' Hash: ' . text($value['hash']));
                 continue;
             }
-            $content = gzuncompress(base64_decode((string) $value['content']));
+            $content = gzuncompress(\OpenEMR\Common\Utils\LenientBase64::decode((string) $value['content']));
             $len = strlen($content);
             $categoryId = QueryUtils::fetchSingleValue(
                 'Select `id` FROM categories WHERE name=?',

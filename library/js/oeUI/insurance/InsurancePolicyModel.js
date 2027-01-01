@@ -173,7 +173,6 @@ export class InsurancePolicyModel {
                 }
                 this.setProperty(key, pojo[key]);
             });
-            // Object.assign(this, pojo);
             // server stores this as a TRUE/FALSE string which is... odd
             if (pojo.accept_assignment == 'FALSE') {
                 this.setProperty('accept_assignment', "NO");

@@ -18,7 +18,10 @@ declare(strict_types=1);
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,9 +39,20 @@ if ($requestPid > 0) {
     // load_form.php takes the encounter from the same link as the pid.
     // Switching to another patient or encounter needs a CSRF token in the link.
     // A missing or zero encounter stops below before anything is written.
-    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $request->query->getInt('encounter') ?: null);
+    $requestEncounter = $request->query->getInt('encounter');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $requestEncounter ?: null);
+    // A link can open this page without load_form.php, so check the encounter here too,
+    // before the chart switches.
+    (new EncounterSensitivityGuard())->requireMayOpen($requestPid, $requestEncounter);
+    if ($requestPid !== PatientSessionUtil::getPid()) {
+        // Log the chart view. This also closes the previous patient's encounter, so open the
+        // link's: view.php shows an exam only in the session's encounter.
+        PatientSessionUtil::setPid($requestPid);
+        if ($requestEncounter > 0) {
+            EncounterSessionUtil::setEncounter((string) $requestEncounter);
+        }
+    }
     $pid = $requestPid;
-    SessionUtil::setSession('pid', $pid);
 } else {
     $pid = $session->get('pid');
 }
@@ -65,8 +79,6 @@ if (!isset($encounter) || (int) $encounter <= 0) { // @phpstan-ignore cast.int (
     exit;
 }
 
-$encounterAttr = attr($encounter); // @phpstan-ignore argument.type ($encounter validated above)
-
 $query = "select * from form_encounter where pid =? and encounter= ?";
 $encounter_data = sqlQuery($query, [$pid,$encounter]);
 $encounter_date = $encounter_data['date'];
@@ -79,7 +91,7 @@ $erow = sqlQuery($query, [$pid, $encounter_date, $form_folder, $encounter]);
 
 if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
     formHeader("Redirecting....");
-    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($erow['form_id']) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
+    formJump('./view_form.php?' . QueryString::buildUntyped(['formname' => $form_folder, 'id' => $erow['form_id'], 'pid' => $pid, 'encounter' => $encounter]));
     formFooter();
     exit;
 }
@@ -105,6 +117,6 @@ $answer = sqlInsert($sql, [$encounter,$form_name,$newid,$pid,$user,$group,$provi
 SessionUtil::setSession('encounter', $encounter);
 
     formHeader("Redirecting....");
-    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($newid) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
+    formJump('./view_form.php?' . QueryString::buildUntyped(['formname' => $form_folder, 'id' => $newid, 'pid' => $pid, 'encounter' => $encounter]));
     formFooter();
     exit;

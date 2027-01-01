@@ -260,9 +260,6 @@ function doWait(e){
     if (!empty($_REQUEST['form_process_labs']) || (!empty($info['orphaned_order']) && $info['orphaned_order'] == "R")) {
         $errmsg = poll_hl7_results($info, $processing_lab);
     }
-    // echo "<!--\n";  // debugging
-    // print_r($info); // debugging
-    // echo "-->\n";   // debugging
 
     // Display a row for each required patient matching decision or message.
     $s = '';
@@ -405,7 +402,7 @@ function doWait(e){
                     ] as $key => $value
                 ) {
                     echo "<option value='" . attr($key) . "'";
-                    if ($key === $form_reviewed) {
+                    if ($key == $form_reviewed) {
                         echo " selected";
                     }
                     echo ">" . text($value) . "</option>\n";
@@ -559,7 +556,6 @@ function doWait(e){
                     ++$encount;
                 }
 
-                // $bgcolor = "#" . (($encount & 1) ? "ddddff" : "ffdddd");
                 echo " <tr class='detail'>\n";
 
                 // Generate patient columns.

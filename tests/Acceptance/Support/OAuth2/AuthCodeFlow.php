@@ -14,12 +14,14 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\BrowserKit\HttpBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * DCR + admin client-enable + authorization-code + token-exchange flow,
@@ -100,7 +102,7 @@ final class AuthCodeFlow
         // conditionally skip — cleaner than replicating openemr's
         // internal manual-approval rules on the harness side and
         // risking drift.
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         // Step 3-6: the actual OAuth authorization-code flow. The
         // token exchange presents the client_secret in the body
@@ -181,7 +183,7 @@ final class AuthCodeFlow
 
         $clientName = 'AcceptanceAuthCodeJwt-' . bin2hex(random_bytes(4));
         [$clientId, $privateKey, $publicKey] = self::registerJwtClient($baseUrl, $clientName, $scope);
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
             $privateKey,
@@ -214,7 +216,7 @@ final class AuthCodeFlow
 
         $clientName = 'AcceptanceAuthCodeJwtRaw-' . bin2hex(random_bytes(4));
         [$clientId, $privateKey, $publicKey] = self::registerJwtClient($baseUrl, $clientName, $scope);
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
             $privateKey,
@@ -234,14 +236,14 @@ final class AuthCodeFlow
     {
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
             'token_endpoint_auth_method' => 'client_secret_post',
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -256,7 +258,7 @@ final class AuthCodeFlow
             DcrStatus::expected(),
             DcrStatus::describe() . ' — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         Assert::assertArrayHasKey('client_secret', $client, 'DCR response must include client_secret — empty secret usually means application_type was not "private"');
@@ -288,7 +290,7 @@ final class AuthCodeFlow
 
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
@@ -296,7 +298,7 @@ final class AuthCodeFlow
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
             'jwks' => $jwks,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -310,7 +312,7 @@ final class AuthCodeFlow
             DcrStatus::expected(),
             '(private_key_jwt) ' . DcrStatus::describe() . ' — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         $clientId = $client['client_id'];
@@ -324,65 +326,38 @@ final class AuthCodeFlow
         return [$clientId, $privateKey, $publicKey];
     }
 
-    private static function enableClient(string $baseUrl, string $clientId, string $clientName): void
+    private static function enableClient(string $baseUrl, string $clientName): void
     {
         $admin = ArtifactBrowser::create();
         LoginFlow::loginAsAdmin($admin, $baseUrl, "AuthCodeFlow enable-client for {$clientName}");
 
-        // The client-admin page has one CSRF token per session, embedded
-        // in every action URL as ?csrf_token=<t>. Load the list page
-        // once and scrape it.
-        $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
-        Assert::assertSame(
-            200,
-            $admin->getResponse()->getStatusCode(),
-            'GET admin-client.php should return 200 for an authenticated admin — 302 to login = session got dropped, 403 = admin ACL missing',
-        );
-        $body = $admin->getResponse()->getContent();
-        if (preg_match('/csrf_token=([a-f0-9]+)/', $body, $m) !== 1) {
-            Assert::fail('admin-client.php did not contain a csrf_token — the enable action URL cannot be built without it');
-        }
-        $csrf = $m[1];
+        $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
+        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open for an authenticated admin');
 
-        // Action URL format: admin-client.php?action=edit/<clientId>/enable&csrf_token=<t>
-        // The ClientAdminController parses `action` by exploding on '/'
-        // then match-ing on [main, subject, sub-action]. On success it
-        // 307-redirects to the list page; on failure it renders the 404
-        // template with 200. Follow the redirect and assert on the
-        // final rendered page — that's where we can look for the
-        // Enabled indicator.
-        $action = 'edit/' . $clientId . '/enable';
-        $enableUrl = $baseUrl . '/interface/smart/admin-client.php'
-            . '?action=' . rawurlencode($action)
-            . '&csrf_token=' . rawurlencode($csrf);
+        // Find the client by name: older artifacts link rows by client ID, newer ones by session reference.
+        $findClientRow = static fn (Crawler $list): Crawler => $list->filterXPath('//tbody/tr')->reduce(
+            static fn (Crawler $row): bool => $row->filterXPath('descendant-or-self::tr/td[2]')->count() === 1
+                && $row->filterXPath('descendant-or-self::tr/td[2]')->innerText() === $clientName
+        );
+        $row = $findClientRow($list);
+        Assert::assertCount(1, $row, "The client list must contain {$clientName}");
+
+        $edit = $admin->click($row->selectLink('Edit')->link());
+        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The edit link must open the client');
+
         $admin->followRedirects(true);
-        $admin->request('GET', $enableUrl);
-        Assert::assertSame(
-            200,
-            $admin->getResponse()->getStatusCode(),
-            "Enable action for client {$clientName} should end on the client list page (200 after redirect) — non-200 usually means CSRF was rejected or the client no longer exists",
-        );
-        // Post-enable, the client's row on the list page shows a
-        // "Disable Client" action (because it's now enabled). Look for
-        // the client's ID plus that verb to confirm the enable stuck —
-        // "Enabled" alone appears on many other rows and would be a
-        // false positive if the enable action silently no-oped.
-        $listBody = $admin->getResponse()->getContent();
-        Assert::assertStringNotContainsString(
-            'not found',
-            strtolower($listBody),
-            "Enable action rendered the 404 page — client {$clientName} may not have been registered",
-        );
-        Assert::assertStringContainsString(
-            $clientId,
-            $listBody,
-            "Client list page after enable does not mention client id {$clientId} — the enable action redirected somewhere unexpected",
-        );
-        Assert::assertMatchesRegularExpression(
-            '/' . preg_quote($clientId, '/') . '.*Disable Client/is',
-            $listBody,
-            "Client row for {$clientId} does not show a Disable Client action — the enable action silently no-oped (row present but is_enabled still 0)",
-        );
+        $enableLink = $edit->selectLink('Enable Client');
+        if ($enableLink->count() > 0) {
+            $admin->click($enableLink->link());
+            Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The enable action must complete successfully');
+        }
+
+        // Enabling a client can redirect back to its edit page.
+        $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
+        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open after checking approval');
+        $enabledRow = $findClientRow($list);
+        Assert::assertCount(1, $enabledRow, "The client list must contain {$clientName} after checking approval");
+        Assert::assertSame('Enabled', $enabledRow->filterXPath('descendant-or-self::tr/td[3]')->text());
     }
 
     /**
@@ -406,7 +381,7 @@ final class AuthCodeFlow
             $browser->getResponse()->getStatusCode(),
             'Token exchange should return 200 — 401 invalid_client means the client-enable step did not stick, the client_secret was wrong, or the JWT client assertion failed validation; 400 means the code was invalid/expired/reused',
         );
-        $tokens = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $tokens = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($tokens);
         Assert::assertArrayHasKey('access_token', $tokens, 'Token response must include access_token');
         Assert::assertIsString($tokens['access_token']);

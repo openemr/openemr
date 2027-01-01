@@ -5,7 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,7 +27,7 @@ class FormPainMap extends AbstractClickmapModel
      *
      * @var string
      */
-    static $TABLE_NAME = "form_painmap";
+    public static $TABLE_NAME = "form_painmap";
 
     /* Initializer. just calls parent's initializer. */
     public function __construct($id = "")
@@ -40,7 +40,7 @@ class FormPainMap extends AbstractClickmapModel
      */
     public function getTitle()
     {
-        return C_FormPainMap::$FORM_TITLE;
+        return FormPainMapController::$FORM_TITLE;
     }
 
     /**
@@ -48,6 +48,6 @@ class FormPainMap extends AbstractClickmapModel
      */
     public function getCode()
     {
-        return C_FormPainMap::$FORM_CODE;
+        return FormPainMapController::$FORM_CODE;
     }
 }

@@ -205,8 +205,8 @@ function oeFormatAge($dobYMD, $nowYMD = '', $format = 0)
         $days  = intval($secs / (24 * 60 * 60));
         $weeks = intval($days / 7);
         $days %= 7;
-        $age   = "$weeks " . ($weeks == 1 ? xl('week') : xl('weeks')) .
-             " $days " . ($days  == 1 ? xl('day') : xl('days'));
+        $age   = "$weeks " . ($weeks === 1 ? xl('week') : xl('weeks')) .
+             " $days " . ($days === 1 ? xl('day') : xl('days'));
     } else {
         // Years or months.
         $dayDiff   = $nowDay   - $dobDay;

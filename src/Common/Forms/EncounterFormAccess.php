@@ -32,7 +32,9 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
@@ -94,19 +96,90 @@ final class EncounterFormAccess
         }
 
         $sessionPid ??= PatientSessionUtil::getPid();
-        $owner = self::fetchFormOwner($formId, $formDir);
+        $owner = self::fetchFormOwner($formId, $formDir, $sessionPid, $sessionEncounter);
 
-        if (!self::isFormOwnedBySession(
-            $owner['pid'] ?? null,
-            $sessionPid,
-            $owner['encounter'] ?? null,
-            $sessionEncounter,
-        )) {
+        if (
+            !self::isFormOwnedBySession(
+                $owner['pid'] ?? null,
+                $sessionPid,
+                $owner['encounter'] ?? null,
+                $sessionEncounter,
+            )
+        ) {
             AccessDeniedHelper::deny(
                 sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
                 'security-access',
                 Response::HTTP_NOT_FOUND,
             );
+        }
+    }
+
+    /**
+     * For a page that shows one saved form at its own URL: apply the checks view_form.php makes
+     * before it shows that form, and return the form's id. The user needs the form's permission,
+     * the form must belong to the session patient, and the user must hold the sensitivity of the
+     * session's encounter and the form's. Ends the request with an audited 403 or 404 otherwise.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireViewableForm(InputBag $query, string $idKey, string $formDir, string $pageTitle): int
+    {
+        if (!AclMain::aclCheckForm($formDir)) {
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for form: ' . $formDir, $pageTitle);
+        }
+
+        $formId = self::requirePositiveFormId(self::requestId($query, $idKey), $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that shows an encounter form, saved or blank: apply the checks load_form.php and
+     * view_form.php make before they include it, and return the form's id, 0 for a blank form.
+     * Ends the request with an audited 403 or 404 otherwise.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireViewAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        FormAclGuard::assertCanView($formDir);
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that saves an encounter form: requireViewAccess(), but the user needs the levels
+     * the encounter page asks for before it offers to add a form (id 0) or edit one.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireSaveAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        FormAclGuard::assertCanSave($formDir, $formId);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * Ends the request unless a saved form belongs to the session patient and the user holds the
+     * sensitivity of the session's encounter and of the form's own, which can differ.
+     */
+    private static function requireOpenPatientAndEncounter(int $formId, string $formDir): void
+    {
+        $pid = PatientSessionUtil::getPid();
+        $encounter = EncounterSessionUtil::getEncounter();
+        self::assertFormBelongsToSessionPatient($formId, $formDir, $pid);
+
+        $sensitivityGuard = new EncounterSensitivityGuard();
+        $sensitivityGuard->requireMayOpen($pid, $encounter);
+        if ($formId > 0) {
+            $owner = self::fetchFormOwner($formId, $formDir, $pid, $encounter);
+            $sensitivityGuard->requireMayOpenForm($pid, $formId, $owner['encounter'] ?? null, 0);
         }
     }
 
@@ -126,6 +199,25 @@ final class EncounterFormAccess
             return 0;
         }
         return self::canonicalId($raw);
+    }
+
+    /**
+     * For a page that adds a form when it gets no id and changes one when it does: requestId(),
+     * but a malformed id ends the request with an audited 404, so it is never read as "no id".
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireRequestId(InputBag $query, string $key, string $formDir): int
+    {
+        $formId = self::requestId($query, $key);
+        if ($formId === null) {
+            AccessDeniedHelper::deny(
+                sprintf('Malformed form id for %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+        return $formId;
     }
 
     /**
@@ -226,13 +318,28 @@ final class EncounterFormAccess
      * checks (e.g. sensitivity ACL) can compose this with
      * `isFormOwnedBySession()` and reuse the returned encounter.
      *
+     * One form id can have several rows: a C-CDA import registers the same id in each encounter
+     * its notes belong to. Name the open patient and encounter to get their row if there is one.
+     * Otherwise this returns the oldest.
+     *
      * @return array{pid: int, encounter: int}|null
      */
-    public static function fetchFormOwner(int $formId, string $formDir): ?array
-    {
+    public static function fetchFormOwner(
+        int $formId,
+        string $formDir,
+        ?int $openPid = null,
+        ?int $openEncounter = null,
+    ): ?array {
         $row = QueryUtils::querySingleRow(
-            "SELECT pid, encounter FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
-            [$formId, $formDir],
+            <<<'SQL'
+            SELECT
+                pid,
+                encounter
+            FROM forms
+            WHERE form_id = ? AND formdir = ? AND deleted = 0
+            ORDER BY pid = ? DESC, encounter = ? DESC, id ASC LIMIT 1
+            SQL,
+            [$formId, $formDir, $openPid, $openEncounter],
         );
         if (!is_array($row)) {
             return null;

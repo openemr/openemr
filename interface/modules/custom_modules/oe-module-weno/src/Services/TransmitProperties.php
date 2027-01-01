@@ -8,14 +8,17 @@
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016-2026 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2023 omega systems group international <info@omegasystemsgroup.com>
  * @copyright Copyright (c) 2024-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\WenoModule\Services;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -34,13 +37,8 @@ class TransmitProperties
     private $provider_pass;
     private $locid;
     private $vitals;
-    private $subscriber;
-    private $ncpdp;
     private $cryptoGen;
     private $pharmacy;
-    private $encounter;
-    private readonly mixed $wenoProviderID;
-    private readonly string $csrf;
     private mixed $responsibleParty;
     public mixed $wenoLocation;
 
@@ -61,25 +59,40 @@ class TransmitProperties
         $this->wenoLocation = CurrentRequest::get()->query->getString('location');
         $this->setWenoLocation($this->wenoLocation);
         $this->errors = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
-        $this->csrf = js_escape(CsrfUtils::collectCsrfToken(session: $session));
+        // Fail early, as before, when the session has no CSRF key.
+        CsrfUtils::collectCsrfToken(session: $session);
         $this->cryptoGen = ServiceContainer::getCrypto();
-        $this->wenoProviderID = $this->getWenoProviderID();
-        $this->ncpdp = $this->getPharmacy();
+        $wenoProviderID = $this->getWenoProviderID();
+        $ncpdp = $this->getPharmacy();
         $this->vitals = $this->getVitals();
         $this->patient = $this->getPatientInfo();
         $this->provider_email = $this->getProviderEmail();
         $this->provider_pass = $this->getProviderPassword();
         $this->locid = !empty($this->wenoLocation) ? $this->getFacilityForWenoId() : $this->getFacilityInfo();
         $this->pharmacy = $this->getPharmacy();
-        $this->subscriber = $this->getSubscriber();
+        $subscriber = $this->getSubscriber();
         // check if patient is under 19 years old
         $this->responsibleParty = '';
         if (self::getAge($this->patient['dob']) < 19) {
             $this->responsibleParty = $this->getResponsibleParty();
         }
-        $this->encounter = $this->getEncounter();
-        // check for errors
-        $this->errors = $this->checkErrors($this);
+        $encounter = $this->getEncounter();
+        // Check every value a getter may have filled with a REQED, WARNS or
+        // INFO message. The order sets the order of the messages shown.
+        $this->errors = $this->collectErrors([
+            $this->patient,
+            $this->provider_email,
+            $this->provider_pass,
+            $this->locid,
+            $this->vitals,
+            $subscriber,
+            $ncpdp,
+            $this->pharmacy,
+            $encounter,
+            $wenoProviderID,
+            $this->responsibleParty,
+            $this->wenoLocation,
+        ]);
         if (!empty($this->errors['errors'])) {
             // let's not create payload if there are errors.
             // nip it here so to speak.
@@ -97,7 +110,7 @@ class TransmitProperties
     public function parseExternalId($external_id): mixed
     {
         $match = explode(":", (string) $external_id);
-        if (is_countable($match) && count($match) > 1) {
+        if (count($match) > 1) {
             $external_id = $match;
         }
         return $external_id;
@@ -105,7 +118,7 @@ class TransmitProperties
 
     public function isJson($value): bool
     {
-        return is_string($value) && json_decode($value) !== null && (json_last_error() === JSON_ERROR_NONE);
+        return is_string($value) && json_decode($value) !== null && (json_last_error() == JSON_ERROR_NONE);
     }
 
     public function getPayload(): false|string
@@ -121,64 +134,74 @@ class TransmitProperties
      */
     public function checkErrors($obj): array
     {
-        // Initialize the error array
-        $error = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
-        // Check if the input is a valid object
         if (!is_object($obj)) {
-            return $error; // Return empty error array if the input is not an object
+            return self::buildErrorList([], 0);
         }
-        // Iterate through the object properties
-        foreach ($obj as $property => $value) {
-            // Skip 'errors' property and empty values
-            if ($property === 'errors' || empty($value)) {
+        $values = get_object_vars($obj);
+        unset($values['errors']);
+        return $this->collectErrors(array_values($values));
+    }
+
+    /**
+     * Build the error list from values the getters returned, for the signed-in user.
+     *
+     * @param list<mixed> $values
+     * @return array{errors: string, warnings: string, info: string, string: string}
+     */
+    private function collectErrors(array $values): array
+    {
+        $authUserID = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+        return self::buildErrorList($values, is_int($authUserID) || is_string($authUserID) ? $authUserID : 0);
+    }
+
+    /**
+     * Sort the REQED, WARNS and INFO messages found in the values into errors,
+     * warnings and info. A value is a message string or an array of them; any
+     * other value, and any string without a marker, is skipped. A repeated
+     * message is listed once.
+     *
+     * @param list<mixed> $values
+     * @return array{errors: string, warnings: string, info: string, string: string}
+     */
+    public static function buildErrorList(array $values, int|string $authUserID): array
+    {
+        $error = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
+        // An integer ID is already a valid JavaScript literal.
+        $uid = is_int($authUserID) ? $authUserID : attr_js($authUserID);
+        foreach ($values as $value) {
+            if (is_string($value)) {
+                $messages = [$value];
+            } elseif (is_array($value)) {
+                $messages = $value;
+            } else {
                 continue;
             }
-            // Extract error type and value
-            $type = '';
-            $v = '';
-            if (is_string($value)) {
-                $values = [$value];
-            } elseif ($this->isJson($value)) {
-                $values = json_decode((string) $value, true);
-            } elseif (is_array($value)) {
-                $values = $value;
-            } else {
-                continue; // Skip non-array and non-string properties
-            }
-
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $authUserID = $session->get('authUserID') ?? 0;
-            // Iterate through the values
-            foreach ($values as $v) {
-                if (!is_string($v)) {
+            foreach ($messages as $message) {
+                if (!is_string($message)) {
                     continue;
                 }
-                if (str_contains($v, "REQED")) {
+                if (str_contains($message, 'REQED')) {
                     $type = 'errors';
-                } elseif (str_contains($v, "WARNS")) {
+                } elseif (str_contains($message, 'WARNS')) {
                     $type = 'warnings';
-                } elseif (str_contains($v, "INFO")) {
+                } elseif (str_contains($message, 'INFO')) {
                     $type = 'info';
                 } else {
-                    continue; // Skip if no error type detected
+                    continue;
                 }
-                // Extract action from value
+                // The {action} tag names the dialog that fixes the problem.
                 $action = '';
-                if (preg_match('/{([^}]*)}/', $v, $matches)) {
+                if (Preg::match('/{([^}]*)}/', $message, $matches)) {
                     $action = $matches[1];
-                    $v = str_replace('{' . $matches[1] . '}', '', $v);
+                    $message = str_replace('{' . $action . '}', '', $message);
                 }
-                // Add error to the respective error type if not already present
-                $v = text($v);
-                if (!str_contains($error[$type], $v)) {
-                    // Append error with icon and onclick event
-                    $uid = attr_js($authUserID);
-                    $action = attr_js($action);
-                    $error[$type] .= "<i onclick='renderDialog($action, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>" . $v . "<br>";
+                $message = text($message);
+                if (!str_contains($error[$type], $message)) {
+                    $actionJs = attr_js($action);
+                    $error[$type] .= "<i onclick='renderDialog($actionJs, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>" . $message . '<br>';
                 }
             }
         }
-        // Combine error messages into a single string
         $error['string'] = $error['errors'] . $error['warnings'] . $error['info'];
 
         return $error;

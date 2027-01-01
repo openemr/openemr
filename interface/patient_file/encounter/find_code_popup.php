@@ -14,17 +14,16 @@
 
 require_once('../../globals.php');
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
-use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -98,14 +97,14 @@ $focus = "document.theform.search_term.select();";
 <body onload="<?php echo $focus; ?>">
     <div class="container-fluid">
         <?php
-        $string_target_element = !empty($target_element) ? "?target_element=" . attr_url($target_element) . "&" : "?";
+        $target_params = !empty($target_element) ? ['target_element' => $target_element] : [];
         ?>
         <?php if (!empty($allowed_codes)) { ?>
         <form class="form-inline" method='post' name='theform'
-            action='find_code_popup.php<?php echo $string_target_element ?>codetype=<?php echo attr_url($codetype) ?>'>
+            action='<?php echo attr('find_code_popup.php?' . QueryString::buildUntyped([...$target_params, 'codetype' => $codetype])); ?>'>
         <?php } else { ?>
         <form class="form-inline" method='post' name='theform'
-            action='find_code_popup.php<?php echo $string_target_element ?>'>
+            action='<?php echo attr('find_code_popup.php?' . QueryString::buildUntyped($target_params)); ?>'>
         <?php } ?>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <div class="form-group">
@@ -210,12 +209,12 @@ $focus = "document.theform.search_term.select();";
                                 // on the form for placing the code.
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode_target(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) .
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) .
                                     ", " . attr_js($target_element) . ")'>";
                             } else {
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) . ")'>";
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) . ")'>";
                             }
                             echo " <tr>";
                             echo "  <td>$anchor" . text($itercode) . "</a></td>\n";

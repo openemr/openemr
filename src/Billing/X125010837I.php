@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
 
 class X125010837I
@@ -101,7 +102,8 @@ class X125010837I
 
     public static function generateX12837I($pid, $encounter, $x12_partner, &$log, $ub04id)
     {
-        $today = time();
+        $now = ServiceContainer::getClock()->now();
+        $today = $now->getTimestamp();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner);
         $edicount = 0;
@@ -116,7 +118,7 @@ class X125010837I
             $claim->patientFirstName() . ' ' .
             $claim->patientMiddleName() . ' ' .
             $claim->patientLastName() . ' on ' .
-            date('Y-m-d H:i', $today) . ".\n";
+            ClaimLogTime::format($now) . ".\n";
         $out .= "ISA" .
             "*" . $claim->x12gsisa01() .
             "*" . $claim->x12gsisa02() .
@@ -145,14 +147,12 @@ class X125010837I
             "*" . date('Hi', $today) .
             "*" . BillingClaimBatchControlNumber::getGs06() .
             "*X" .
-            // "*" . $claim->x12gsversionstring() .
             "*" . "005010X223A2" .
             "~\n";
         ++$edicount;
         $out .= "ST" .
             "*" . "837" .
             "*" . "0021" .
-            // "*" . $claim->x12gsversionstring() .
             "*" . "005010X223A2" .
             "~\n";
         ++$edicount;
@@ -167,7 +167,7 @@ class X125010837I
 
         ++$edicount;
         // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
-        $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+        $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
         if ($billingFacilityName == '') {
             $log .= "*** billing facility name in 1000A loop is empty\n";
         }
@@ -219,7 +219,7 @@ class X125010837I
         // Situational CUR segment (foreign currency information) omitted here.
         ++$edicount;
         // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
-        $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+        $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
         $out .= "NM1" .       // Loop 2010AA Billing Provider stays in the 837I
             "*" . "85" .
             "*" . "2" .
@@ -346,7 +346,7 @@ class X125010837I
         // Segment REF*Y4 (Property and Casualty Claim Number) omitted.
         // Segment PER*IC (Property and Casualty Subscriber Contact Information) omitted.
         ++$edicount;
-        $payerName = substr((string) $claim->payerName(), 0, 60);
+        $payerName = substr($claim->payerName(), 0, 60);
         $out .= "NM1" .       // Loop 2010BB Payer
             "*PR" .
             "*" . "2" .
@@ -554,22 +554,17 @@ class X125010837I
         }
 
         // Segment CRC (EPSDT Referral) omitted.
-        // Diagnoses, up to $max_per_seg per HI segment. Check this
-        $max_per_seg = 18;
+        // Diagnoses: only the principal one is sent, see
+        // https://github.com/openemr/openemr/issues/16737
         $da = $claim->diagArray();
         $diag_type_code = 'ABK'; // ICD10
         $tmp = 0;
         foreach ($da as $diag) {
-            if ($tmp == 1) {
+            if ($tmp === 1) {
                 continue;
             }
-            if ($tmp % $max_per_seg == 0) {
-                if ($tmp) {
-                    $out .= "~\n";
-                }
-                ++$edicount;
-                $out .= "HI"; // Health Diagnosis Codes
-            }
+            ++$edicount;
+            $out .= "HI"; // Health Diagnosis Codes
             $out .= "*" . $diag_type_code . ":" . $diag;
             $diag_type_code = $claim->diagtype == "ICD9" ? 'BF' : 'ABF';
 
@@ -657,10 +652,8 @@ class X125010837I
                     $out .= "HI"; // Health Diagnosis Codes
                 }
                 if ($ub04id[$os]) {
-                    // if ($i=1) {
                     $out .= "*" . $diag_type_code . ":" . $ub04id[$os++] . ":" . ":" . self::x12Date($ub04id[$os++]);
                     $diag_type_code = 'BE';
-                    // }
                 }
                 ++$tmp;
                 ++$i;
@@ -687,10 +680,8 @@ class X125010837I
                     $out .= "HI"; // Health Diagnosis Codes
                 }
                 if ($ub04id[$os]) {
-                    // if ($i=1) {
                     $out .= "*" . $diag_type_code . ":" . $ub04id[$os++];
                     $diag_type_code = 'BG';
-                    // }
                 }
 
                 ++$tmp;
@@ -779,7 +770,7 @@ class X125010837I
             if ($ub04id[391]) {
                 ++$edicount;
                 $out .= "REF" . // operating Physician Secondary Identification
-                    "*" . $claim->$ub04id[391] . "*" . $ub04id[392] . "~\n";
+                    "*" . $claim->{$ub04id}[391] . "*" . $ub04id[392] . "~\n";
             }
         }
 
@@ -872,7 +863,7 @@ class X125010837I
 
             $out .= "NM1" . // Loop 2310E Service Location
                 "*77" . "*2";
-            $facilityName = substr((string) $claim->facilityName(), 0, 60);
+            $facilityName = substr($claim->facilityName(), 0, 60);
             if ($claim->facilityName() || $claim->facilityNPI() || $claim->facilityETIN()) {
                 $out .= "*" . $facilityName;
             }
@@ -1023,7 +1014,7 @@ class X125010837I
 
             // Segment REF (Other Subscriber Secondary Identification) omitted.
             ++$edicount;
-            $payerName = substr((string) $claim->payerName($ins), 0, 60);
+            $payerName = substr($claim->payerName($ins), 0, 60);
             $out .= "NM1" . // Loop 2330B Payer info for other insco. Page 322/359.
                 "*" . "PR" .
                 "*" . "2" .
@@ -1091,7 +1082,7 @@ class X125010837I
             ++$edicount;
 
             // Revenue code from form
-            $tmp = $ub04id[$os]; // $revcode[$prockey][revenue_code];
+            $tmp = $ub04id[$os];
             if (empty($tmp)) {
                 $log .= "*** Error: Missing Revenue Code for " . $claim->cptKey($prockey) . "!\n";
             }
@@ -1119,7 +1110,7 @@ class X125010837I
             ++$edicount;
 
             $out .= "DTP" . // Date of Service. Needs to be when service performed.
-                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; // $claim->serviceDate()
+                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n";
 
             // The REF segments of loop 2400 come before its NTE.
             $lineItemControlNumber = $claim->lineItemControlNumber($prockey);
@@ -1129,7 +1120,7 @@ class X125010837I
                     "*" . "6R" . "*" . $lineItemControlNumber . "~\n";
             }
 
-            $testnote = rtrim((string) $claim->cptNotecodes($prockey));
+            $testnote = rtrim($claim->cptNotecodes($prockey));
             if (!empty($testnote)) {
                 ++$edicount;
                 $out .= "NTE" . // Explain Unusual Circumstances.
@@ -1178,7 +1169,7 @@ class X125010837I
                     "*" . $ndc .
                     "~\n";
 
-                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', (string) $ndc, $tmp) && !preg_match('/^\d{11}$/', (string) $ndc)) {
+                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', $ndc, $tmp) && !preg_match('/^\d{11}$/', $ndc)) {
                     $log .= "*** NDC code '$ndc' has invalid format!\n";
                 }
 

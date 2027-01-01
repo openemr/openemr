@@ -16,11 +16,15 @@
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -32,7 +36,7 @@ use OpenEMR\Services\FormService;
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once __DIR__ . "/../../../vendor/autoload.php";
-$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getPortalSession();
     $ignoreAuth_onsite_portal = true;
@@ -42,7 +46,6 @@ if ($patientPortalSession) {
 
 require_once "../../globals.php";
 require_once "$srcdir/options.inc.php";
-require_once OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
 /**
@@ -51,10 +54,11 @@ require_once "$srcdir/FeeSheetHtml.class.php";
  * @var int $pid
  * @var int $encounter
  * @var int $userauthorized
- * @var array $code_types
  * @var string $BS_COL_CLASS
  */
 
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $CPR = 4; // cells per row
 
@@ -111,16 +115,16 @@ function lbf_new_end_row(): void
 $from_trend_form = !empty($is_lbf);
 // Yet another invocation from somewhere other than encounter.
 // don't show any action buttons.
-$from_lbf_edit = isset($_GET['isShow']) ? 1 : 0;
+$from_lbf_edit = CurrentRequest::get()->query->has('isShow') ? 1 : 0;
 $patient_portal = $ignoreAuth_onsite_portal ? 1 : 0;
 $from_lbf_edit = $patient_portal ? 1 : $from_lbf_edit;
 // This is true if the page is loaded into an iframe in add_edit_issue.php.
 $from_issue_form = !empty($_REQUEST['from_issue_form']);
 
-$formname = $_GET['formname'] ?? '';
-$formid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
+$formid = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', $formname);
 // know LBF origin
-$form_origin = isset($_GET['formOrigin']) ? (int)$_GET['formOrigin'] : null;
+$form_origin = CurrentRequest::get()->query->has('formOrigin') ? (int)InputString::of(CurrentRequest::get()->query, 'formOrigin') : null;
 $is_portal_module = $form_origin === 2;
 $is_portal_dashboard = $form_origin === 1; // 0 is portal
 // can be used to assign to existing encounter
@@ -142,10 +146,10 @@ if ($patientPortalSession && !empty($formid)) {
     }
 }
 
-$visitid = (int)(empty($_GET['visitid']) ? $encounter : $_GET['visitid']);
+$visitid = (int)(InputString::isBlank(CurrentRequest::get()->query, 'visitid') ? $encounter : InputString::of(CurrentRequest::get()->query, 'visitid'));
 
 if ($is_core) {
-    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, is_string($formname) ? $formname : '');
+    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, $formname);
 }
 
 // If necessary get the encounter from the forms table entry for this form.
@@ -203,14 +207,12 @@ $LBF_REFERRALS_SECTION = !empty($lobj['grp_referrals']);
 
 $LBF_SECTION_DISPLAY_STYLE = $lobj['grp_init_open'] ? 'block' : 'none';
 
-// $LBF_ENABLE_SAVE_CLOSE = !empty($lobj['grp_save_close']);
 $LBF_ENABLE_SAVE_CLOSE = OEGlobalsBag::getInstance()->getBoolean('gbl_form_save_close');
 
 // Check access control.
 if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
-    // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
     if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
@@ -291,6 +293,7 @@ if (
 
     $newhistorydata = [];
     $newPatientData = [];
+    $newEmployerData = [];
     $sets = "";
     $fres = sqlStatement("SELECT * FROM layout_options " .
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
@@ -324,8 +327,7 @@ if (
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $field_id = substr((string) $field_id, 3);
-                $new = [$field_id => $value];
-                (new EmployerService())->updateEmployerData($pid, $new);
+                $newEmployerData[$field_id] = $value;
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
@@ -380,15 +382,18 @@ if (
     if (!empty($newhistorydata)) {
         updateHistoryData($pid, $newhistorydata);
     }
-    // until more testing can be done to understand impact of sequential field saving (which demographics_save and new_comprehensive_save don't do),
-    // we will handle the employer_data saving this way for now.
-    if (!empty($newPatientData)) {
-        if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-            (new EmployerService())->updateEmployerData($pid, [
-                'occupation' => $newPatientData['occupation']
-                ,'industry' => $newPatientData['industry']
-            ]);
+    // Occupation and industry on the patient form are mirrored onto employer_data.
+    // Any other patient field must not blank those columns.
+    if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+        if (array_key_exists('occupation', $newPatientData)) {
+            $newEmployerData['occupation'] = $newPatientData['occupation'];
         }
+        if (array_key_exists('industry', $newPatientData)) {
+            $newEmployerData['industry'] = $newPatientData['industry'];
+        }
+    }
+    if ($newEmployerData !== []) {
+        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
     if (isset($fs)) {
@@ -398,8 +403,9 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $fs->save($bill, $prod, null, null);
+            // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
+            $fs->save($bill, $prod, null, null);
         }
     }
 
@@ -423,12 +429,12 @@ if (
         if (!empty($_POST['bn_save_print'])) {
             echo "<script>\n" .
                 "top.restoreSession();\n" .
-                "window.open('$rootdir/forms/LBF/printable.php?" .
-                "formname=" . attr_url($formname) .
-                "&formid=" . attr_url($formid) .
-                "&visitid=" . attr_url($visitid) .
-                "&patientid=" . attr_url($pid) .
-                "', '_blank');\n" .
+                "window.open(" . js_escape($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([
+                    'formname' => $formname,
+                    'formid' => $formid,
+                    'visitid' => $visitid,
+                    'patientid' => $pid,
+                ])) . ", '_blank');\n" .
                 "</script>\n";
         }
         formJump();
@@ -954,7 +960,12 @@ if (
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
         echo "<form method='post' class='form-inline' " .
-            "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
+            "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
+                'formname' => $formname,
+                'id' => $formid,
+                'formOrigin' => $form_origin,
+                'isPortal' => $patient_portal,
+            ])) . "' " .
             "onsubmit='return validate(this)'>\n";
         ?>
         <!-- row width will size to col content width -->
@@ -1040,7 +1051,6 @@ if (
                     "ORDER BY group_id, seq", [$formname]);
                 $cell_count = 0;
                 $item_count = 0;
-                // $display_style = 'block';
 
                 // This string is the active group levels. Each leading substring represents an instance of nesting.
                 $group_levels = '';
@@ -1157,7 +1167,7 @@ if (
                     // $i is now the number of initial matching levels.
 
                     // If ending a group or starting a subgroup, terminate the current row and its table.
-                    if ($group_table_active && ($i !== strlen($group_levels) || $i !== strlen((string) $this_levels))) {
+                    if ($group_table_active && ($i != strlen($group_levels) || $i != strlen((string) $this_levels))) {
                         lbf_new_end_row();
                         echo $USING_BOOTSTRAP ? " </div>\n" : " </table>\n";
                         $group_table_active = false;
@@ -1293,7 +1303,7 @@ if (
                         }
                     }
 
-                    if ($item_count === 0 && $titlecols == 0) {
+                    if ($item_count == 0 && $titlecols == 0) {
                         $titlecols = 1;
                     }
 
@@ -1429,7 +1439,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
                     echo "<div id='div_fs_services' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_SERVICES_SECTION) {
@@ -1444,7 +1453,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }
@@ -1559,7 +1568,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
                     echo "<div id='div_fs_products' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_PRODUCTS_SECTION) {
@@ -1574,7 +1582,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }
@@ -1653,7 +1661,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
                     echo "<div id='div_fs_diags' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_DIAGS_SECTION) {
@@ -1668,7 +1675,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }
@@ -1742,7 +1749,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";
                     echo "<div id='div_referrals' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // Generate a table row for each referral in the visit.
                     echo "<table cellpadding='0' cellspacing='5' id='referrals_table'>\n";
@@ -1871,7 +1877,7 @@ if (
                                     if ($form_is_graphable) {
                                         ?>
                                         <button type='button' class="btn btn-secondary btn-graph"
-                                            onclick="top.restoreSession();location='../../patient_file/encounter/trend_form.php?formname=<?php echo attr_url($formname); ?>'">
+                                            onclick="top.restoreSession();location=<?php echo attr_js('../../patient_file/encounter/trend_form.php?' . QueryString::buildUntyped(['formname' => $formname])); ?>">
                                             <?php echo xlt('Show Graph') ?>
                                         </button>
                                         &nbsp;

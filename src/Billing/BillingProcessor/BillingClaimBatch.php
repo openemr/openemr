@@ -48,7 +48,7 @@ class BillingClaimBatch
 
     public function __construct(
         protected string $ext = '.txt',
-        private array $context = []
+        private readonly array $context = []
     ) {
         $this->bat_type = ''; // will be edi or hcfa
         $this->bat_sendid = '';
@@ -99,6 +99,15 @@ class BillingClaimBatch
         $this->bat_filedir = $bat_filedir;
     }
 
+    /**
+     * The directory, ready to have a batch filename appended. A partner's local
+     * directory may be saved with or without its trailing slash.
+     */
+    public static function directoryPrefix(string $directory): string
+    {
+        return rtrim($directory, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    }
+
     public function getBatIcn(): string
     {
         return $this->bat_icn;
@@ -133,7 +142,8 @@ class BillingClaimBatch
         if ($this->bat_filedir !== false) {
             $fh = fopen($this->bat_filedir . DIRECTORY_SEPARATOR . $this->bat_filename, 'a');
             if ($fh) {
-                fwrite($fh, (string) $this->bat_content);
+                $content = (string) $this->bat_content;
+                $success = fwrite($fh, $content) === strlen($content);
                 fclose($fh);
             } else {
                 $success = false;
@@ -190,7 +200,7 @@ class BillingClaimBatch
                         "*" . $elems[12] . "*" . $this->bat_icn . "*" . $elems[14] . "*" . $elems[15] . "*:~";
                     // remove the tilde from the isa count check
                     $isa_length = strlen($this->bat_content) - 1;
-                    if ($isa_length != 105) {
+                    if ($isa_length !== 105) {
                         die("Error:<br />\n ISA must be 105 characters in length; " . "found $isa_length instead");
                     }
                 }

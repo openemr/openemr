@@ -9,20 +9,11 @@
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
  * @author     Michael A. Smith <michael@opencoreemr.com>
- * @copyright  Copyright (c) 2016 Kevin McCormick    Longview, Texas
- * @copyright  Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2016 Kevin McCormick    Longview, Texas
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// a security measure to prevent direct web access to this file
-// must be accessed through the main calling script ibr_history.php
-// from admin at rune-city dot com;  found in php manual
-// if (!defined('SITE_IN')) die('Direct access not allowed!');
-
-//
-// required functions
-// require_once("$srcdir/edihistory/test_edih_csv_inc.php");
-//
 // constant DS = DIRECTORY_SEPARATOR
 
 /**
@@ -76,7 +67,7 @@ function edih_archive_report($period = ''): string
                 $str_html .= "<ul>" . PHP_EOL;
                 $dir_ct = count($dir_ar);
                 foreach ($dir_ar as $fn) {
-                    if ($fn == 'README.txt') {
+                    if ($fn === 'README.txt') {
                         $dir_ct--;
                         continue;
                     }
@@ -226,7 +217,7 @@ function edih_archive_date($period)
 function edih_archive_filenames($csv_ar, $archive_date)
 {
     //
-    if ($archive_date && strlen((string) $archive_date) == 8 && is_numeric($archive_date)) {
+    if ($archive_date && strlen((string) $archive_date) === 8 && is_numeric($archive_date)) {
         $testdate = (string)$archive_date;
     } else {
         csv_edihist_log("edih_archive_filenames: invalid archive date $archive_date");
@@ -319,9 +310,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
     $fdir = $parameters['directory'];
     $tmp_dir = csv_edih_tmpdir();
     // archive csv rows -- same name as from edih_archive_main
-    // $fn_files_arch = $tmp_dir.DS.'arch_'.basename($files_csv);
     $files_csv_arch = 'arch_' . basename((string) $parameters['files_csv']);
-    // $fn_claims_arch = $tmp_dir.DS.'arch_'.basename($claim_csv);
     $claims_csv_arch = 'arch_' . basename((string) $parameters['claims_csv']);
     //
     $f_max = 200;
@@ -587,7 +576,9 @@ function edih_archive_csv_combine($filetype, $csvtype): int
     $csv_new_file = $tmpdir . DS . 'cmb_' . $csvtp . '_' . $filetype . '.csv';
     //
     // arrays used to eliminate duplicate rows
-    $dup_ar = $dup_unique = $dup_keys = [];
+    $dup_ar = [];
+    $dup_unique = [];
+    $dup_keys = [];
     // combine files by combining arrays and writing a tmp file
     // get the present csv file contents
     $car1 = csv_assoc_array($filetype, $csvtp);
@@ -646,7 +637,7 @@ function edih_archive_csv_combine($filetype, $csvtype): int
             // put the archive rows first
             $car_cmb = array_merge($car2, $car1);
             // now eliminate duplicates
-            if ($csvtp == 'files') {
+            if ($csvtp === 'files') {
                 $ky = $filetype == 'f835' ? 'Trace' : 'Control';
 
                 // array_column() php v5.5
@@ -663,7 +654,7 @@ function edih_archive_csv_combine($filetype, $csvtype): int
                 }
 
                 csv_edihist_log("edih_archive_csv_combine: $csvtp combined row count " . count($car_cmb_unique));
-            } elseif ($csvtp == 'claims') {
+            } elseif ($csvtp === 'claims') {
                 $ct = count($hdr_ar);
                 $ftxt = $csvtp . ' array' . PHP_EOL;
                 foreach ($car_cmb as $idx => $row) {
@@ -752,7 +743,6 @@ function edih_archive_restore($archive_name): string
     //
     $zip_obj = new ZipArchive();
     // open archive (ZipArchive::CHECKCONS the ZipArchive::CREATE is supposedly necessary for microsoft)
-    // $res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
     if ($zip_obj->open($arch, ZipArchive::CHECKCONS) === true) {
         $f_ct = $zip_obj->numFiles;
         $str_out .= "Extracting " . text($f_ct) . " items from " . text($archive_name) . " <br />";
@@ -782,12 +772,12 @@ function edih_archive_restore($archive_name): string
     $rnf = false;
     $frow = '';
     foreach ($arch_ar as $fa) {
-        if ($fa == '.' || $fa == '..') {
+        if ($fa === '.' || $fa === '..') {
             continue;
         }
 
         if (is_dir($tmpdir . DS . $fa)) {
-            if ($fa == 'csv') {
+            if ($fa === 'csv') {
                 continue;
             }
 
@@ -816,7 +806,7 @@ function edih_archive_restore($archive_name): string
         //
         $file_ar = scandir($tmpdir . DS . $ft);
         foreach ($file_ar as $fn) {
-            if ($fn == '.' || $fn == '..') {
+            if ($fn === '.' || $fn === '..') {
                 continue;
             }
 
@@ -848,8 +838,6 @@ function edih_archive_restore($archive_name): string
         $str_out .= ($rnf) ? "" : " -- error removing " . text($archdir) . "." . DS . "." . text($archive_name) . PHP_EOL;
     }
 
-    //
-    // edih_archive_cleanup($arch_fn, $tp_ar);
     csv_edihist_log("edih_archive_restore: now removing temporary files");
     $str_out .= "Archive:  now removing temporary files <br />" . PHP_EOL;
     //
@@ -916,7 +904,7 @@ function edih_archive_undo(): string
 
     $arch_ar = scandir($tmpdir);
     foreach ($arch_ar as $fa) {
-        if ($fa == "." && $fa == "..") {
+        if ($fa === "." && $fa === "..") {
             continue;
         }
 
@@ -927,7 +915,7 @@ function edih_archive_undo(): string
                     $str_out .= "Archive: undo restoring " . text($fa) . " files<br />" . PHP_EOL;
                     csv_edihist_log("edih_archive_undo: restoring $fa files");
                     while (false !== ($entry = readdir($dh))) {
-                        if ($entry != "." && $entry != "..") {
+                        if ($entry !== "." && $entry !== "..") {
                             if (is_file($fpath . DS . $entry)) {
                                 // file was not moved
                             } else {
@@ -1039,7 +1027,7 @@ function edih_archive_cleanup($archivename, $types_ar): string
         if (is_dir($tmpdir . DS . $td)) {
             $fn_ar = scandir($tmpdir . DS . $td);
             foreach ($fn_ar as $fn) {
-                if ($fn == '.' || $fn == '..') {
+                if ($fn === '.' || $fn === '..') {
                     continue;
                 }
 
@@ -1153,7 +1141,8 @@ function edih_archive_main($period): string
         $fh_ar = csv_table_header($ft, 'file');
         $ch_ar = csv_table_header($ft, 'claim');
         // copy existing csv files -- continue to next type if no files_csv
-        $iscpc = $iscpf = false;
+        $iscpc = false;
+        $iscpf = false;
         if (is_file($files_csv)) {
             $iscpf = copy($files_csv, $fn_files_old);
             csv_edihist_log("edih_archive_main: copy $ft files csv to tmp dir");
@@ -1260,7 +1249,6 @@ function edih_archive_main($period): string
                 }
 
                 // move archive files to tmpdir/ftype
-                // $rndir = mkdir($tmpdir.DS.$fdir);
                 csv_edihist_log("edih_archive_main: $ft now moving old files ");
                 $del = edih_archive_move_old($p, $fn_ar);
                 $out_html .= "Archive moved " . text($del . " " . $ft) . " type files<br />" . PHP_EOL;
@@ -1288,7 +1276,6 @@ function edih_archive_main($period): string
         csv_edihist_log("edih_archive_main: is_file false $tmp_dir.DS.$arch_fn");
     }
 
-    // edih_archive_cleanup($arch_fn, $tp_ar);
     $is_clear = csv_clear_tmpdir();
     if ($is_clear) {
         $out_html .= "Archive: temporary files removed. Process complete.<br />" . PHP_EOL;

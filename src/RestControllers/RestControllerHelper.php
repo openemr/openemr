@@ -373,6 +373,17 @@ class RestControllerHelper
     }
 
     /**
+     * Removes the query parameters that choose the page or the site, so that only search parameters are left.
+     *
+     * @param array<string, mixed> $queryParams
+     * @return array<string, mixed>
+     */
+    public static function getSearchParams(array $queryParams): array
+    {
+        return array_diff_key($queryParams, array_flip(['_count', '_limit', '_maxresults', '_offset', 'site']));
+    }
+
+    /**
      * Parses a service processing result for standard Apis to determine the appropriate HTTP status code and response format
      * for a request.
      *
@@ -385,7 +396,7 @@ class RestControllerHelper
      * The response data key conveys the data payload for a response. The payload is either a "top level" array for a
      * single result, or an array for multiple results.
      *
-     * @param HttpRestRequest $request The request; its query and REDIRECT_URL build the pagination links.
+     * @param HttpRestRequest $request The request; its query and path build the pagination links.
      * @param ProcessingResult $processingResult The service processing result.
      * @param int $successStatusCode HTTP status used when the result is valid.
      * @param bool $isMultipleResultResponse Whether the response contains multiple results.
@@ -417,10 +428,13 @@ class RestControllerHelper
             } else {
                 $pagination = $processingResult->getPagination();
                 // if site_addr_oauth is not set then we set it to be empty so we can handle relative urls
-                $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . ($request->server->get('REDIRECT_URL', ''));
+                // only Apache's mod_rewrite sets REDIRECT_URL, other web servers need the path put together
+                $path = $request->server->get('REDIRECT_URL') ?? $request->getBasePath() . $request->getPathInfo();
+                $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . $path;
                 $getParams = $request->query->all();
-                // cleanup _limit and _offset
+                // cleanup the paging parameters, the links add their own
                 unset($getParams['_limit']);
+                unset($getParams['_count']);
                 unset($getParams['_offset']);
                 // cleanup a mod_rewrite piece so the URL is nicer.
                 if (isset($getParams['_REWRITE_COMMAND'])) {
@@ -451,7 +465,8 @@ class RestControllerHelper
 
     /**
      * Answers a FHIR search whose parameter value didn't parse with 400 and an OperationOutcome (R4 search, 3.1.1.3:
-     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"). For any
+     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"), and one that
+     * names a parameter we don't support the same way, so it can't be taken for a search with no matches. For any
      * other result it returns null, and the search controller builds its Bundle as before. Every FHIR search
      * controller's getAll() calls this before building its Bundle.
      *
@@ -464,15 +479,8 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::responseHandler(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult)),
-            null,
-            Response::HTTP_BAD_REQUEST
-        );
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null ? null : self::responseHandler($outcome, null, Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -483,13 +491,10 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::returnSingleObjectResponse(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult))
-        )->withStatus(Response::HTTP_BAD_REQUEST);
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null
+            ? null
+            : self::returnSingleObjectResponse($outcome)->withStatus(Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -606,7 +611,7 @@ class RestControllerHelper
      * @param  string $serviceClassNameSpace The namespace to find the class in.  Defaults to self::FHIR_SERVICES_NAMESPACE
      * @return string|null  Returns the fully qualified name if the class is found, otherwise it returns null.
      */
-    public function getFullyQualifiedServiceClassForResource(string $resource, string $serviceClassNameSpace = self::FHIR_SERVICES_NAMESPACE)
+    public function getFullyQualifiedServiceClassForResource(string $resource, string $serviceClassNameSpace = self::FHIR_SERVICES_NAMESPACE): ?string
     {
         $serviceClass = $serviceClassNameSpace . $resource . "Service";
         if (class_exists($serviceClass)) {
@@ -737,7 +742,7 @@ class RestControllerHelper
                 }
             }
 
-            if (!in_array($resource, self::IGNORE_ENDPOINT_RESOURCES)) {
+            if (!in_array($resource, self::IGNORE_ENDPOINT_RESOURCES, true)) {
                 $service = null;
                 $serviceClass = $this->getFullyQualifiedServiceClassForResource($resource, $serviceClassNameSpace);
                 $serviceClass = self::filterServiceClassForResource($resource, $serviceClass);
@@ -809,7 +814,7 @@ class RestControllerHelper
     private static function getResourceTypeForResource(string $resource): string
     {
         $firstChar = $resource[0] ?? '';
-        if ($firstChar == '$') {
+        if ($firstChar === '$') {
             return 'OperationDefinition';
         }
         return $resource;

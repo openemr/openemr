@@ -23,6 +23,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
@@ -44,7 +45,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
-$uspfx = 'patient_finder.'; // substr(__FILE__, strlen($webserver_root)) . '.';
+$uspfx = 'patient_finder.';
 $patient_finder_exact_search = UserSettingsService::prevSetting($uspfx, 'patient_finder_exact_search', 'patient_finder_exact_search', ' ');
 
 $searchAny = PatientFinderValue::string(empty($_GET['search_any']) ? '' : $_GET['search_any']);
@@ -78,7 +79,7 @@ $showInactiveChecked = UserSettingsService::getUserSetting(PatientFinderRequest:
 $fontSize = PatientFinderFontSize::fromSetting(UserSettingsService::getUserSetting(PatientFinderFontSize::SETTING));
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$cacheBust = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
+$assetVersion = OEGlobalsBag::getInstance()->getString('v_js_includes');
 $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
 // What the Filter panel offers: one entry per criterion with its operators and choices.
 $criteriaDefinitions = (new PatientFinderCriteriaRegistryFactory())->create()->definitions();
@@ -88,7 +89,7 @@ $criteriaDefinitions = (new PatientFinderCriteriaRegistryFactory())->create()->d
 <head>
     <?php Header::setupHeader(['datatables', 'datatables-colreorder', 'datatables-dt', 'datatables-bs']); ?>
     <title><?php echo xlt("Patient Finder"); ?></title>
-    <link rel="stylesheet" href="dynamic_finder.css?v=<?php echo $cacheBust; ?>">
+    <link rel="stylesheet" href="<?php echo attr('dynamic_finder.css?' . QueryString::build(['v' => $assetVersion])); ?>">
     <script>
         // Server-provided configuration consumed by dynamic_finder.js.
         window.finderConfig = {
@@ -127,8 +128,8 @@ $criteriaDefinitions = (new PatientFinderCriteriaRegistryFactory())->create()->d
             <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/datatables-net.js.php'); ?>
         };
     </script>
-    <script src="finder_criteria.js?v=<?php echo $cacheBust; ?>"></script>
-    <script src="dynamic_finder.js?v=<?php echo $cacheBust; ?>"></script>
+    <script src="<?php echo attr('finder_criteria.js?' . QueryString::build(['v' => $assetVersion])); ?>"></script>
+    <script src="<?php echo attr('dynamic_finder.js?' . QueryString::build(['v' => $assetVersion])); ?>"></script>
 <?php
     /** @var EventDispatcher $eventDispatcher (resolved above when building the column registry) */
     $arrOeUiSettings = [

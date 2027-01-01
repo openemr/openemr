@@ -15,6 +15,7 @@
 require_once(__DIR__ . '/../interface/forms/fee_sheet/codes.php');
 
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
@@ -182,8 +183,8 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 [$new_template_name]
             );
             if ($trow['id']) {
-                  $alertmsg = "Template \"" . real2form($new_template_name) .
-                    "\" already exists!";
+                  $alertmsg = 'Template "' . real2form($new_template_name) .
+                    '" already exists!';
             } else {
                   $tempid = 0; // to force insert of new template
                   $template_name = $new_template_name;
@@ -602,10 +603,13 @@ foreach ($bcodes['Phys']['Physiotherapy Procedures'] as $key => $value) {
 </head>
 
 <body class="body_top">
-<form method="post" action="<?php echo "$rootdir/forms/$spreadsheet_form_name/new.php?id=" . attr_url($formid) . "&thisenc=" . attr_url($thisenc);
+<?php
+$formParams = ['id' => $formid, 'thisenc' => $thisenc];
 if ($popup) {
-    echo '&popup=1';
-} ?>"
+    $formParams['popup'] = '1';
+}
+?>
+<form method="post" action="<?php echo attr("$rootdir/forms/$spreadsheet_form_name/new.php?" . QueryString::buildUntyped($formParams)); ?>"
  onsubmit="return top.restoreSession()">
 <center>
 
@@ -688,13 +692,6 @@ for ($i = 0; $i < $num_virtual_rows; ++$i) {
 
         echo ">";
 
-        /*****************************************************************
-      echo "<span id='div_{$i}_{$j}' ";
-      echo "style='float:right;cursor:pointer;display:none' ";
-      echo "onclick='newType($i,$j)'>[";
-      echo $typeprompts[$celltype];
-      echo "]</span>";
-        *****************************************************************/
         echo "<div class='seldiv'>";
         echo "<select id='sel_{$i}_{$j}' class='seltype' style='display:none' " .
         "onchange='newType($i,$j)'>";

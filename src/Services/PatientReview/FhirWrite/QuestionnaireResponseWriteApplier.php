@@ -89,7 +89,7 @@ final readonly class QuestionnaireResponseWriteApplier implements PatientWriteAp
             // Checked again here: the caregiver may have been removed from the patient's related
             // persons since the screen offered Approve.
             if (!$this->sourceIsOnFile($json, $parsed)) {
-                throw new \RuntimeException('The caregiver the response names is no longer one of the patient\'s related persons');
+                throw new \RuntimeException("The caregiver the response names is no longer one of the patient's related persons");
             }
             $result = $this->service->insertOpenEMRRecordWithIssuedId(
                 $parsed,

@@ -8,21 +8,23 @@
  */
 
 require_once("RsPatient.php");
-/*  Defines a population of patients
+/**
+ * Defines a population of patients
  *
+ * @implements Iterator<int, RsPatient>
+ * @implements ArrayAccess<int, RsPatient>
  */
 class RsPopulation implements Countable, Iterator, ArrayAccess
 {
-    private $position = 0;
-    protected $_patients = [];
+    private int $position = 0;
+    /** @var array<int, RsPatient> */
+    protected array $_patients = [];
 
     /*
      * initialize the patient population
      */
     public function __construct(array $patientIdArray)
     {
-        $this->position = 0;
-
         foreach ($patientIdArray as $patientId) {
             $this->_patients[] = new RsPatient($patientId);
         }

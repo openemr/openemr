@@ -36,8 +36,6 @@ if (!empty($_POST)) {
 }
 
 $facilityService = new FacilityService();
-
-$startdate = $enddate = "";
 if (empty($_POST['start']) || empty($_POST['end'])) {
     // set some default dates
     $startdate = date('Y-m-d', (time() - 30 * 24 * 60 * 60));
@@ -326,7 +324,6 @@ if (!empty($_POST['start']) && !empty($_POST['end'])) {
             echo "<td class='bold' width='10%'>" . xlt('Fee') . "</td></tr>\n";
             $total = 0.00;
             $copays = 0.00;
-            // foreach ($patient as $be) {
 
             $ta = explode(":", (string) $patient);
             $billing = getPatientBillingEncounter($pids[$iCounter], $ta[1]);
@@ -351,14 +348,12 @@ if (!empty($_POST['start']) && !empty($_POST['end'])) {
 
             // Calculate the copay for the encounter
             $copays = BillingUtilities::getPatientCopay($pids[$iCounter], $ta[1]);
-            // }
             echo "<tr><td>&nbsp;</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Sub-Total') . "</td><td class='text'>" . text(oeFormatMoney($total + abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Copay Paid') . "</td><td class='text'>" . text(oeFormatMoney(abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
             echo "</table>";
             echo "<pre>";
-            // print_r($billings);
             echo "</pre>";
         }
 

@@ -16,7 +16,10 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientConnectionSettings;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Crypto\CryptoGenException;
@@ -81,7 +84,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         if (
             $scopeRepo->hasScopesThatRequireManualApproval(
-                $is_confidential_client == 1,
+                $is_confidential_client === 1,
                 $scopes,
                 OEGlobalsBag::getInstance()->get('oauth_app_manual_approval') ?? '0'
             )
@@ -317,6 +320,8 @@ class ClientRepository implements ClientRepositoryInterface
         $client->setAddressBookUuid(is_string($addressBookUuid) && $addressBookUuid !== '' ? UuidRegistry::uuidToString($addressBookUuid) : null);
         $grantTypes = is_array($client_record) ? ($client_record['grant_types'] ?? null) : null;
         $client->setGrantTypes(is_string($grantTypes) || is_array($grantTypes) ? $grantTypes : null);
+        $tokenVersion = is_array($client_record) ? ($client_record['token_version'] ?? null) : null;
+        $client->setTokenVersion(ClientTokenVersionGuard::fromColumn($tokenVersion));
         return $client;
     }
 
@@ -360,6 +365,51 @@ class ClientRepository implements ClientRepositoryInterface
     }
 
     /**
+     * @param list<string> $grantTypes
+     * @throws \DomainException if the client lacks the requirements for client_credentials
+     */
+    public function saveAdminGrantTypes(ClientEntity $client, string $version, array $grantTypes): bool
+    {
+        $clientId = $client->getIdentifier();
+        $previous = QueryUtils::inTransaction(function () use ($clientId, $version, $grantTypes): ClientEntity|false {
+            $stored = QueryUtils::fetchRecords(
+                'SELECT * FROM oauth_clients WHERE client_id = ? FOR UPDATE',
+                [$clientId],
+                noLog: true
+            )[0] ?? null;
+            if ($stored === null) {
+                return false;
+            }
+            $current = $this->hydrateClientEntityFromArray($stored);
+            if (ClientGrantTypePolicy::selectionVersion($current->getGrantTypes()) !== $version) {
+                return false;
+            }
+            if (in_array(ClientGrantTypePolicy::CLIENT_CREDENTIALS, $grantTypes, true)) {
+                $scope = $stored['scope'] ?? '';
+                if (
+                    !$current->isConfidential()
+                    || !ClientConnectionSettings::fromClient($current)->hasKeys()
+                    || !is_string($scope)
+                    || !ScopeEntity::scopeListHasContext($scope, 'system')
+                ) {
+                    throw new \DomainException('Client credentials grant prerequisites are missing');
+                }
+            }
+            $encoded = (new ClientGrantTypePolicy())->encodeExplicitGrantTypes($grantTypes);
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE oauth_clients SET grant_types = ? WHERE client_id = ?',
+                [$encoded, $clientId]
+            );
+            return $current;
+        });
+        if ($previous === false) {
+            return false;
+        }
+        $this->forgetCachedJwks($previous->getJwksUri());
+        return true;
+    }
+
+    /**
      * Limits a client to an address book entry's Tasks and referrals, or with null lifts that.
      * It holds from the client's next request: the bearer check reads the client each time.
      */
@@ -373,11 +423,73 @@ class ClientRepository implements ClientRepositoryInterface
         $this->forgetCachedJwks($client->getJwksUri());
     }
 
+    public function saveConnectionSettings(ClientEntity $client, string $expectedVersion, ClientConnectionSettings $settings): bool
+    {
+        $clientId = $client->getIdentifier();
+        $previous = QueryUtils::inTransaction(function () use ($clientId, $expectedVersion, $settings): ClientEntity|false {
+            $stored = QueryUtils::fetchRecords(
+                'SELECT * FROM oauth_clients WHERE client_id = ? FOR UPDATE',
+                [$clientId],
+                noLog: true
+            )[0] ?? null;
+            if ($stored === null) {
+                return false;
+            }
+            $current = $this->hydrateClientEntityFromArray($stored);
+            if (ClientConnectionSettings::fromClient($current)->version() !== $expectedVersion) {
+                return false;
+            }
+            $scope = $stored['scope'] ?? '';
+            if (!$settings->hasKeys() && is_string($scope) && ScopeEntity::scopeListHasContext($scope, 'system')) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE oauth_clients SET redirect_uri = ?, initiate_login_uri = ?, jwks_uri = ?, jwks = ? WHERE client_id = ?',
+                [
+                    $settings->redirectUri,
+                    $settings->launchUri === '' ? null : $settings->launchUri,
+                    $settings->jwksUri === '' ? null : $settings->jwksUri,
+                    $settings->jwks === '' ? null : $settings->jwks,
+                    $clientId,
+                ],
+                noLog: true
+            );
+            return $current;
+        });
+        if ($previous === false) {
+            return false;
+        }
+        $this->forgetCachedJwks($previous->getJwksUri());
+        if ($settings->jwksUri !== $previous->getJwksUri()) {
+            $this->forgetCachedJwks($settings->jwksUri);
+        }
+        return true;
+    }
+
+    public function hasClientSecret(string $clientId): bool
+    {
+        return QueryUtils::fetchRecords(
+            "SELECT 1 FROM oauth_clients WHERE client_id = ? AND is_confidential = 1 AND client_secret <> ''",
+            [$clientId],
+            noLog: true
+        ) !== [];
+    }
+
+    public function readClientSecret(string $clientId): ?string
+    {
+        $stored = QueryUtils::fetchRecords(
+            'SELECT client_secret FROM oauth_clients WHERE client_id = ? AND is_confidential = 1',
+            [$clientId],
+            noLog: true
+        )[0]['client_secret'] ?? null;
+        return is_string($stored) && $stored !== '' ? $this->cryptoGen->decryptFromDatabase($stored) : null;
+    }
+
     /**
      * Replaces a client's scopes, provided the stored list still equals $previous. With
      * $revokeTokens, every unrevoked access and refresh token the client holds is revoked in the
-     * same transaction, so a removed scope can't outlive the edit through a refresh. Users then
-     * authorize the client again.
+     * same transaction, so a removed scope can't outlive the edit through a refresh, not even one
+     * already in flight (see ClientTokenVersionGuard). Users then authorize the client again.
      *
      * The stored list is read under a row lock, so two edits of one client can't both start from
      * the same list and lose one of their changes.
@@ -389,14 +501,24 @@ class ClientRepository implements ClientRepositoryInterface
     public function saveScopes(ClientEntity $client, array $previous, array $scopes, bool $revokeTokens): bool
     {
         $clientId = $client->getIdentifier();
+        if (!is_string($clientId)) {
+            throw new \LogicException('Scopes can only be saved for a client with an identifier');
+        }
         $saved = QueryUtils::inTransaction(static function () use ($clientId, $previous, $scopes, $revokeTokens): bool {
-            $stored = QueryUtils::fetchSingleValue(
-                'SELECT scope FROM oauth_clients WHERE client_id = ? FOR UPDATE',
-                'scope',
-                [$clientId]
-            );
-            // A client registered without scopes stores NULL, which matches an empty list.
-            if ((is_string($stored) ? $stored : '') !== implode(' ', $previous)) {
+            $stored = QueryUtils::fetchRecords(
+                'SELECT scope, jwks, jwks_uri FROM oauth_clients WHERE client_id = ? FOR UPDATE',
+                [$clientId],
+                noLog: true
+            )[0] ?? null;
+            $storedScope = $stored['scope'] ?? '';
+            if ($stored === null || $storedScope !== implode(' ', $previous)) {
+                return false;
+            }
+            if (
+                ($stored['jwks'] ?? '') === ''
+                && ($stored['jwks_uri'] ?? '') === ''
+                && ScopeEntity::scopeListHasContext(implode(' ', array_diff($scopes, $previous)), 'system')
+            ) {
                 return false;
             }
             QueryUtils::sqlStatementThrowException(
@@ -404,14 +526,7 @@ class ClientRepository implements ClientRepositoryInterface
                 [implode(' ', $scopes), $clientId]
             );
             if ($revokeTokens) {
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-                    [$clientId]
-                );
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-                    [$clientId]
-                );
+                ClientTokenVersionGuard::revokeAll($clientId);
             }
             return true;
         });

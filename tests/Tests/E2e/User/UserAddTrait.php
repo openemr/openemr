@@ -21,6 +21,7 @@ use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\Exception\WebDriverException;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverExpectedCondition;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
@@ -66,7 +67,7 @@ trait UserAddTrait
         }
 
         // login
-        $this->login(LoginTestData::username, LoginTestData::password);
+        $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
         // go to admin -> users tab
         $this->goToMainMenuLink('Admin||Users');
@@ -190,7 +191,7 @@ trait UserAddTrait
             // Wrap each step so the exception identifies which recovery step failed.
             $this->client->switchTo()->defaultContent();
             try {
-                $this->login(LoginTestData::username, LoginTestData::password);
+                $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
                 // @codeCoverageIgnoreStart
                 // Diagnostic catch — only fires on the unhappy force-refresh recovery path.
             } catch (WebDriverException | AssertionFailedError $e) {
@@ -278,7 +279,7 @@ trait UserAddTrait
         // have reliability issues under CI resource pressure.
         $this->clearAndType('fname', UserTestData::FIRSTNAME);
         $this->clearAndType('lname', UserTestData::LASTNAME);
-        $this->clearAndType('adminPass', LoginTestData::password);
+        $this->clearAndType('adminPass', LoginTestData::PASSWORD);
         $this->clearAndType('stiltskin', UserTestData::PASSWORD);
         // Set username last to ensure earlier field handlers cannot overwrite it
         $this->clearAndType('rumple', $username);
@@ -388,12 +389,12 @@ trait UserAddTrait
                 // Modal not found or not accessible
             }
 
-            return json_encode([
+            return Json::encode([
                 'userExistsInDb' => $userExists,
                 'modalVisible' => $modalVisible,
                 'iframeContentPreview' => $iframeContent,
                 'muzzledPrompts' => $muzzledPrompts,
-            ], JSON_THROW_ON_ERROR);
+            ]);
         } catch (\Throwable $e) {
             return json_encode(['error' => 'Failed to gather diagnostics: ' . $e->getMessage()]);
         }
@@ -427,7 +428,7 @@ trait UserAddTrait
 
         try {
             $entries = $this->client->manage()->getLog('browser');
-            $encoded = json_encode($entries, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+            $encoded = Json::encode($entries, JSON_PRETTY_PRINT);
             if (file_put_contents($consolePath, $encoded) !== false) {
                 $writtenConsole = $consolePath;
             }

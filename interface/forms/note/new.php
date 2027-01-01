@@ -18,9 +18,13 @@
 require_once dirname(__FILE__, 3) . "/globals.php";
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'note');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -66,7 +70,7 @@ $form_name = "note";
 
                     <div style="margin: 10px;">
                         <input type="button" class="btn btn-primary save" value="    <?php echo xla('Save'); ?>    "> &nbsp;
-                        <input type="button" class="btn btn-warning dontsave" value="<?php echo xla('Don\'t Save'); ?>"> &nbsp;
+                        <input type="button" class="btn btn-warning dontsave" value="<?php echo xla("Don't Save"); ?>"> &nbsp;
                     </div>
 
                     <select class="form-control" name="note_type">
@@ -98,7 +102,7 @@ $form_name = "note";
                     </table>
                     <div style="margin: 10px;">
                         <input type="button" class="btn btn-primary save" value="    <?php echo xla('Save'); ?>    "> &nbsp;
-                        <input type="button" class="btn btn-warning dontsave" value="<?php echo xla('Don\'t Save'); ?>"> &nbsp;
+                        <input type="button" class="btn btn-warning dontsave" value="<?php echo xla("Don't Save"); ?>"> &nbsp;
                     </div>
                 </form>
             </div>

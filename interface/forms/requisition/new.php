@@ -14,7 +14,12 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Barcode\BarcodeType;
+use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,7 +35,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $returnurl = 'encounter_top.php';
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
 $formid = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'requisition');
 $obj = $formid ? formFetch("form_requisition", $formid) : [];
@@ -168,9 +173,19 @@ table, th, td {
                     $bar = random_int(1000, 999999);
                     saveBarCode($bar, $pid, $order[0]);
                 }
-
+                if (!is_string($bar) && !is_int($bar)) {
+                    throw new \UnexpectedValueException('Requisition number is not a string or integer');
+                }
+                $bar = (string) $bar;
+                if (BarcodeType::Code128B->canEncode($bar)) {
+                    ?>
+                <img src="<?php echo attr((new SvgBarcodeRenderer())->renderDataUri(BarcodeType::Code128B->encode($bar))); ?>" alt="barcode" /><br />
+                    <?php
+                } else {
+                    // Rows written outside this form can hold text Code 128B can't draw; show the number alone.
+                    ServiceContainer::getLogger()->warning('Requisition number cannot be drawn as a barcode', ['labId' => $lab_id]);
+                }
                 ?>
-                <img  src="../../forms/requisition/barcode.php?text=<?php echo attr_url($bar); ?>" alt="barcode" /><br />
              <h3><?php echo text($bar); ?></h3>
         </div>
         <div class="reqHeader" id="printableArea">
@@ -248,9 +263,11 @@ table, th, td {
                         <?php echo "/"; ?><br />
                         <?php echo "/"; ?><br />
                         <?php if (!empty($responsibleParty)) {
-                            echo 'self';}
+                            echo 'self';
+                        }
                         if (!empty($ins[0]['subscriber_relationship']) && $ins[0]['subscriber_relationship'] == 'child') {
-                            echo xlt("Parent");}
+                            echo xlt("Parent");
+                        }
 
                         ?><br />
 
@@ -270,7 +287,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                       </div>
@@ -278,7 +295,8 @@ table, th, td {
                         <?php if (empty($ins[0]['name'])) {
                             echo "Patient Bill";
                         } else {
-                            echo xlt("Insurance");} ?><br />
+                            echo xlt("Insurance");
+                        } ?><br />
                         <?php echo "/"; ?><br />
                         <?php echo text($ins[0]['name']); ?><br />
                         <?php echo text($ins[0]['line1']); ?><br />
@@ -302,7 +320,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                        </div>

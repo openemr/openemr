@@ -18,11 +18,11 @@
 
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
-require_once("../../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -49,8 +49,7 @@ function ffescape($field): string
     return trim($field);
 }
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 $alertmsg = '';
 $pagesize = 100;
@@ -163,8 +162,11 @@ if (isset($mode) && $thisauthwrite) {
                             "?, '', ?, ?)", [$code_id, $key, $value]);
                     }
                 }
-
-                $code = $code_type = $code_text = $modifier = $superbill = "";
+                $code = "";
+                $code_type = "";
+                $code_text = "";
+                $modifier = "";
+                $superbill = "";
                 $code_id = 0;
                 $related_code = '';
                 $cyp_factor = 0;
@@ -182,7 +184,6 @@ if (isset($mode) && $thisauthwrite) {
             $code_text = $row['code_text'];
             $code_type = $row['code_type'];
             $modifier = $row['modifier'];
-            // $units        = $row['units'];
             $superbill = $row['superbill'];
             $related_code = $row['related_code'];
             $revenue_code = $row['revenue_code'] ?? '';
@@ -204,7 +205,6 @@ if (isset($mode) && $thisauthwrite) {
             $code_text = $row['code_text'];
             $code_type = $code_types[$code_type_name_external]['id'];
             $modifier = $row['modifier'];
-            // $units        = $row['units'];
             $superbill = $row['superbill'];
             $related_code = $row['related_code'];
             $revenue_code = $row['revenue_code'] ?? '';
@@ -218,7 +218,7 @@ if (isset($mode) && $thisauthwrite) {
 
     // If codes history is enabled in the billing globals save data to codes history table
     if (
-        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg === '' &&
+        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg == '' &&
         (in_array($mode, ["add", "modify_complete", "delete"]))
     ) {
         $action_type = empty($_POST['code_id']) ? 'new' : $mode;
@@ -521,7 +521,7 @@ if ($fend > ($count ?? null)) {
             <div class="col-md">
                 <?php if ($mode != "modify") { ?>
                 <select name="code_type" id="code_type" class='form-control form-control-sm'>
-                    <?php } ?>
+                <?php } ?>
 
                     <?php $external_sets = []; ?>
                     <?php foreach ($code_types as $key => $value) { ?>
@@ -541,7 +541,7 @@ if ($fend > ($count ?? null)) {
 
                     <?php if ($mode != "modify") { ?>
                 </select>
-            <?php } ?>
+                    <?php } ?>
                 <?php if ($mode == "modify") { ?>
                     <input type='text' class='form-control form-control-sm' size='4' name='code_type'
                            readonly='readonly' style='display:none' value='<?php echo attr($code_type) ?>'/>
@@ -570,9 +570,9 @@ if ($fend > ($count ?? null)) {
                     <input type='text' size='6' class='form-control form-control-sm' name='modifier'
                            value='<?php echo attr($modifier ?? '') ?>'/>
                 <?php } ?>
-                <?php } else { ?>
+            <?php } else { ?>
                     <input type='hidden' name='modifier' value=''/>
-                <?php } ?>
+            <?php } ?>
             </div>
             <div class="col-md">
                 <input type='checkbox' name='active'

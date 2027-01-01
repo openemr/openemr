@@ -13,12 +13,15 @@
 namespace OpenEMR\Common\Auth\OpenIDConnect\Grant;
 
 use DateInterval;
+use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
+use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
@@ -34,9 +37,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     private array $openEMRCodeChallengeVerifiers;
 
-    /**
-     * @var JWTClientAuthenticationService
-     */
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**
@@ -205,7 +205,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 // fall through to the enabled and grant-type checks below: returning here skipped
                 // them, so a disabled client could still exchange a code with private_key_jwt
                 $logger->debug('CustomAuthCodeGrant::validateClient: JWT authentication successful', ['client_id' => $clientId]);
-
             } catch (OAuthServerException $e) {
                 $logger->error(
                     'CustomAuthCodeGrant::validateClient: JWT authentication failed',
@@ -238,6 +237,48 @@ class CustomAuthCodeGrant extends AuthCodeGrant
         return $client;
     }
 
+    /**
+     * League skips validateClient() for public clients, so check here that one is still enabled.
+     * It can have been disabled after it received its authorization code.
+     *
+     * @throws OAuthServerException
+     */
+    public function respondToAccessTokenRequest(
+        ServerRequestInterface $request,
+        ResponseTypeInterface $responseType,
+        DateInterval $accessTokenTTL
+    ): ResponseTypeInterface {
+        [$clientId] = $this->getClientCredentials($request);
+        if (!is_string($clientId)) {
+            throw OAuthServerException::invalidClient($request);
+        }
+        $client = $this->getClientEntityOrFail($clientId, $request);
+        if ($client instanceof ClientEntity && !$client->isConfidential() && !$client->isEnabled()) {
+            $this->logger()->error('CustomAuthCodeGrant::respondToAccessTokenRequest: Public client {client} is not enabled', ['client' => $client->getIdentifier()]);
+            throw OAuthServerException::invalidClient($request);
+        }
+
+        return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
+    }
+
+    /**
+     * @param string|null $userIdentifier
+     * @param ScopeEntityInterface[] $scopes
+     */
+    protected function issueAccessToken(
+        DateInterval $accessTokenTTL,
+        ClientEntityInterface $client,
+        $userIdentifier,
+        array $scopes = []
+    ): AccessTokenEntityInterface {
+        // League skips validateClient() for public clients. It has verified the
+        // authorization code and PKCE by the time it reaches token issuance.
+        if ($client instanceof ClientEntity && !$client->isConfidential()) {
+            $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger());
+        }
+
+        return parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);
+    }
 
     /**
      * SMART ON FHIR spec FORBIDS server support of 'plain' code_challenge_method.

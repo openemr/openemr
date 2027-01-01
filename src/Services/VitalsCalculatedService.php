@@ -158,7 +158,7 @@ class VitalsCalculatedService extends BaseService
             $sourceVitalUuid = !empty($sourceVitalUuid) ? UuidRegistry::uuidToString($record['source_vital_uuid']) : null;
             if (
                 !empty($sourceVitalUuid) &&
-                !in_array($sourceVitalUuid, $groupedRecords[$uuid]['parent_observation_uuid'])
+                !in_array($sourceVitalUuid, $groupedRecords[$uuid]['parent_observation_uuid'], true)
             ) {
                 $groupedRecords[$uuid]['parent_observation_uuid'][] = $sourceVitalUuid;
             }
@@ -191,7 +191,7 @@ class VitalsCalculatedService extends BaseService
 
         // Sort components by component_order for each record
         foreach ($groupedRecords as &$record) {
-            usort($record['components'], fn($a, $b): int => $a['component_order'] <=> $b['component_order']);
+            usort($record['components'], fn(array $a, array $b): int => $a['component_order'] <=> $b['component_order']);
         }
         return array_values($groupedRecords);
     }

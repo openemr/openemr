@@ -20,7 +20,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -40,12 +41,12 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
-(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), $encounter);
+$form_id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'clinical_notes');
+// The notes below take the open encounter, so the form they belong to must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($form_id, 'clinical_notes', sessionEncounter: $encounter);
 
 // TODO: This should all be rolled into a transaction
 
-$form_id = (int) ($_GET['id'] ?? '');
 $code = $_POST["code"];
 $code_text = $_POST["codetext"];
 $code_date = $_POST["code_date"];
@@ -112,7 +113,6 @@ if (!empty($count)) {
         }
         // this is for related issues to the note
         $record['note_related_to'] = parse_note($record['description']);
-        // $record['note_related_to'] = $record['description'];
         // note this is the form_id from the forms table and is NOT a unique record id
 
         $record['pid'] = $pid;

@@ -10,8 +10,8 @@
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
  * @author     Brady Miller <brady.g.miller@gmail.com>
- * @copyright  Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
- * @copyright  Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,6 +20,7 @@ require_once(__DIR__ . '/../globals.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -125,14 +126,17 @@ if (array_key_exists('search_logs', $_POST)) {
                 $fd = fopen($error_log_path . '/' . $file, 'r');
                 $bat_content = fread($fd, filesize($error_log_path . '/' . $file));
                 ?>
-                <p><?php echo xlt('Download'); ?>: <a href="erx_logview.php?filename=<?php echo attr_url($file); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"><?php echo text($file); ?></a></p>
+                <p><?php echo xlt('Download'); ?>: <a href="<?php echo attr('erx_logview.php?' . QueryString::build([
+                    'filename' => $file,
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+                ])); ?>"><?php echo text($file); ?></a></p>
                 <textarea rows="35" cols="132"><?php echo text($bat_content); ?></textarea>
                 <?php
             }
         }
     }
 
-    if ($check_for_file === 0) {
+    if ($check_for_file == 0) {
         echo xlt('No log file exist for the selected date') . ': ' . text($start_date);
     }
 }

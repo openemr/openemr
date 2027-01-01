@@ -11,7 +11,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -26,7 +26,10 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -46,8 +49,8 @@ $post_to_date = $_POST['post_to_date'] ?? '';
 $deposit_date = $_POST['deposit_date'] ?? '';
 $type_code = $_POST['type_code'] ?? '';
 $confirm_overwrite = is_string($_POST['confirm_overwrite'] ?? null) ? $_POST['confirm_overwrite'] : '';
-$pending_era_temp = is_string($_POST['pending_era_temp'] ?? null) ? $_POST['pending_era_temp'] : '';
 $pending_eraname = is_string($_POST['pending_eraname'] ?? null) ? $_POST['pending_eraname'] : '';
+$withoutUpdate = CurrentRequest::get()->request->getString('form_without') === '1';
 $showOverwriteConfirm = false;
 
 //===============================================================================
@@ -147,8 +150,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         } elseif (is_file($erafullname)) {
             // File exists - ask user for confirmation before overwriting
             // Move temp file to a persistent temp location so it survives the request
-            $pending_era_temp = $pendingfullname;
-            rename($tmp_name, $pending_era_temp);
+            rename($tmp_name, $pendingfullname);
             $pending_eraname = $eraname;
             $showOverwriteConfirm = true;
 
@@ -188,7 +190,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         if ($shouldOpenPopup) {
             ?>
             var f = document.forms[0];
-            var debug = <?php echo js_escape(($_REQUEST['form_without'] ?? null) * 1); ?> ;
+            var debug = <?php echo $withoutUpdate ? 1 : 0; ?>;
          var paydate = f.check_date.value;
          var post_to_date = f.post_to_date.value;
          var deposit_date = f.deposit_date.value;
@@ -319,7 +321,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')], JSON_THROW_ON_ERROR)); ?>">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(Json::encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')])); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">
@@ -351,7 +353,8 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                                 <div class="form-group col-3 clearfix">
                                     <label class="control-label" for="form_without"><?php echo xlt('Select'); ?>:</label>
                                     <label class="checkbox">
-                                        <input name='form_without'  id='form_without' type='checkbox' value='1' />
+                                        <?php // The overwrite prompt submits this form again, so keep the user's choice. ?>
+                                        <input name='form_without' id='form_without' type='checkbox' value='1'<?php echo $showOverwriteConfirm && $withoutUpdate ? ' checked' : ''; ?> />
                                         <span class="oe-ckbox-label"><?php echo xlt('Without Update'); ?></span>
                                     </label>
                                 </div>
@@ -392,15 +395,14 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                     <input type="hidden" name="hidden_type_code" id="hidden_type_code" value="<?php echo attr($hidden_type_code); ?>" />
                     <input type='hidden' name='ajax_mode' id='ajax_mode' value='' />
                     <input type="hidden" name="confirm_overwrite" id="confirm_overwrite" value="" />
-                    <input type="hidden" name="pending_era_temp" id="pending_era_temp" value="<?php echo attr($pending_era_temp); ?>" />
                     <input type="hidden" name="pending_eraname" id="pending_eraname" value="<?php echo attr($pending_eraname); ?>" />
                 </form>
             </div>
         </div>
     </div><!-- End of Container Div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
-    <script src = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/js/oeUI/oeFileUploads.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>'></script>
-    <script type="module" src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/public/js/era_payments_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src = '<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/oeUI/oeFileUploads.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>'></script>
+    <script type="module" src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/era_payments_validation.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
     <!-- Overwrite Confirmation Modal -->
     <div class="modal fade" id="overwriteConfirmModal" tabindex="-1" role="dialog" aria-labelledby="overwriteConfirmModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">

@@ -79,7 +79,7 @@ class InstModuleTable
         return false;
     }
 
-    private function getInstallScript($dir)
+    private function getInstallScript($dir): ?string
     {
         if (file_exists($dir . "/sql")) {
             $fulldir = $dir . "/sql";
@@ -100,7 +100,7 @@ class InstModuleTable
         return null;
     }
 
-    private function installSQLWithLineSplitter($installScript): bool
+    private function installSQLWithLineSplitter(string $installScript): bool
     {
         if (file_exists($installScript)) {
             if ($sqlarray = @file($installScript)) {
@@ -150,14 +150,14 @@ class InstModuleTable
         return false;
     }
 
-    private function installSQLWithUpgradeService($installScript): bool
+    private function installSQLWithUpgradeService(string $installScript): bool
     {
         if (file_exists($installScript)) {
             try {
                 // TODO: do we want to display any kind of message of the statements that were executed like we do in
                 // sql_upgrade.php ??
-                $fileName = basename((string) $installScript);
-                $dir = dirname((string) $installScript);
+                $fileName = basename($installScript);
+                $dir = dirname($installScript);
                 $sqlUpgradeService = new SQLUpgradeService();
                 $sqlUpgradeService->setThrowExceptionOnError(true);
                 $sqlUpgradeService->setRenderOutputToScreen(false); // we don't really want to display anything here
@@ -233,7 +233,7 @@ class InstModuleTable
         ];
         $check = QueryUtils::fetchRecords($sql, $params);
 
-        if (count($check) === 0) {
+        if (count($check) == 0) {
             $added = "";
             $typeSet = "";
 
@@ -644,7 +644,7 @@ class InstModuleTable
             $requiredModules = [];
             if (count($depModules) > 0) {
                 foreach ($depModules as $depModule) {
-                    if ($depModule <> "") {
+                    if ($depModule != "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
                         if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
@@ -683,7 +683,7 @@ class InstModuleTable
         $usedModArr = [];
         // LOOP THROUGH INSTALLED MODULES
         foreach ($modArray as $module) {
-            if ($module->modId <> "") {
+            if ($module->modId != "") {
                 // GET MODULE DEPENDED MODULES
                 $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
                 $depModArr = $this->getDependencyModulesDir($module->modId);
@@ -724,7 +724,7 @@ class InstModuleTable
     {
         $modDirname = $this->getModuleDirectory($mod_id);
         $ret_str = "";
-        if ($modDirname <> "") {
+        if ($modDirname != "") {
             $depModuleStatusArr = [];
             // GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
             $depModulesArr = $this->getDependedModulesByDirectoryName($modDirname);
@@ -786,11 +786,11 @@ class InstModuleTable
     public function getModuleDirectory($mod_id)
     {
         $moduleName = "";
-        if ($mod_id <> "") {
+        if ($mod_id != "") {
             $res = QueryUtils::fetchRecords("SELECT mod_directory FROM modules WHERE mod_id = ? ", [$mod_id]);
             $modArr = $res[0] ?? [];
 
-            if (($modArr['mod_directory'] ?? '') <> "") {
+            if (($modArr['mod_directory'] ?? '') != "") {
                 $moduleName = $modArr['mod_directory'];
             }
 
@@ -819,7 +819,7 @@ class InstModuleTable
         if ($objHooks) {
             $hooksArr = $objHooks->getHookConfig();
         } else {
-            if (self::MODULE_TYPE_CUSTOM !== 0) {
+            if (self::MODULE_TYPE_CUSTOM != 0) {
                 error_log(errorLogEscape($moduleDirectory) . " " . "does not have a controller object");
             }
         }
@@ -1043,7 +1043,7 @@ class InstModuleTable
      * @param  $moduleDirectory The directory path of the module.
      * @return string|null The filepath of the directory for the config file or null if there is none found
      */
-    private function getModuleConfigFilePathForDirectory($moduleDirectory)
+    private function getModuleConfigFilePathForDirectory($moduleDirectory): ?string
     {
         // could add the custom here, but it doesn't use the ModuleConfig syntax..
         $searchDirectories = [

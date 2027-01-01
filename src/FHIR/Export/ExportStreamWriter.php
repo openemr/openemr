@@ -16,6 +16,7 @@
 namespace OpenEMR\FHIR\Export;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRResource;
 
 class ExportStreamWriter
@@ -67,7 +68,7 @@ class ExportStreamWriter
         }
 
         try {
-            $data = json_encode($resource, JSON_THROW_ON_ERROR);
+            $data = Json::encode($resource);
 
             // need to make sure we don't have a newline on the last record
             if ($this->hasWrittenBytes) {

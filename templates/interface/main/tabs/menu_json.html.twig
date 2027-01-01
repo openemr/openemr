@@ -133,7 +133,8 @@
         .on('hidden.bs.collapse', '#mainMenu', function() {
             document.getElementById('mainBox').classList.remove('oe-collapsed-menu-open');
         });
-    var menu_objects={{ menu_restrictions|json_encode }};
+    {# JSON_HEX_TAG: a label holding an unclosed "<!--<script>" would swallow the closing tag below. #}
+    var menu_objects={{ menu_restrictions|json_encode(constant('JSON_HEX_TAG')) }};
     app_view_model.application_data.menu=ko.observableArray();
     build_main_menu(menu_objects);
 

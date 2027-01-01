@@ -17,9 +17,13 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'reviewofs');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -376,7 +380,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                                             </div>
                                             <div class="form-check">
                                                 <input type="checkbox" class="form-check-input" id="crohns_disease" name='crohns_disease' />
-                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt('Crohn\'s Disease');?></label>
+                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt("Crohn's Disease");?></label>
                                             </div>
                                         </div>
                                         <div class="form-group">
