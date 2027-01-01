@@ -95,6 +95,9 @@ function verify_translations($definitions, $language, $replace = true): void
     }
 }
 
+/**
+ * @return resource|false
+ */
 function utf8_fopen_read($fileName)
 {
     $fc = iconv('UTF-8', 'UTF-8', file_get_contents($fileName));
