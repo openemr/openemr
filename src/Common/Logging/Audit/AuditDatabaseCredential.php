@@ -39,6 +39,43 @@ final readonly class AuditDatabaseCredential
         return $siteDir . '/documents/logs_and_misc/audit-db.json';
     }
 
+    /**
+     * Return the path of an existing credential file (audit-db.php or audit-db.json),
+     * even when this process cannot read it, or null when neither file exists.
+     */
+    public static function existingPath(string $siteDir): ?string
+    {
+        foreach ([self::path($siteDir), self::legacyPath($siteDir)] as $candidate) {
+            if (file_exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Human-readable owner name (or numeric uid) for an existing credential file.
+     */
+    public static function ownerName(string $path): string
+    {
+        if (!function_exists('fileowner')) {
+            return 'unknown';
+        }
+        $uid = @fileowner($path);
+        if (!is_int($uid)) {
+            return 'unknown';
+        }
+        if (function_exists('posix_getpwuid')) {
+            $pw = @posix_getpwuid($uid);
+            if (is_array($pw) && $pw['name'] !== '') {
+                return $pw['name'];
+            }
+        }
+
+        return 'uid ' . $uid;
+    }
+
     public static function read(string $siteDir): ?self
     {
         $php = self::path($siteDir);

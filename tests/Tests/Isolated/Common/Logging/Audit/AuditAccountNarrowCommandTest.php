@@ -367,4 +367,105 @@ final class AuditAccountNarrowCommandTest extends TestCase
             @rmdir($tmpSite);
         }
     }
+
+    public function testRefusesBeforeConnectingWhenCredentialExistsButCannotBeRead(): void
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-unreadable-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
+        // An invalid/empty audit-db.php makes AuditDatabaseCredential::read() return null even as root.
+        $credFile = $tmpSite . '/documents/logs_and_misc/audit-db.php';
+        file_put_contents($credFile, "<?php\nreturn [];\n");
+        chmod($credFile, 0600);
+
+        $bag = OEGlobalsBag::getInstance();
+        $hadSite = $bag->has('OE_SITE_DIR');
+        $prevSite = $hadSite ? $bag->get('OE_SITE_DIR') : null;
+        $connected = false;
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $command = new AuditAccountNarrowCommand(
+                connector: static function () use (&$connected): array {
+                    $connected = true;
+                    return [
+                        'tables' => ['log', 'users'],
+                        'execute' => static function (string $sql): void {
+                        },
+                        'close' => static function (): void {
+                        },
+                    ];
+                },
+                optionsReader: static fn (string $dir): DatabaseConnectionOptions => new DatabaseConnectionOptions(
+                    dbname: 'openemr',
+                    host: '127.0.0.1',
+                    port: 3306,
+                    user: 'app',
+                    password: 'secret',
+                ),
+            );
+
+            $tester = new CommandTester($command);
+            $status = $tester->execute(['--site' => basename($tmpSite), '--app-host' => 'localhost', '--apply' => true]);
+
+            self::assertSame(Command::FAILURE, $status);
+            self::assertFalse($connected, 'Must fail before opening a database session or changing grants.');
+            $display = \Composer\Pcre\Preg::replace('/\s+/', ' ', $tester->getDisplay());
+            self::assertStringContainsString('exists but could not be read', $display);
+            self::assertStringContainsString('owned by ', $display);
+            self::assertStringContainsString('Re-run this command as ', $display);
+        } finally {
+            if ($hadSite) {
+                $bag->set('OE_SITE_DIR', $prevSite);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            @unlink($credFile);
+            @rmdir($tmpSite . '/documents/logs_and_misc');
+            @rmdir($tmpSite . '/documents');
+            @rmdir($tmpSite);
+        }
+    }
+
+    public function testReportsWhenNoAuditCredentialFileExists(): void
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-nocred-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite, 0700, true);
+        $bag = OEGlobalsBag::getInstance();
+        $hadSite = $bag->has('OE_SITE_DIR');
+        $prevSite = $hadSite ? $bag->get('OE_SITE_DIR') : null;
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $command = new AuditAccountNarrowCommand(
+                connector: static fn (): array => [
+                    'tables' => ['log', 'users'],
+                    'grantedTables' => [],
+                    'execute' => static function (string $sql): void {
+                    },
+                    'close' => static function (): void {
+                    },
+                ],
+                optionsReader: static fn (string $dir): DatabaseConnectionOptions => new DatabaseConnectionOptions(
+                    dbname: 'openemr',
+                    host: '127.0.0.1',
+                    port: 3306,
+                    user: 'app',
+                    password: 'secret',
+                ),
+            );
+
+            $tester = new CommandTester($command);
+            $status = $tester->execute(['--site' => basename($tmpSite), '--app-host' => 'localhost', '--apply' => true]);
+
+            self::assertSame(Command::SUCCESS, $status);
+            $display = \Composer\Pcre\Preg::replace('/\s+/', ' ', $tester->getDisplay());
+            self::assertStringContainsString('No audit database credential file was found', $display);
+            self::assertStringContainsString('audit account was updated', $display);
+        } finally {
+            if ($hadSite) {
+                $bag->set('OE_SITE_DIR', $prevSite);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            @rmdir($tmpSite);
+        }
+    }
 }

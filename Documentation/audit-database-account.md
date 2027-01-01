@@ -14,6 +14,7 @@ The account is granted:
 - `SELECT, INSERT` on `log_comment_encrypt`;
 - `SELECT, INSERT, UPDATE` on `log_chain_anchor` (when present);
 - `SELECT, INSERT` on `log_chain_link` (when present);
+- `SELECT, INSERT, DELETE` on `log_chain_pending` (when present);
 - `SELECT` on `log_chain_epoch` (when present);
 - `SELECT` on `gacl_aro`, `gacl_groups_aro_map`, and `gacl_aro_groups`.
 
@@ -36,8 +37,9 @@ without narrowing the application account automatically, so schema upgrades
 and test suites that run as the application account continue to work.
 
 To narrow the application account after installation (and again after any
-upgrade or module install that adds new tables), run the console command with
-privileged DBA/root credentials:
+upgrade or module install that adds new tables), run the console command as
+the OS user that owns `audit-db.php` (typically the web server user) with
+privileged DBA/root database credentials:
 
 ```sh
 # Inspect the SQL plan first (dry run):

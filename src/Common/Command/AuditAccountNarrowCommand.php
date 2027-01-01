@@ -101,7 +101,19 @@ final class AuditAccountNarrowCommand extends Command
             $rootPassword = $envValue;
         }
 
+        $existingCredentialPath = AuditDatabaseCredential::existingPath($siteDir);
         $auditCredential = AuditDatabaseCredential::read($siteDir);
+        if ($existingCredentialPath !== null && !$auditCredential instanceof AuditDatabaseCredential) {
+            $owner = AuditDatabaseCredential::ownerName($existingCredentialPath);
+            $io->error(sprintf(
+                'Audit database credential file %s exists but could not be read by this process (owned by %s). Re-run this command as %s so the audit account grants are updated.',
+                $existingCredentialPath,
+                $owner,
+                $owner,
+            ));
+
+            return Command::FAILURE;
+        }
         try {
             $session = $this->openSession($options, $appHost, $rootUser, $rootPassword, $auditCredential?->user);
         } catch (\RuntimeException | DbalException $failure) {
@@ -176,6 +188,9 @@ final class AuditAccountNarrowCommand extends Command
                         implode(', ', $dryGlobal),
                     ));
                 }
+                if ($existingCredentialPath === null) {
+                    $io->note('No audit database credential file was found for this site; no separate audit account will be updated.');
+                }
                 $io->note(sprintf('Dry run: %d statements planned (%d non-audit tables). Re-run with --apply to execute.', count($statements), count($tableStatements)));
 
                 return Command::SUCCESS;
@@ -216,6 +231,10 @@ final class AuditAccountNarrowCommand extends Command
                 ));
 
                 return Command::FAILURE;
+            }
+
+            if ($existingCredentialPath === null) {
+                $io->note('No audit database credential file was found for this site; no separate audit account was updated.');
             }
 
             $io->success(sprintf(
