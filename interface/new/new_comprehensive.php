@@ -662,6 +662,12 @@ $constraints = LbfValidation::generate_validate_constraints("DEM");
                               <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_employer_street' value="" onchange="capitalizeMe(this);" />
                             </div>
                             <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "</div>" : ""; ?>
+                            <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "<div class='d-none'>" : ""; ?>
+                            <label class='col-form-label col-md-1 mb-2'><?php echo xlt('SE Address Line 2'); ?>:</label>
+                            <div class="col-md-5 mb-2">
+                              <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_employer_street_line_2' value="" onchange="capitalizeMe(this);" />
+                            </div>
+                            <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "</div>" : ""; ?>
                           <label class='col-form-label col-md-1 mb-2 required'><?php echo xlt('Subscriber Address Line 1'); ?>:</label>
                           <div class="col-md-5 mb-2">
                             <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_street' value="" onchange="capitalizeMe(this);" />
