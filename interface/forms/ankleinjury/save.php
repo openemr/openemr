@@ -17,6 +17,7 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,10 +37,10 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 $formId = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
 EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ankleinjury');
 
-if ($_GET["mode"] == "new") {
+if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit('form_ankleinjury', CurrentRequest::get()->request->all(), $formId, $userauthorized);
     (new FormService())->addForm($encounter, "Ankle Evaluation Form", $newid, "ankleinjury", $pid, $userauthorized);
-} elseif ($_GET["mode"] == "update") {
+} elseif (InputString::of(CurrentRequest::get()->query, "mode") == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'ankleinjury');
     sqlStatement(
         "update form_ankleinjury set pid = ?,
@@ -70,23 +71,23 @@ if ($_GET["mode"] == "new") {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["ankle_date_of_injuary"],
-            $_POST["ankle_work_related"],
-            $_POST["ankle_foot"],
-            $_POST["ankle_severity_of_pain"],
-            $_POST["ankle_significant_swelling"],
-            $_POST["ankle_onset_of_swelling"],
-            $_POST["ankle_how_did_injury_occur"],
-            $_POST["ankle_ottawa_bone_tenderness"],
-            $_POST["ankle_able_to_bear_weight_steps"],
-            $_POST["ankle_x_ray_interpretation"],
-            $_POST["ankle_additional_x_ray_notes"],
-            $_POST["ankle_diagnosis1"],
-            $_POST["ankle_diagnosis2"],
-            $_POST["ankle_diagnosis3"],
-            $_POST["ankle_diagnosis4"],
-            $_POST["ankle_plan"],
-            $_POST["ankle_additional_diagnisis"],
+            InputString::of(CurrentRequest::get()->request, "ankle_date_of_injuary"),
+            InputString::of(CurrentRequest::get()->request, "ankle_work_related"),
+            InputString::of(CurrentRequest::get()->request, "ankle_foot"),
+            InputString::of(CurrentRequest::get()->request, "ankle_severity_of_pain"),
+            InputString::of(CurrentRequest::get()->request, "ankle_significant_swelling"),
+            InputString::of(CurrentRequest::get()->request, "ankle_onset_of_swelling"),
+            InputString::of(CurrentRequest::get()->request, "ankle_how_did_injury_occur"),
+            InputString::of(CurrentRequest::get()->request, "ankle_ottawa_bone_tenderness"),
+            InputString::of(CurrentRequest::get()->request, "ankle_able_to_bear_weight_steps"),
+            InputString::of(CurrentRequest::get()->request, "ankle_x_ray_interpretation"),
+            InputString::of(CurrentRequest::get()->request, "ankle_additional_x_ray_notes"),
+            InputString::of(CurrentRequest::get()->request, "ankle_diagnosis1"),
+            InputString::of(CurrentRequest::get()->request, "ankle_diagnosis2"),
+            InputString::of(CurrentRequest::get()->request, "ankle_diagnosis3"),
+            InputString::of(CurrentRequest::get()->request, "ankle_diagnosis4"),
+            InputString::of(CurrentRequest::get()->request, "ankle_plan"),
+            InputString::of(CurrentRequest::get()->request, "ankle_additional_diagnisis"),
             $formId
         ]
     );

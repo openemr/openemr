@@ -299,7 +299,7 @@ function getContent()
             // For each form field from patient_report.php...
             //
             foreach ($ar as $key => $val) {
-                if ($key == 'pdf') {
+                if (in_array($key, ['pdf', 'fax'], true)) {
                     continue;
                 }
 

@@ -30,7 +30,6 @@ use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Throwable;
 
 class RoutesExtensionListener implements EventSubscriberInterface
 {
@@ -81,20 +80,13 @@ class RoutesExtensionListener implements EventSubscriberInterface
 
     private function processFhirRequest(HttpRestRequest $request, OEHttpKernel $kernel): ?ResponseInterface
     {
-        try {
-            $finder = new FhirRouteFinder($kernel);
-            $routes = $finder->find($request);
-            $serviceLocator = new FhirServiceLocator($routes);
-            // TODO: @adunsulag I don't like this, we really need a true service container for dependency injection...
-            // is there a way we can move this up higher into the ArgumentResolver? up the request processing stack?
-            $request->attributes->set('_serviceLocator', $serviceLocator);
-            return $this->dispatch($kernel, $routes, $request);
-        } catch (Throwable $e) {
-            // TODO: @adunsulag should we return an OperationOutcome here instead of throwing the exception?
-            // or should OperationOutcome be handled in the ExceptionHandlerListener class?  However, that class would need to be aware of FHIR...
-            // stubbing this out for now.
-            throw $e;
-        }
+        $finder = new FhirRouteFinder($kernel);
+        $routes = $finder->find($request);
+        $serviceLocator = new FhirServiceLocator($routes);
+        // TODO: @adunsulag I don't like this, we really need a true service container for dependency injection...
+        // is there a way we can move this up higher into the ArgumentResolver? up the request processing stack?
+        $request->attributes->set('_serviceLocator', $serviceLocator);
+        return $this->dispatch($kernel, $routes, $request);
     }
 
     private function processStandardRequest(HttpRestRequest $request, OEHttpKernel $kernel): ?ResponseInterface

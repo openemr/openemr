@@ -88,8 +88,7 @@ class FHIRAge extends FHIRQuantity implements \JsonSerializable
      */
     public function __construct($data = [])
     {
-        if (is_array($data)) {
-        } elseif (null !== $data) {
+        if (!is_array($data) && null !== $data) {
             throw new \InvalidArgumentException('$data expected to be array of values, saw "' . gettype($data) . '"');
         }
         parent::__construct($data);

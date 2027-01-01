@@ -22,8 +22,9 @@ licenses:
   paths:
   - portal/patient/*
 - value: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
-  reason: Port of phpGACL, which is LGPL 2.1.
+  reason: phpGACL and the port of it, which are LGPL 2.1.
   paths:
+  - gacl/*
   - src/Gacl/*
 - value: https://opensource.org/licenses/MIT MIT
   reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
@@ -115,7 +116,6 @@ exempt:
   - public/assets/*
   - swagger/*
   - library/js/vendors/*
-  - library/js/dwv/*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
@@ -131,12 +131,9 @@ exempt:
 - reason: Phreeze framework and Savant templates, bundled third-party code.
   paths:
   - portal/patient/fwk/libs/*
-- reason: phpGACL, bundled third-party code.
+- reason: phpGACL settings. An INI file behind a PHP guard line, which leaves no place for a PHP file header.
   paths:
-  - gacl/*
-- reason: Smarty plugins, bundled third-party code.
-  paths:
-  - library/smarty/*
+  - gacl/gacl.ini.php
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php

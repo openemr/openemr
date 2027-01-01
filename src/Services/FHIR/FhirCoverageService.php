@@ -361,11 +361,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
             return 'cancelled';
         }
 
-        // Active coverage
-        if ($startDate <= $now && (empty($endDate) || $endDate >= $now)) {
-            return 'active';
-        }
-
         return 'active';
     }
 

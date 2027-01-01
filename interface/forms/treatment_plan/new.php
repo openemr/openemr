@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../../globals.php");
 require_once("$srcdir/options.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -23,7 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 formHeader("Form:Treatment Planning");
 $returnurl = 'encounter_top.php';
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = (int) (InputString::of(CurrentRequest::get()->query, 'id') ?? 0);
 $obj = $formid ? formFetch("form_treatment_plan", $formid) : [];
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

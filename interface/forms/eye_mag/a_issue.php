@@ -38,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
 use OpenEMR\Services\CodeTypesService;
+use Symfony\Component\HttpFoundation\Response;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
@@ -105,9 +106,10 @@ if (!($session->get('providerID') ?? '') && $providerID) {
 $irow = [];
 $subtype = '';
 if ($issue) {
-    $irow = sqlQuery("SELECT * FROM lists WHERE id = ?", [
-        $issue
-    ]);
+    $irow = QueryUtils::querySingleRow('SELECT * FROM lists WHERE id = ? AND pid = ?', [$issue, $pid]);
+    if ($irow === false) {
+        AccessDeniedHelper::deny('Eye exam issue to show is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+    }
 } elseif ($thistype ?? '') {
     $irow['type'] = $thistype;
     $irow['subtype'] = $subtype;
