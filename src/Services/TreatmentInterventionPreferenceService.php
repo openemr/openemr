@@ -127,10 +127,21 @@ class TreatmentInterventionPreferenceService extends BaseService
     }
 
     /**
-     * Update preference
+     * Update a preference belonging to the given patient. Returns false if the
+     * record does not exist or belongs to a different patient.
+     *
+     * @param array<mixed> $data
      */
-    public function update($id, $data)
+    public function update(int $id, array $data, int $patientId): bool
     {
+        $owned = QueryUtils::querySingleRow(
+            "SELECT id FROM " . escape_table_name(self::TABLE_NAME) . " WHERE id = ? AND patient_id = ?",
+            [$id, $patientId]
+        );
+        if (!is_array($owned)) {
+            return false;
+        }
+
         $sql = "UPDATE " . escape_table_name(self::TABLE_NAME) . "
                 SET observation_code = ?,
                     observation_code_text = ?,
@@ -143,7 +154,7 @@ class TreatmentInterventionPreferenceService extends BaseService
                     effective_datetime = ?,
                     status = ?,
                     note = ?
-                WHERE id = ?";
+                WHERE id = ? AND patient_id = ?";
 
         $params = [
             $data['observation_code'] ?? null,
@@ -157,21 +168,33 @@ class TreatmentInterventionPreferenceService extends BaseService
             $data['effective_datetime'] ?? date('Y-m-d H:i:s'),
             $data['status'] ?? 'final',
             $data['note'] ?? null,
-            $id
+            $id,
+            $patientId,
         ];
 
-        return QueryUtils::sqlStatementThrowException($sql, $params);
+        QueryUtils::sqlStatementThrowException($sql, $params);
+        return true;
     }
 
     /**
-     * Delete preference (soft delete by setting status)
+     * Soft-delete a preference belonging to the given patient. Returns false if
+     * the record does not exist or belongs to a different patient.
      */
-    public function delete($id)
+    public function delete(int $id, int $patientId): bool
     {
+        $owned = QueryUtils::querySingleRow(
+            "SELECT id FROM " . escape_table_name(self::TABLE_NAME) . " WHERE id = ? AND patient_id = ?",
+            [$id, $patientId]
+        );
+        if (!is_array($owned)) {
+            return false;
+        }
+
         $sql = "UPDATE " . escape_table_name(self::TABLE_NAME) . "
                 SET status = ?
-                WHERE id = ?";
+                WHERE id = ? AND patient_id = ?";
 
-        return QueryUtils::sqlStatementThrowException($sql, ['entered-in-error', $id]);
+        QueryUtils::sqlStatementThrowException($sql, ['entered-in-error', $id, $patientId]);
+        return true;
     }
 }

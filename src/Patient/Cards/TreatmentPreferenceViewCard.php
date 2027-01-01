@@ -209,6 +209,9 @@ class TreatmentPreferenceViewCard extends CardModel
             return;
         }
         CsrfUtils::checkCsrfInput(INPUT_POST, key: 'csrf_token', dieOnFail: true);
+        if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+            return;
+        }
 
         switch ($request->request->getString('action')) {
             case 'save':
@@ -218,8 +221,9 @@ class TreatmentPreferenceViewCard extends CardModel
                     : null;
                 $data = $this->collectPost($request->request->all());
                 if ($id) {
-                    $this->service->update($id, $data);
-                    $this->flashMessage = xl('Preference updated');
+                    if ($this->service->update($id, $data, $this->pid)) {
+                        $this->flashMessage = xl('Preference updated');
+                    }
                 } else {
                     $this->service->insert($data);
                     $this->flashMessage = xl('Preference saved');
@@ -227,8 +231,7 @@ class TreatmentPreferenceViewCard extends CardModel
                 break;
             case 'delete':
                 $id = $request->request->getInt('id');
-                if ($id) {
-                    $this->service->delete($id);
+                if ($id && $this->service->delete($id, $this->pid)) {
                     $this->flashMessage = xl('Preference deleted');
                 }
                 break;
