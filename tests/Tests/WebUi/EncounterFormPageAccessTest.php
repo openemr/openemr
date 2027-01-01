@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -305,8 +306,9 @@ final class EncounterFormPageAccessTest extends TestCase
 
         $note = $this->addNote($admin, $token);
         $page = $this->baseUrl . self::FORMS . 'clinical_notes/new.php';
-        $shown = (string)$admin->get($page, ['query' => ['id' => $first]])->getBody();
-        $this->assertStringNotContainsString($note, $shown, 'the first form stays without notes');
+        $reopened = $admin->get($page, ['query' => ['id' => $first]]);
+        $this->assertShows($reopened, 'clinical_notes/save.php?' . QueryString::build(['id' => $first]) . "'", 'the first form opens');
+        $this->assertStringNotContainsString($note, (string)$reopened->getBody(), 'the first form stays without notes');
         $this->assertShows($admin->get($this->baseUrl . self::SUMMARY), $note, 'the encounter shows the note');
     }
 
