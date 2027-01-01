@@ -164,18 +164,23 @@ class FHIRSearchFieldFactory
         } else {
             $fieldName = $field;
         }
-
         if ($type == SearchFieldType::TOKEN) {
             return $this->createTokenSearchField($fieldName, $fhirSearchValues, $modifier, $isUUID);
-        } elseif ($type == SearchFieldType::URI) {
+        }
+        if ($type == SearchFieldType::URI) {
             throw new \BadMethodCallException("URI Search Parameter not implemented yet");
-        } elseif ($type == SearchFieldType::DATE) {
+        }
+        if ($type == SearchFieldType::DATE) {
             return $this->createDateSearchField($fieldName, $fhirSearchValues, DateSearchField::DATE_TYPE_DATE, $modifier);
-        } elseif ($type == SearchFieldType::DATETIME) {
+        }
+        if ($type == SearchFieldType::DATETIME) {
             return $this->createDateSearchField($fieldName, $fhirSearchValues, DateSearchField::DATE_TYPE_DATETIME, $modifier);
-        } elseif ($type == SearchFieldType::NUMBER) {
+        }
+        if ($type == SearchFieldType::NUMBER) {
             throw new \BadMethodCallException("Number search parameter not implemented yet");
-        } elseif ($type == SearchFieldType::REFERENCE) {
+        }
+
+        if ($type == SearchFieldType::REFERENCE) {
             return $this->createReferenceFieldType($fieldName, $fhirSearchValues, $modifier, $isUUID);
         }
 

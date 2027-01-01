@@ -18,11 +18,7 @@ class Amc304a2Numerator implements AmcFilterIF
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
         // MEASURE STAGE2: Procedure Order(s) Created CPOE
-        if (isset($patient->object['history_order']) && $patient->object['history_order'] == '0') {
-              return true;
-        } else {
-            return false;
-        }
+        return isset($patient->object['history_order']) && $patient->object['history_order'] == '0';
     }
 }
 

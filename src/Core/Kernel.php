@@ -28,12 +28,11 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @author    Robert Down <robertdown@live.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2017-2022 Robert Down
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  */
 class Kernel
 {
-    /** @var ContainerBuilder */
-    private $container;
+    private ?ContainerBuilder $container = null;
 
     /**
      * @param ?string $projectDir Absolute filesystem root (e.g. "/var/www/openemr").
@@ -221,9 +220,8 @@ class Kernel
         if ($this->container) {
             /** @var EventDispatcherInterface $dispatcher */
             return $this->container->get('event_dispatcher');
-        } else {
-            throw new \Exception('Container does not exist');
         }
+        throw new \Exception('Container does not exist');
     }
 
     // ---- Internal helpers -------------------------------------------------

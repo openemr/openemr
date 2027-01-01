@@ -257,17 +257,16 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
                 // No change in due status, so no need to update
                 $logging['number_unchanged_reminders']++;
                 continue;
-            } else {
-                // Change in due status, so inactivate current reminder and create a new one
-                // First, inactivate the previous reminder
-                $sql = "UPDATE `patient_reminders` SET `active` = '0', `reason_inactivated` = 'due_status_update', " .
-                "`date_inactivated` = NOW() WHERE `id`=?";
-                sqlStatementCdrEngine($sql, [$result['id']]);
-                // Then, add the new reminder
-                $sql = "INSERT INTO `patient_reminders` (`pid`, `due_status`, `category`, `item`, `date_created`) " .
-                "VALUES (?, ?, ?, ?, NOW())";
-                sqlStatementCdrEngine($sql, [$reminder['pid'], $reminder['due_status'], $reminder['category'], $reminder['item']]);
             }
+            // Change in due status, so inactivate current reminder and create a new one
+            // First, inactivate the previous reminder
+            $sql = "UPDATE `patient_reminders` SET `active` = '0', `reason_inactivated` = 'due_status_update', " .
+            "`date_inactivated` = NOW() WHERE `id`=?";
+            sqlStatementCdrEngine($sql, [$result['id']]);
+            // Then, add the new reminder
+            $sql = "INSERT INTO `patient_reminders` (`pid`, `due_status`, `category`, `item`, `date_created`) " .
+            "VALUES (?, ?, ?, ?, NOW())";
+            sqlStatementCdrEngine($sql, [$reminder['pid'], $reminder['due_status'], $reminder['category'], $reminder['item']]);
         }
     }
 

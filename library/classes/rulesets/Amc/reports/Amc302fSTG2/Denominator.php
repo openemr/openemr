@@ -23,43 +23,31 @@ class Amc302fStg2Denominator implements AmcFilterIF
         // Number of unique patients seen by the EP during the EHR reporting period
         if (
             (exist_database_item($patient->id, 'form_vitals', 'height', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
-             (exist_database_item($patient->id, 'form_vitals', 'weight', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
-             (exist_database_item($patient->id, 'form_vitals', 'bps', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
-             (exist_database_item($patient->id, 'form_vitals', 'bpd', 'gt', '0', 'ge', 1, '', '', $endDate))
+            (exist_database_item($patient->id, 'form_vitals', 'weight', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
+            (exist_database_item($patient->id, 'form_vitals', 'bps', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
+            (exist_database_item($patient->id, 'form_vitals', 'bpd', 'gt', '0', 'ge', 1, '', '', $endDate))
         ) {
             $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-            if (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) {
-                return true;
-            } else {
-                return false;
-            }
-        } elseif (
+            return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
+        }
+        if (
             (exist_database_item($patient->id, 'form_vitals', 'height', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
-                (exist_database_item($patient->id, 'form_vitals', 'weight', 'gt', '0', 'ge', 1, '', '', $endDate))
+            (exist_database_item($patient->id, 'form_vitals', 'weight', 'gt', '0', 'ge', 1, '', '', $endDate))
         ) {
             // If height/length and weight (only) within scope of practice:
             // Number of unique patients seen by the EP during the EHR reporting period
             $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-            if (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) {
-                return true;
-            } else {
-                return false;
-            }
-        } elseif (
+            return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
+        }
+        if (
             (exist_database_item($patient->id, 'form_vitals', 'bps', 'gt', '0', 'ge', 1, '', '', $endDate)) &&
-                 (exist_database_item($patient->id, 'form_vitals', 'bpd', 'gt', '0', 'ge', 1, '', '', $endDate))
+             (exist_database_item($patient->id, 'form_vitals', 'bpd', 'gt', '0', 'ge', 1, '', '', $endDate))
         ) {
             // If blood pressure (only) within scope of practice:
             // Number of unique patients 3 years of age or older seen by the EP during the EHR reporting period.
             $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-            if (
-                (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) &&
-                 ($patient->calculateAgeOnDate($endDate) >= 3)
-            ) {
-                return true;
-            } else {
-                return false;
-            }
+            return (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) &&
+             ($patient->calculateAgeOnDate($endDate) >= 3);
         }
     }
 }

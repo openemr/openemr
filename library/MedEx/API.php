@@ -309,10 +309,11 @@ class Practice extends Base
         } else {
             $response['success']['message'] = xlt("No new messages on") . " MedEx.";
         }
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -1180,10 +1181,11 @@ class Events extends Base
         $this->curl->setData($data);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -1224,10 +1226,11 @@ class Events extends Base
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
         }
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -1382,14 +1385,13 @@ class Events extends Base
         define('REPEAT_EVERY_YEAR', 3);
         define('REPEAT_EVERY_WORK_DAY', 4);
         define('REPEAT_DAYS_EVERY_WEEK', 6);
-
         if ($t == REPEAT_EVERY_DAY) {
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + $f), $y));
-        } elseif ($t == REPEAT_EVERY_WORK_DAY) {
+        }
+        if ($t == REPEAT_EVERY_WORK_DAY) {
             // a workday is defined as Mon,Tue,Wed,Thu,Fri
             // repeating on every or Nth work day means to not include
             // weekends (Sat/Sun) in the increment... tricky
-
             // ugh, a day-by-day loop seems necessary here, something where
             // we can check to see if the day is a Sat/Sun and increment
             // the frequency count so as to ignore the weekend. hmmmm....
@@ -1400,7 +1402,6 @@ class Events extends Base
                     $f++;
                 }
             }
-
             // and finally make sure we haven't landed on a end week days
             // adjust as necessary
             $nextWorkDOW = date('w', mktime(0, 0, 0, $m, ($d + $f), $y));
@@ -1414,13 +1415,18 @@ class Events extends Base
                 $f++;
             }
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + $f), $y));
-        } elseif ($t == REPEAT_EVERY_WEEK) {
+        }
+        if ($t == REPEAT_EVERY_WEEK) {
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + (7 * $f)), $y));
-        } elseif ($t == REPEAT_EVERY_MONTH) {
+        }
+        if ($t == REPEAT_EVERY_MONTH) {
             return date('Y-m-d', mktime(0, 0, 0, ($m + $f), $d, $y));
-        } elseif ($t == REPEAT_EVERY_YEAR) {
+        }
+        if ($t == REPEAT_EVERY_YEAR) {
             return date('Y-m-d', mktime(0, 0, 0, $m, $d, ($y + $f)));
-        } elseif ($t == REPEAT_DAYS_EVERY_WEEK) {
+        }
+
+        if ($t == REPEAT_DAYS_EVERY_WEEK) {
             $old_appointment_date = date('Y-m-d', mktime(0, 0, 0, $m, $d, $y));
             $next_appointment_date = getTheNextAppointment($old_appointment_date, $f);
             return $next_appointment_date;
@@ -3188,7 +3194,8 @@ class Display extends Base
         }
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return $this->lastError;
@@ -3508,7 +3515,8 @@ class Setup extends Base
         $response = $this->curl->getResponse();
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;

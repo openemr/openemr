@@ -302,7 +302,8 @@ class ScopeRepository implements ScopeRepositoryInterface
         if (empty($scope->getResource())) {
             // pass the scope string, not the entity: the lookup is keyed by identifier
             return $this->getServerScopeList()->lookupDescriptionForFullScopeString($scope->getIdentifier());
-        } elseif (!empty($scope->getOperation())) {
+        }
+        if (!empty($scope->getOperation())) {
             return $this->lookupDescriptionForResourceOperation($scope);
         }
 

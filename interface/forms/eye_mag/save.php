@@ -372,7 +372,8 @@ if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
         echo "Code 400";
         // or return a JSON encoded string with current LOCK ID?
         exit;
-    } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
+    }
+    if ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
         // then they are taking ownership - all others get locked...
         // new LOCKEDBY becomes our uniqueID LOCKEDBY
         $_REQUEST['LOCKED'] = '1';
@@ -630,14 +631,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             send_json_values($PMSFH);
             exit;
         }
-
-        if ($form_type === 'ROS') { // ROS
+        if ($form_type === 'ROS') {
+            // ROS
             $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
             sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'SOCH') { // SocHx
+        }
+        if ($form_type === 'SOCH') {
+            // SocHx
             $newdata = [];
             $fres = sqlStatement("SELECT * FROM layout_options " .
                 "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
@@ -663,16 +666,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     }
                 }
             }
-
             if ($_REQUEST['occupation'] > '') {
                 $query = "UPDATE patient_data set occupation=? where pid=?";
                 sqlStatement($query, [$_REQUEST['occupation'], $pid]);
             }
-
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'FH') {
+        }
+
+        if ($form_type === 'FH') {
             // Write only the family history columns the panel posted; the
             // ones it has no field for (mental illness, suicide) keep
             // whatever the History screen holds.

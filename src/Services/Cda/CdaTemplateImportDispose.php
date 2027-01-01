@@ -2315,13 +2315,15 @@ class CdaTemplateImportDispose
             $diffAfter = abs($tsAfter - $item_ts);
             $encounterAfter = (int)$resultAfter['encounter'];
         }
-
         // If only one side is available, return that one.
         if ($encounterBefore === null && $encounterAfter !== null) {
             return $encounterAfter;
-        } elseif ($encounterAfter === null && $encounterBefore !== null) {
+        }
+        if ($encounterAfter === null && $encounterBefore !== null) {
             return $encounterBefore;
-        } elseif ($encounterBefore !== null && $encounterAfter !== null) {
+        }
+
+        if ($encounterBefore !== null && $encounterAfter !== null) {
             // Return the one with the smaller difference.
             return ($diffBefore <= $diffAfter) ? $encounterBefore : $encounterAfter;
         }

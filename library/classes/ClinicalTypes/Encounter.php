@@ -79,10 +79,6 @@ class Encounter extends ClinicalType
             $requiredCount = $options[self::OPTION_ENCOUNTER_COUNT];
         }
 
-        if ($totalNumberAppt < $requiredCount) {
-            return false;
-        } else {
-            return true;
-        }
+        return !($totalNumberAppt < $requiredCount);
     }
 }

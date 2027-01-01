@@ -660,7 +660,8 @@ function compareBasic($e1, $e2): int
 {
     if ($e1 < $e2) {
         return -1;
-    } elseif ($e1 > $e2) {
+    }
+    if ($e1 > $e2) {
         return 1;
     }
 

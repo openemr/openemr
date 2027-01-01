@@ -81,7 +81,8 @@ class TeleHealthUserAdminController
     {
         if ($event instanceof UserUpdatedEvent) {
             return $event->getUserId();
-        } elseif ($event instanceof UserCreatedEvent) {
+        }
+        if ($event instanceof UserCreatedEvent) {
             $userData = $event->getUserData();
             // we have a uuid but we don't have an id
             $userService = new UserService();

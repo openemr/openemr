@@ -126,12 +126,15 @@ class SMARTAuthorizationController
         if (false !== stripos($end_point, self::PATIENT_SELECT_CONFIRM_ENDPOINT)) {
             // session is maintained
             return $this->patientSelectConfirm($request);
-        } elseif (false !== stripos($end_point, self::PATIENT_SELECT_PATH)) {
+        }
+        if (false !== stripos($end_point, self::PATIENT_SELECT_PATH)) {
             // session is maintained
             return $this->patientSelect($request);
-        } elseif (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
+        }
+        if (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
             return $this->ehrLaunchAutoSubmit($request);
-        } elseif (false !== stripos($end_point, self::SMART_STYLE_URL)) {
+        }
+        if (false !== stripos($end_point, self::SMART_STYLE_URL)) {
             return $this->smartAppStyles();
         }
 

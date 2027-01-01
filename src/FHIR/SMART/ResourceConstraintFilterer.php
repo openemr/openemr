@@ -109,7 +109,8 @@ class ResourceConstraintFilterer
                 }
             }
             return false;
-        } elseif ($resourceValue instanceof FHIRCodeableConcept) {
+        }
+        if ($resourceValue instanceof FHIRCodeableConcept) {
             // check each coding
             foreach ($resourceValue->getCoding() as $coding) {
                 if ($this->checkResourceValueWithConstraints($resource, $coding, $constraintValues, $key)) {
@@ -117,7 +118,8 @@ class ResourceConstraintFilterer
                 }
             }
             return false;
-        } elseif ($resourceValue instanceof FHIRCoding) {
+        }
+        if ($resourceValue instanceof FHIRCoding) {
             // check system|code match
             foreach ($constraintValues as $constraint) {
                 $parts = explode('|', (string) $constraint);
@@ -137,7 +139,8 @@ class ResourceConstraintFilterer
                 }
             }
             return false;
-        } elseif ($resourceValue instanceof FHIRCode) {
+        }
+        if ($resourceValue instanceof FHIRCode) {
             return in_array($resourceValue->getValue(), $constraintValues, true);
         }
         return false;

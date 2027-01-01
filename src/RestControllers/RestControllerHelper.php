@@ -513,7 +513,8 @@ class RestControllerHelper
             $httpResponseBody["validationErrors"] = $processingResult->getValidationMessages();
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
             return new JsonResponse($httpResponseBody, Response::HTTP_BAD_REQUEST);
-        } elseif ($processingResult->hasInternalErrors()) {
+        }
+        if ($processingResult->hasInternalErrors()) {
             // Internal errors carry raw exception text from domain services
             // (often SQL fragments, table/column names, file paths). Do not
             // echo them to clients — log with a correlation id and return a
@@ -544,7 +545,8 @@ class RestControllerHelper
                 null,
                 Response::HTTP_INTERNAL_SERVER_ERROR
             );
-        } elseif (count($processingResult->getData()) <= 0) {
+        }
+        if (count($processingResult->getData()) <= 0) {
             // Checked after the internal-error branch: a service that fails and returns no
             // data (addInternalError() with an empty payload, which is what the write paths
             // do on a caught SqlQueryException) would otherwise be reported to the client as

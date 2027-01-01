@@ -1320,7 +1320,8 @@ class X12File
                     // $icn not found
                     $this->message[] = 'edih_x12_slice() did not find ISA13 ' . \text($icn);
                     return $ret_ar;
-                } elseif ($icnpos < 106) {
+                }
+                if ($icnpos < 106) {
                     $isapos = 0;
                 } else {
                     $isapos = strrpos((string) $f_str, $dt . 'ISA' . $de, ($icnpos - strlen((string) $f_str))) + 1;

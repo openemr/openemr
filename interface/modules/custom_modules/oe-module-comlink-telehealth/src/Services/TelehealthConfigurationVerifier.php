@@ -90,12 +90,10 @@ class TelehealthConfigurationVerifier
             $didActivate = $this->telehealthRegistration->resumeUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());
             if ($didActivate) {
                 return $providerTelehealthSettings;
-            } else {
-                throw new TelehealthProvisioningServiceRequestException("Could not activate user " . $user['id'] . ' with username ' . $user['username']);
             }
-        } else {
-            throw new TelehealthProvisioningServiceRequestException("Could not suspend user " . $user['id'] . ' with username ' . $user['username']);
+            throw new TelehealthProvisioningServiceRequestException("Could not activate user " . $user['id'] . ' with username ' . $user['username']);
         }
+        throw new TelehealthProvisioningServiceRequestException("Could not suspend user " . $user['id'] . ' with username ' . $user['username']);
     }
 
     private function getVerifyBridgeSettings(TeleHealthUser $user): array

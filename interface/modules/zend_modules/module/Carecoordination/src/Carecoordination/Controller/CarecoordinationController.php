@@ -448,7 +448,6 @@ class CarecoordinationController extends AbstractActionController
         // the caller is binding a target pid; isAuditMasterAccessible()
         // already proved the caller is patient-authorized for pidInt.
         $writePid = $storedPid > 0 ? $storedPid : $pidInt;
-
         if ($setval === 'approve') {
             if ($verifiedDocId <= 0) {
                 AccessDeniedHelper::deny('CarecoordinationController::revandapprove approve: audit_master has no linked document');
@@ -489,7 +488,9 @@ class CarecoordinationController extends AbstractActionController
             return $this->redirect()->toRoute('carecoordination', [
                 'controller' => 'Carecoordination',
                 'action' => 'upload']);
-        } elseif ($setval === 'discard') {
+        }
+
+        if ($setval === 'discard') {
             $this->getCarecoordinationTable()->discardCCDAData(['audit_master_id' => $amidInt]);
             [$authUser, $authProvider] = $this->auditIdentity();
             EventAuditLogger::getInstance()->newEvent(

@@ -35,9 +35,8 @@ function smarty_function_dispatchPatientDocumentEvent($params, &$smarty): void
     if (empty($params['event'])) {
         trigger_error("dispatchPatientDocumentEvent: missing 'event' parameter", E_USER_WARNING);
         return;
-    } else {
-        $event = $params['event'];
     }
+    $event = $params['event'];
 
     $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     if ($event == "javascript_ready_fax_dialog") {
