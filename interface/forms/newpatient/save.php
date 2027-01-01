@@ -30,6 +30,7 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\OeUI\RenderFormFieldHelper;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
@@ -90,6 +91,28 @@ $class_code = InputString::of(CurrentRequest::get()->request, 'class_code') ?? '
 $pos_code = (InputString::isBlank(CurrentRequest::get()->request, 'pos_code')) ? $defaultPosCode : InputString::of(CurrentRequest::get()->request, 'pos_code');
 $in_collection = InputString::of(CurrentRequest::get()->request, 'in_collection');
 $parent_enc_id = InputString::of(CurrentRequest::get()->request, 'parent_enc_id');
+// The form's validation empties hidden fields, so a hidden Visit Category arrives without a choice.
+$pc_catid_hidden = !RenderFormFieldHelper::shouldDisplayFormField(
+    OEGlobalsBag::getInstance()->getString('enc_enable_visit_category'),
+    $mode === 'update' ? RenderFormFieldHelper::FORM_STATE_EDIT : RenderFormFieldHelper::FORM_STATE_NEW
+);
+if ($pc_catid_hidden && in_array($pc_catid, ['', '_blank'], true)) {
+    $pc_catid = null;
+    if ($mode === 'new') {
+        // Like the calendar, use an office visit when no default is set.
+        $default_catid = OEGlobalsBag::getInstance()->getString('default_visit_category');
+        if (in_array($default_catid, ['', '_blank'], true)) {
+            $default_catid = '5';
+        }
+        // A follow-up takes its parent's category.
+        $parent_catid = QueryUtils::fetchSingleValue(
+            'SELECT `pc_catid` FROM `form_encounter` WHERE `id` = ? AND `pid` = ?',
+            'pc_catid',
+            [$parent_enc_id, $pid]
+        );
+        $pc_catid = $parent_catid ?: $default_catid;
+    }
+}
 $encounter_provider = InputString::of(CurrentRequest::get()->request, 'provider_id');
 $referring_provider_id = InputString::of(CurrentRequest::get()->request, 'referring_provider_id');
 // save therapy group if exist in external_id column
@@ -150,7 +173,6 @@ $encounterData = [
     'date' => $date,
     'onset_date' => $onset_date,
     'sensitivity' => $sensitivity,
-    'pc_catid' => $pc_catid,
     'facility_id' => $facility_id,
     'facility' => $facility,
     'billing_facility' => $billing_facility,
@@ -171,6 +193,11 @@ $encounterData = [
     'user' => $session->get('authUser'),
     'group' => $session->get('authProvider'),
 ];
+
+// Without a category, an update leaves the stored one alone.
+if ($pc_catid !== null) {
+    $encounterData['pc_catid'] = $pc_catid;
+}
 
 // Only a posted field changes the choice: a form without the select leaves the stored one alone.
 if ($provider_taxonomy !== null) {
