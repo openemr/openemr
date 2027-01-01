@@ -40,7 +40,7 @@ class DocumentService extends BaseService
      */
     public function getDownloadLink($documentId, $pid = null): string
     {
-        $queryParams = ['document' => '', 'retrieve' => '','patient_id' => '', 'document_id' => $documentId];
+        $queryParams = ['controller' => 'document', 'action' => 'retrieve', 'patient_id' => '', 'document_id' => $documentId];
         if (isset($pid)) {
             $queryParams['patient_id'] = $pid;
         }

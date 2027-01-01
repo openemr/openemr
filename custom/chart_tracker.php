@@ -12,9 +12,10 @@
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @author  Roberto Vasquez <robertogagliotta@gmail.com>
- * @Copyright (C) 2008-2012 Rod Roark <rod@sunsetsystems.com>
- * @Copyright (C) 2011-2018 Brady Miller <brady.g.miller@gmail.com>
- * @Copyright (C) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @copyright Copyright (c) 2008-2012 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2011-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../interface/globals.php");
@@ -23,6 +24,8 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\UserService;
@@ -33,11 +36,11 @@ if (!AclMain::aclCheckCore('patients', 'appt')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$form_newid   = isset($_POST['form_newid'  ]) ? trim((string) $_POST['form_newid'  ]) : '';
-$form_curpid  = isset($_POST['form_curpid' ]) ? trim((string) $_POST['form_curpid' ]) : '';
-$form_curid   = isset($_POST['form_curid'  ]) ? trim((string) $_POST['form_curid'  ]) : '';
-$form_newloc  = isset($_POST['form_newloc' ]) ? trim((string) $_POST['form_newloc' ]) : '';
-$form_newuser = isset($_POST['form_newuser']) ? trim((string) $_POST['form_newuser']) : '';
+$form_newid   = trim(InputString::of(CurrentRequest::get()->request, 'form_newid') ?? '');
+$form_curpid  = trim(InputString::of(CurrentRequest::get()->request, 'form_curpid') ?? '');
+$form_curid   = trim(InputString::of(CurrentRequest::get()->request, 'form_curid') ?? '');
+$form_newloc  = trim(InputString::of(CurrentRequest::get()->request, 'form_newloc') ?? '');
+$form_newuser = trim(InputString::of(CurrentRequest::get()->request, 'form_newuser') ?? '');
 
 if ($form_newuser) {
     $form_newloc = '';

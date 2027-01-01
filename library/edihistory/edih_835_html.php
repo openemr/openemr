@@ -14,6 +14,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\EdiHistory\EdiFormat;
+
 /**
  * Create summary html string for an x12 835 claim payment
  *
@@ -1241,7 +1243,7 @@ function edih_835_payment_html(array $segments, Edih271Codes $codes27x, Edih835C
 
                 //
                 // create the html page
-                $str_html .= "<table id=" . attr($tblid) . " class='h835' columns=4><caption>" . text($capstr) . "</caption>" . PHP_EOL;
+                $str_html .= "<table id='" . attr(EdiFormat::htmlId($tblid)) . "' class='h835' columns=4><caption>" . text($capstr) . "</caption>" . PHP_EOL;
                 $str_html .= $hdr_html;
                 $str_html .= $pmt_html;
                 $pmt_html = "";

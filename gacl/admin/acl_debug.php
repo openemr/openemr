@@ -1,12 +1,22 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that shows how an ACL query is resolved.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -30,7 +40,6 @@ switch ($getAction) {
         $smarty->assign('root_aro_group_id', $_GET['root_aro_group_id']);
         $smarty->assign('root_axo_group_id', $_GET['root_axo_group_id']);
 
-        //$result = $gacl_api->acl_query('system', 'email_pw', 'users', '1', NULL, NULL, NULL, NULL, TRUE);
         $result = $gacl_api->acl_query(
             $_GET['aco_section_value'],
             $_GET['aco_value'],
@@ -48,7 +57,7 @@ switch ($getAction) {
             break;
         }
 
-        //Grab all relevant columns
+        // Grab all relevant columns
         $result['query'] = str_replace(
             'a.id,a.allow,a.return_value',
             '	a.id,
@@ -88,8 +97,6 @@ switch ($getAction) {
                 ];
             }
         }
-
-        //echo "<br /><br />$x ACL_CHECK()'s<br />\n";
 
         $smarty->assign('acls', ($acls ?? null));
         break;

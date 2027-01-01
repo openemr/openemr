@@ -15,6 +15,8 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -372,8 +374,8 @@ function createHybridXML($ccr): void
     echo $main_xml;
 }
 
-if ($_POST['ccrAction']) {
-    $raw = $_POST['raw'];
+if (InputString::of(CurrentRequest::get()->request, 'ccrAction')) {
+    $raw = InputString::of(CurrentRequest::get()->request, 'raw');
   /* If transmit requested, fail fast if the recipient address fails basic validation */
     if (str_starts_with((string) $raw, "send")) {
         $send_to = trim(stripslashes(substr((string) $raw, 5)));
@@ -382,8 +384,8 @@ if ($_POST['ccrAction']) {
             return;
         }
 
-        createCCR($_POST['ccrAction'], $raw, $_POST['requested_by']);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw, InputString::of(CurrentRequest::get()->request, 'requested_by'));
     } else {
-        createCCR($_POST['ccrAction'], $raw);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw);
     }
 }

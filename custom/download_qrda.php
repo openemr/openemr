@@ -18,6 +18,8 @@ require_once("qrda_category1.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,8 +32,8 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     exit;
 }
 
-$report_id = (isset($_GET['report_id'])) ? trim((string) $_GET['report_id']) : "";
-$provider_id = (isset($_GET['provider_id'])) ? trim((string) $_GET['provider_id']) : "";
+$report_id = trim(InputString::of(CurrentRequest::get()->query, 'report_id') ?? "");
+$provider_id = trim(InputString::of(CurrentRequest::get()->query, 'provider_id') ?? "");
 
 $report_view = collectReportDatabase($report_id);
 $dataSheet = json_decode((string) $report_view['data'], true);

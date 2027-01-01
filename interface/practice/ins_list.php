@@ -23,6 +23,8 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -50,14 +52,14 @@ function addwhere($where, $colname, $value)
 // search parameters passed by our opener (ins_search.php).
 
 $where = '';
-$where = addwhere($where, 'i.name', $_GET['form_name']);
-$where = addwhere($where, 'i.attn', $_GET['form_attn']);
-$where = addwhere($where, 'i.cms_id', $_GET['form_cms_id']);
-$where = addwhere($where, 'a.line1', $_GET['form_addr1']);
-$where = addwhere($where, 'a.line2', $_GET['form_addr2']);
-$where = addwhere($where, 'a.city', $_GET['form_city']);
-$where = addwhere($where, 'a.state', $_GET['form_state']);
-$where = addwhere($where, 'a.zip', $_GET['form_zip']);
+$where = addwhere($where, 'i.name', InputString::of(CurrentRequest::get()->query, 'form_name'));
+$where = addwhere($where, 'i.attn', InputString::of(CurrentRequest::get()->query, 'form_attn'));
+$where = addwhere($where, 'i.cms_id', InputString::of(CurrentRequest::get()->query, 'form_cms_id'));
+$where = addwhere($where, 'a.line1', InputString::of(CurrentRequest::get()->query, 'form_addr1'));
+$where = addwhere($where, 'a.line2', InputString::of(CurrentRequest::get()->query, 'form_addr2'));
+$where = addwhere($where, 'a.city', InputString::of(CurrentRequest::get()->query, 'form_city'));
+$where = addwhere($where, 'a.state', InputString::of(CurrentRequest::get()->query, 'form_state'));
+$where = addwhere($where, 'a.zip', InputString::of(CurrentRequest::get()->query, 'form_zip'));
 
 $phone_parts = [];
 $area_code = null;
@@ -68,7 +70,7 @@ $digits = null;
 if (
     preg_match(
         "/(\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {
@@ -80,7 +82,7 @@ if (
 if (
     preg_match(
         "/\d\d\d\D*(\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {
@@ -92,7 +94,7 @@ if (
 if (
     preg_match(
         "/\d\d\d\D*\d\d\d\D*(\d\d\d\d)/",
-        (string) $_GET['form_phone'],
+        (string) InputString::of(CurrentRequest::get()->query, 'form_phone'),
         $phone_parts
     )
 ) {

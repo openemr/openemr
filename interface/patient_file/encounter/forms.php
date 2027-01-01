@@ -903,7 +903,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
                 <?php
                 foreach ($docs_list as $doc_iter) {
-                    $doc_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_iter['id']]);
+                    $doc_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'document_id' => $doc_iter['id']]);
                     // Get notes for this document.
                     $queryString = "SELECT GROUP_CONCAT(note ORDER BY date DESC SEPARATOR '|') AS docNotes, GROUP_CONCAT(date ORDER BY date DESC SEPARATOR '|') AS docDates
         FROM notes WHERE foreign_id = ? GROUP BY foreign_id";

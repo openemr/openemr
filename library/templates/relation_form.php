@@ -36,6 +36,7 @@ $addressService = new ContactAddressService();
 $telecomService = new ContactTelecomService();
 
 $relatedPersons = [];
+$relationsLoadFailed = false;
 $ownerContactId = null;
 $targetContactId = null;
 
@@ -55,7 +56,7 @@ try {
         $relatedEntityRecords = $relationService->getRelationshipsWithDetails($ownerContactId, true);
 
         // Filter to only person targets
-        $relatedPersonRecords = array_filter($relatedEntityRecords, static fn($rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
+        $relatedPersonRecords = array_filter($relatedEntityRecords, static fn(array $rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
 
         // Transfer records to an array
         foreach ($relatedPersonRecords as $record) {
@@ -64,6 +65,7 @@ try {
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
             $targetContactId = $targetContact->get_id();
             if (empty($targetContactId)) {
+                $relationsLoadFailed = true;
                 $logger->error("No contact found for related person {person_id}", [
                     'person_id' => $targetId,
                     'owner_contact_relation_id' => $record['owner_contact_relation_id']
@@ -146,6 +148,7 @@ try {
         }
     }
 } catch (\Throwable $e) {
+    $relationsLoadFailed = true;
     $logger->error("Error loading relations for form", [
         'foreign_table' => $foreign_table,
         'foreign_id' => $foreign_id,
@@ -183,6 +186,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $templateVars = [
     'table_id' => $table_id,
     'relatedPersons' => $relatedPersons,
+    'relations_load_failed' => $relationsLoadFailed,
     'list_relationships' => $list_relationships,
     'list_roles' => $list_roles,
     'list_telecom_systems' => $list_telecom_systems,

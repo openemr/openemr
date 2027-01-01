@@ -1,20 +1,23 @@
 <?php
 
-/*
-meinhard_jahn@web.de, 20041102: axo implemented
-*/
-/*
-if (!empty($_GET['debug'])) {
-    $debug = $_GET['debug'];
-}
-*/
-//First make sure user has access
+/**
+ * phpGACL admin page that checks every ACO against every ARO and AXO.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    meinhard_jahn@web.de
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -29,18 +32,6 @@ require_once("gacl_admin.inc.php");
 /** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
-/*
-$query = '
-    SELECT      a.value AS a_value, a.name AS a_name,
-                b.value AS b_value, b.name AS b_name,
-                c.value AS c_value, c.name AS c_name,
-                d.value AS d_value, d.name AS d_name
-    FROM        '. $gacl_api->_db_table_prefix .'aco_sections a
-    LEFT JOIN   '. $gacl_api->_db_table_prefix .'aco b ON a.value=b.section_value,
-                '. $gacl_api->_db_table_prefix .'aro_sections c
-    LEFT JOIN   '. $gacl_api->_db_table_prefix .'aro d ON c.value=d.section_value
-    ORDER BY    a.value, b.value, c.value, d.value';
-*/
 
 $query = '
 	SELECT		a.value AS a_value, a.name AS a_name,
@@ -57,16 +48,8 @@ $query = '
 	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo f ON e.value=f.section_value
 	ORDER BY	a.value, b.value, c.value, d.value, e.value, f.value';
 
-
-//$rs = $db->Execute($query);
 $rs = $db->PageExecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
 $rows = $rs->GetRows();
-
-/*
-echo("<pre>");
-print_r($rows);
-echo("</pre>");
-*/
 
 $total_rows = count($rows);
 
@@ -119,8 +102,6 @@ foreach ($rows as $row) {
     $tmp_aco_section_name = $aco_section_name;
     $tmp_aco_name = $aco_name;
 }
-
-//echo "<br /><br />$x ACL_CHECK()'s<br />\n";
 
 $smarty->assign("acls", ($acls ?? null));
 
