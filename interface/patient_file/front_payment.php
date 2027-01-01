@@ -294,7 +294,8 @@ if (!empty($_POST['form_save'])) {
 
                         $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
                         $Copay = 0;
-                        if (round($Remainder, 2) != 0 && $amount != 0) {
+                        // $amount is compared at cent precision, like the excess check below.
+                        if (round($Remainder, 2) != 0 && round((float) $amount, 2) != 0) {
                             if ($amount - $Remainder >= 0) {
                                 $insert_value = $Remainder;
                                 $amount -= $Remainder;

@@ -43,13 +43,8 @@ final class FrontPaymentZeroExcessTest extends TestCase
             [self::PID, self::ENC]
         );
         // 187.17 + 43.86 = 231.03, and paying both lines leaves 1.4E-14 instead of 0.
-        foreach ([['99213', '187.17'], ['85025', '43.86']] as [$code, $fee]) {
-            QueryUtils::sqlStatementThrowException(
-                "INSERT INTO billing (date, code_type, code, pid, encounter, code_text, activity, fee, modifier, billed) " .
-                "VALUES (NOW(), 'CPT4', ?, ?, ?, 'Test line', 1, ?, '', 1)",
-                [$code, self::PID, self::ENC, $fee]
-            );
-        }
+        $this->addLine('99213', '187.17');
+        $this->addLine('85025', '43.86');
     }
 
     protected function tearDown(): void
@@ -79,6 +74,26 @@ final class FrontPaymentZeroExcessTest extends TestCase
         $this->postInvoiceBalance('200.00');
 
         $this->assertSame(['43.86', '156.14'], $this->postedAmounts());
+    }
+
+    #[Test]
+    public function exactPaymentOfTheFirstLinesPostsNoZeroDollarRowOnTheNextLine(): void
+    {
+        // Lines are paid in code order, so this one is reached with the 1.4E-14 remainder.
+        $this->addLine('99999', '50.00');
+
+        $this->postInvoiceBalance('231.03');
+
+        $this->assertSame(['43.86', '187.17'], $this->postedAmounts());
+    }
+
+    private function addLine(string $code, string $fee): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, code_text, activity, fee, modifier, billed) " .
+            "VALUES (NOW(), 'CPT4', ?, ?, ?, 'Test line', 1, ?, '', 1)",
+            [$code, self::PID, self::ENC, $fee]
+        );
     }
 
     private function postInvoiceBalance(string $amount): void
