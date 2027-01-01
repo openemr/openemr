@@ -16,6 +16,7 @@ require_once(__DIR__ . "/../../globals.php");
 require_once("functions.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
@@ -26,12 +27,15 @@ use OpenEMR\Services\FormService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-$therapy_group = (PatientSessionUtil::getPid() === 0)
-    ? ($session->get('therapy_group') ?? 0)
-    : 0;
+$therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
+$id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
+// The rows below take the open encounter's date and appointment, so the form must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'group_attendance', sessionEncounter: $encounter);
 
 // Save only if has permission to edit
 $can_edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');
@@ -64,10 +68,7 @@ if (InputString::of(CurrentRequest::get()->query, 'mode') == 'new') {
     participant_insertions($newid, $therapy_group, $group_encounter_data, $appt_data);
 } elseif (InputString::of(CurrentRequest::get()->query, 'mode') == 'update') { // If editing a form
     // Update form_group_attendance table
-    $id = EncounterFormAccess::requirePositiveFormId(
-        EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id'),
-        'group_attendance',
-    );
+    $id = EncounterFormAccess::requirePositiveFormId($id, 'group_attendance');
     $sql_for_form_tga = "UPDATE form_group_attendance SET date = NOW(), user = ?, groupname = ?, authorized = ? WHERE id = ?;";
     $sqlBindArray = [];
     array_push($sqlBindArray, $session->get('authUser'), $session->get('authProvider'), $userauthorized, $id);

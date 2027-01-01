@@ -16,16 +16,17 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
-use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Core\OEGlobalsBag;
+
+// A new encounter does not depend on the open one, so only the group and the permissions count.
+FormAclGuard::assertCanView('newGroupEncounter');
+EncounterFormAccess::requireOpenGroup('newGroupEncounter', ['write']);
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
 
 $viewmode = false;
-if (AclMain::aclCheckCore("groups", "glog", '', 'write')) {
-    require_once("common.php");
-} else {
-    echo xlt("access not allowed");
-}
+require_once("common.php");
