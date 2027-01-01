@@ -98,7 +98,7 @@ final class AppDispatchRequestInputTest extends TestCase
             }
 
             /** @codeCoverageIgnore Stub satisfies abstract contract. */
-            public function authenticate(): string|int|bool
+            public function authenticate(): bool
             {
                 return false;
             }
@@ -122,7 +122,7 @@ final class AppDispatchRequestInputTest extends TestCase
             }
 
             /** @codeCoverageIgnore Stub satisfies abstract contract. */
-            public function fetchReminderCount(): string|bool
+            public function fetchReminderCount(): bool
             {
                 return false;
             }

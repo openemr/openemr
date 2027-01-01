@@ -1850,18 +1850,9 @@ function test_filter($patient_id, $rule, $dateTarget)
     // $anySuccess is either empty string (no inclusions found) or true (inclusions found and succeeded)
 
     if ($anyExcludesFound === '') {
-        // no exclusions found
-        if ($anySuccess === '') {
-            // no inclusion or exclusion filters
-            return true;
-        }
         // inclusions passed and no exclusions
         return true;
     } else {
-        // exclusions found, were all optional, and did not succeed
-        if ($anySuccess === '') {
-            return true;
-        }
         // inclusions succeeded. exclusions found, were optional, and did not succeed
         return true;
     }
