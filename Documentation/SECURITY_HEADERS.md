@@ -6,8 +6,8 @@ Those PHP headers do not reach static files served directly by the web server (C
 
 ## Important notes
 
-- **`X-Frame-Options`**: If your web server or reverse proxy also sends `X-Frame-Options`, it **must** send `SAMEORIGIN`, and you should disable one side (for example with `OPENEMR__HEADER_X_FRAME_OPTIONS=off`) so the header is not sent twice. Conflicting values such as `DENY` block OpenEMR's own frames.
-- **`Strict-Transport-Security` (HSTS)**: Enable HSTS only once HTTPS works permanently, and only on HTTPS listeners. Start with `max-age=31536000` for the OpenEMR host only; do not add `includeSubDomains` or `preload` unless every subdomain of the site's domain serves HTTPS permanently.
+- **`X-Frame-Options`**: OpenEMR already sends `X-Frame-Options: SAMEORIGIN` on PHP responses, and its login pages send `DENY`. Leave those PHP responses alone: do not hide or replace the upstream header, and only add `SAMEORIGIN` where no frame header is present (the examples below do that). Conflicting values such as `DENY` on every response block OpenEMR's own frames.
+- **`Strict-Transport-Security` (HSTS)**: Enable HSTS only once HTTPS works permanently, and only on HTTPS listeners. Start with `max-age=31536000` for the OpenEMR host only; do not add `includeSubDomains` or `preload` unless every subdomain of the site's domain serves HTTPS permanently. Send it from one place: when the web server sends HSTS, leave `OPENEMR__HEADER_STRICT_TRANSPORT_SECURITY` empty so PHP responses do not carry a second copy.
 - **`X-XSS-Protection`**: Do not send `X-XSS-Protection`. Modern browsers have removed the legacy XSS auditor, and OWASP recommends omitting the header.
 
 ## Apache
@@ -21,10 +21,13 @@ Header always set Strict-Transport-Security "max-age=31536000"
     Header setifempty X-Content-Type-Options "nosniff"
 </FilesMatch>
 
-# Optional: if Apache or a proxy also sends X-Frame-Options, it must be SAMEORIGIN.
-# Use setifempty (without "always") so PHP responses are not duplicated, or set
-# OPENEMR__HEADER_X_FRAME_OPTIONS=off in OpenEMR's environment.
-# Header setifempty X-Frame-Options "SAMEORIGIN"
+# Optional: frame protection for static files only.
+# With PHP-FPM, Apache keeps PHP's response headers in the "always" table, which
+# a plain setifempty does not check, so a server-wide rule would send a second
+# X-Frame-Options on PHP pages (and a SAMEORIGIN next to the login page's DENY).
+# <FilesMatch "(?i)\.(?!php$)[^.]+$">
+#     Header setifempty X-Frame-Options "SAMEORIGIN"
+# </FilesMatch>
 ```
 
 ## nginx
@@ -37,13 +40,19 @@ map $upstream_http_x_content_type_options $openemr_nosniff {
     ""      "nosniff";
     default "";
 }
+# Optional: adds SAMEORIGIN only when OpenEMR did not send a frame header,
+# so the login pages keep their DENY.
+map $upstream_http_x_frame_options $openemr_frame_options {
+    ""      "SAMEORIGIN";
+    default "";
+}
 
 # Inside your HTTPS server {} block (once HTTPS is permanent):
 add_header Strict-Transport-Security "max-age=31536000" always;
 add_header X-Content-Type-Options $openemr_nosniff always;
-
-# Optional: if nginx or a proxy also sends X-Frame-Options, it must be SAMEORIGIN.
-# Set OPENEMR__HEADER_X_FRAME_OPTIONS=off (or add fastcgi_hide_header X-Frame-Options;)
-# so the header is not sent twice.
-# add_header X-Frame-Options "SAMEORIGIN" always;
+# add_header X-Frame-Options $openemr_frame_options always;
 ```
+
+nginx skips an `add_header` whose value is empty, so these lines never duplicate OpenEMR's own headers.
+
+A `location` block that has any `add_header` of its own (for example a `Cache-Control` rule for static assets) does not inherit the `server`-level `add_header` lines above. Repeat the security headers inside every such `location`, or keep the shared lines in one file that you `include` in the `server` block and in each of those locations.
