@@ -4189,4 +4189,62 @@ final class InstallerTest extends TestCase
         );
         $this->assertSame(143, substr_count($setup, 'echo '));
     }
+
+    public function testInstallAuditAccountGrantsLogChainPendingWhenPresent(): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller([
+            'site' => 'auditacctpending',
+            'loginhost' => 'localhost',
+            'dbname' => 'openemr',
+            'login' => 'openemr',
+        ], [
+            'applicationTableNames',
+            'auditAccountAlreadyExists',
+            'disconnect',
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-pending-' . bin2hex(random_bytes(4));
+        $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
+        $siteDir = $tmpSitesBase . '/auditacctpending';
+        mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
+        $sql = [];
+        try {
+            $installer->method('applicationTableNames')->willReturn([
+                'log',
+                'log_chain_anchor',
+                'log_chain_link',
+                'log_chain_epoch',
+                'log_chain_pending',
+            ]);
+            $installer->method('auditAccountAlreadyExists')->willReturn(false);
+            $installer->method('root_database_connection')->willReturn(true);
+            $installer->method('user_database_connection')->willReturn(true);
+            $installer->method('disconnect')->willReturn(true);
+            $installer->method('execute_sql')->willReturnCallback(
+                static function (string $statement, bool $showError = true) use (&$sql): bool {
+                    $sql[] = $statement;
+
+                    return true;
+                }
+            );
+
+            if (!function_exists('posix_geteuid') && !is_readable('/proc/self/status')) {
+                $this->assertFalse($installer->installAuditAccount());
+                return;
+            }
+            $this->assertTrue($installer->installAuditAccount());
+            $joined = implode("\n", $sql);
+            $this->assertStringContainsString('GRANT SELECT, INSERT, DELETE ON ' . chr(96) . 'openemr' . chr(96) . '.' . chr(96) . 'log_chain_pending' . chr(96) . ' TO', $joined);
+        } finally {
+            (new Filesystem())->remove($tmpSitesBase);
+            if ($previousBase === null) {
+                unset($GLOBALS['OE_SITES_BASE']);
+            } else {
+                $GLOBALS['OE_SITES_BASE'] = $previousBase;
+            }
+        }
+    }
 }

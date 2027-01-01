@@ -1512,7 +1512,12 @@ $config = ' . $configMarker . '; /////////////
         }
         $existingCredential = AuditDatabaseCredential::read($siteDir);
         if ($existingCredential instanceof AuditDatabaseCredential) {
-            if (!$this->no_root_db_access && AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)) {
+            $reapplied = true;
+            if (
+                !$this->no_root_db_access
+                && AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)
+                && AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)
+            ) {
                 $this->disconnect();
                 if ($this->root_database_connection()) {
                     $tables = $this->applicationTableNames();
@@ -1528,10 +1533,12 @@ $config = ' . $configMarker . '; /////////////
                             in_array('log_chain_anchor', $tables, true),
                             in_array('log_chain_link', $tables, true),
                             in_array('log_chain_epoch', $tables, true),
+                            in_array('log_chain_pending', $tables, true),
                         ) as $statement
                     ) {
                         if ($this->execute_sql($statement, false) === false) {
                             $this->logger->warning('Unable to reapply grants for the existing audit database account');
+                            $reapplied = false;
                             break;
                         }
                     }
@@ -1540,7 +1547,7 @@ $config = ' . $configMarker . '; /////////////
                 $this->user_database_connection();
             }
 
-            return true;
+            return $reapplied;
         }
         if ($this->no_root_db_access) {
             return false;
@@ -1576,6 +1583,7 @@ $config = ' . $configMarker . '; /////////////
         $includeChainAnchor = in_array('log_chain_anchor', $tables, true);
         $includeChainLink = in_array('log_chain_link', $tables, true);
         $includeChainEpoch = in_array('log_chain_epoch', $tables, true);
+        $includeChainPending = in_array('log_chain_pending', $tables, true);
 
         $password = bin2hex(random_bytes(24));
         $requireClause = '';
@@ -1591,7 +1599,7 @@ $config = ' . $configMarker . '; /////////////
 
             return false;
         }
-        foreach ($plan->grantStatements($includeChainAnchor, $includeChainLink, $includeChainEpoch) as $statement) {
+        foreach ($plan->grantStatements($includeChainAnchor, $includeChainLink, $includeChainEpoch, $includeChainPending) as $statement) {
             if ($this->execute_sql($statement, false) === false) {
                 $this->execute_sql($plan->dropAccountStatement(), false);
                 $this->disconnect();
