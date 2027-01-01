@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -73,6 +74,8 @@ $arr_titles = []; // will contain column headers
 
 // Query layout_options table to generate the $arr_show table.
 // Table key is the field ID.
+// Some layout fields, such as related_persons, are not stored in patient_data.
+$patient_columns = QueryUtils::listTableFields('patient_data');
 $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " .
   "FROM layout_options WHERE " .
   "form_id = 'DEM' AND uor > 0 AND field_id NOT LIKE 'em%' " .
@@ -80,7 +83,8 @@ $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " 
 while ($lrow = sqlFetchArray($lres)) {
     $fid = $lrow['field_id'];
     if (
-        in_array($fid, ['fname', 'mname', 'lname', 'additional_addresses'])
+        in_array($fid, ['fname', 'mname', 'lname'])
+        || !in_array($fid, $patient_columns, true)
     ) {
         continue;
     }
@@ -360,7 +364,7 @@ $(function () {
                 <?php
                 foreach ($arr_show as $key => $value) {
                     $title = $value['title'];
-                    if (empty($title) || $key == 'title') {
+                    if (empty($title) || $key === 'title') {
                         $title = $value['description'];
                     }
 
@@ -411,7 +415,7 @@ if (!empty($_POST['form_submit'])) {
 
     $pd_fields = '';
     foreach ($arr_show as $askey => $asval) {
-        if (str_starts_with((string) $askey, '.')) {
+        if (str_starts_with($askey, '.')) {
             continue;
         }
 
