@@ -106,7 +106,7 @@
     "select2": "4.2.0",
     "signature_pad": "4.2.0",
     "sortablejs": "1.15.7",
-    "summernote": "0.9.1",
+    "summernote": "0.10.2",
     "utif2": "4.1.0"
   },
   "allowScripts": {
