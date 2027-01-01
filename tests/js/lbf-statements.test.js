@@ -274,4 +274,74 @@ describe('layout statement scripts', () => {
         expect(runClick('.lbf-stmt-open-encounter', { currentPid: '1', dirty: false, proceed: false })).toEqual({ prevented: false, confirms: 0 });
     });
 
+
+    test('shell-sync selects new encounter on cross-patient load even when previous patient had an encounter', () => {
+        const read = (rel) => fs.readFileSync(path.resolve(__dirname, '../..', rel), 'utf8');
+        const makePatient = (pid, encId) => {
+            let selected = encId;
+            const encounters = [];
+            return {
+                pid: () => pid,
+                pname: () => {},
+                pubpid: () => {},
+                str_dob: () => {},
+                selectedEncounterID: (v) => {
+                    if (v !== undefined) selected = v;
+                    return selected;
+                },
+                encounterArray: Object.assign(() => encounters, { push: (e) => encounters.push(e) }),
+            };
+        };
+        const runSync = ({ startEnc, midEnc, targetPid, targetEnc }) => {
+            let cur = makePatient('1', startEnc);
+            const setCalls = [];
+            const model = {
+                application_data: {
+                    patient: (next) => {
+                        if (next !== undefined) cur = next;
+                        return cur;
+                    },
+                    therapy_group: () => {},
+                },
+            };
+            const shell = {
+                left_nav: {
+                    setEncounter: (edate, eid, frame) => setCalls.push([edate, eid, frame]),
+                },
+                app_view_model: model,
+                patient_data_view_model: function (name, pid) {
+                    return makePatient(pid, '');
+                },
+                encounter_data: function (id, date) {
+                    this.id = () => id;
+                    this.date = () => date;
+                },
+                document: {},
+            };
+            const listeners = {};
+            const page = {
+                name: 'enc',
+                parent: shell,
+                document: {
+                    currentScript: {
+                        dataset: { pid: targetPid, name: 'Pat B', pubpid: targetPid, dob: '1980-01-01', picture: '0', encounterId: targetEnc, encounterWhen: '2026-12-31' },
+                    },
+                },
+                addEventListener: (ev, fn) => {
+                    listeners[ev] = fn;
+                },
+            };
+            new Function('window', read('public/js/lbf-statements/shell-sync.js'))(page);
+            if (midEnc !== undefined) {
+                cur.selectedEncounterID(midEnc);
+            }
+            listeners.load();
+            return setCalls;
+        };
+
+        // Cross-patient load (A enc 10 -> B enc 50) must select B's encounter 50.
+        expect(runSync({ startEnc: '10', targetPid: '2', targetEnc: '50' })).toEqual([['2026-12-31', '50', 'enc']]);
+        // Same-patient load where user changed encounter from 10 to 20 before load must NOT overwrite.
+        expect(runSync({ startEnc: '10', midEnc: '20', targetPid: '1', targetEnc: '10' })).toEqual([]);
+    });
 });

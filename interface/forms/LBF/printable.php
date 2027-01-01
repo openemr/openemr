@@ -98,7 +98,7 @@ if ($formid > 0) {
 } else {
     $patientid = is_scalar($pid) ? intval($pid) : 0;
     $denied = '';
-    $requestedFormName = is_string($formname) ? $formname : '';
+    $requestedFormName = $formname;
     if ($requestedFormName !== '' && !AclMain::aclCheckCore('admin', 'super')) {
         $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec($requestedFormName);
         if ($layoutSpec !== '') {

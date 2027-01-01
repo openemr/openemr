@@ -74,7 +74,7 @@
             }
         }
         const currentEncounterId = patient && typeof patient.selectedEncounterID === 'function' ? String(patient.selectedEncounterID() || '') : '';
-        if (startPatient && current === startPatient && currentEncounterId !== startEncounterId) {
+        if (startPatient && patient === startPatient && currentEncounterId !== startEncounterId) {
             return;
         }
         nav.setEncounter(edate, eid, 'enc');
