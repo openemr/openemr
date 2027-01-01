@@ -86,7 +86,7 @@ final class RCFaxClientSendErrorTest extends TestCase
         $this->assertSame($apiError, $thrown->getPrevious());
     }
 
-    public function testAnExpiredSessionIsRenewedAndTheUserIsAskedToSendAgain(): void
+    public function testAnExpiredSessionIsRenewedAndTheUserIsAskedToStartOver(): void
     {
         $platform = $this->createMock(Platform::class);
         $platform->method('sendRequest')
@@ -99,7 +99,10 @@ final class RCFaxClientSendErrorTest extends TestCase
 
         $thrown = $this->sendAndCatch($this->client($platform, $this->createStub(LoggerInterface::class)));
 
-        $this->assertSame('The fax service session expired and was renewed. Send the fax again.', $thrown->getMessage());
+        $this->assertSame(
+            'The fax service session expired and was renewed, but the fax was not sent. Close this window and start the fax again.',
+            $thrown->getMessage()
+        );
         $this->assertFileExists($this->cacheDir . '/platform.json');
     }
 

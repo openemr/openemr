@@ -466,15 +466,21 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 }
             }
 
+            // Tell the user about an email copy that already went out, so a
+            // fax retry doesn't request a second one.
+            $emailSentNote = ($hasEmail && $smtpEnabled && !$error)
+                ? '<br />' . xlt('The email copy was sent.')
+                : '';
+
             // Request to send the fax
             try {
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
                 return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (FaxException $e) {
-                return 'Error: ' . text(js_escape($e->getMessage()));
+                return 'Error: ' . text(js_escape($e->getMessage())) . $emailSentNote;
             } catch (\Throwable $e) {
                 $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
-                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.');
+                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.') . $emailSentNote;
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
@@ -561,7 +567,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->platform->login(['jwt' => $this->credentials['jwt']]);
                 if ($this->platform->loggedIn()) {
                     $this->cacheAuthData($this->platform);
-                    return xl('The fax service session expired and was renewed. Send the fax again.');
+                    // The send already removed the staged upload, so the
+                    // open dialog can't resend it: the user starts over.
+                    return xl('The fax service session expired and was renewed, but the fax was not sent. Close this window and start the fax again.');
                 }
             } catch (ApiException | \UnexpectedValueException $ex) {
                 $this->logger->error('RingCentral re-authentication failed', ['exception' => $ex]);

@@ -406,8 +406,12 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         $globals->set('SMTP_HOST', 'smtp.example.test');
         try {
             // The fax request itself fails (no RingCentral platform); the email
-            // copy is handed over before that.
-            $this->assertStringStartsWith('Error:', (string) $vendor->sendFax());
+            // copy is handed over before that, and the error says so, so a
+            // retry doesn't email a second copy.
+            $this->assertSame(
+                'Error: The fax could not be sent. See the system log for details.<br />The email copy was sent.',
+                $vendor->sendFax()
+            );
         } finally {
             $globals->set('SMTP_HOST', $smtpHost);
         }
