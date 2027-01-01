@@ -362,11 +362,15 @@ function edih_disp_x12trans(): string
     if ($qs === 'claim') {
         if ($ft === 'f997') {
             if ($trace && $rsptype) {
-                $fname = csv_file_by_trace($trace, $ft, $rsptype);
-                if ($fname) {
-                    $str_htm .= edih_display_text($fname, $rsptype, $trace, $err);
+                // The trace starts with the acknowledgment ISA13. The rejection data starts with
+                // the submitted ISA13 from TA1, which identifies the submitted file.
+                $icn = $err === '' ? $trace : substr($err, 0, 9);
+                if ($err !== '' && !ctype_digit($icn)) {
+                    $str_htm .= "<p>The acknowledgment has no TA1 segment, so the submitted file for " . text($trace) . " is unknown.</p>";
+                } elseif ($fname = csv_file_by_trace($icn, $ft, $rsptype)) {
+                    $str_htm .= edih_display_text($fname, $rsptype, $icn, $err !== '', $err);
                 } else {
-                    $str_htm .= "<p>Did not find " . text($trace) . " in the " . text($rsptype) . " claims table.</p>";
+                    $str_htm .= "<p>Did not find " . text($icn) . " in the " . text($rsptype) . " claims table.</p>";
                 }
 
                 // $fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
