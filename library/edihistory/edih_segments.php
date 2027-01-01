@@ -271,7 +271,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
                     $loopid = '2310F';
                     $title = 'Ambulance dropoff';
                 }
-            } elseif (strcmp(substr($loopid, 0, 4), '2400')  < 0) {
+            } elseif (strcmp(substr($loopid, 0, 4), '2400') < 0) {
                 if ($nm101 === 'IL') {
                     $loopid = '2330A';
                     $title = 'Other Subscriber';

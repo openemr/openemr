@@ -97,10 +97,10 @@ final class DrugSalesServiceTest extends TestCase
     public static function maliciousWarehouseProvider(): array
     {
         return [
-            'lone quote'                => ["'"],
-            'single trailing quote'     => ["1'"],
+            'lone quote' => ["'"],
+            'single trailing quote' => ["1'"],
             'quote then extra sort term' => ["1',(SELECT 1)"],
-            'quote then tautology'      => ["1' OR 1=1"],
+            'quote then tautology' => ["1' OR 1=1"],
         ];
     }
 }

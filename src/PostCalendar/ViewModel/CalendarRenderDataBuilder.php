@@ -166,9 +166,9 @@ final readonly class CalendarRenderDataBuilder
                 );
 
                 $decoratedEvents[$date][] = array_merge($event, [
-                    'eventDate'    => $eventDateYmd,
-                    'evtClass'     => $evtClass,
-                    'content'      => $content,
+                    'eventDate' => $eventDateYmd,
+                    'evtClass' => $evtClass,
+                    'content' => $content,
                 ]);
             }
             $decoratedEvents[$date] = self::attachVisitLists($decoratedEvents[$date], $lists);
@@ -180,15 +180,15 @@ final readonly class CalendarRenderDataBuilder
         $dateLabel = $currentTs !== false ? date('F Y', $currentTs) : '';
 
         return [
-            'providers'           => $providers,
-            'dowList'             => $this->viewModel->dayOfWeekList(),
-            'A_SHORT_DAY_NAMES'   => $shortDayNames,
-            'dateLabel'           => $dateLabel,
-            'dayHeaderDates'      => $dayHeaderDates,
-            'currentMonthMini'    => $currentMini,
-            'nextMonthMini'       => $nextMini,
-            'A_EVENTS'            => $decoratedEvents,
-            'dowOfDate'           => $dowOfDate,
+            'providers' => $providers,
+            'dowList' => $this->viewModel->dayOfWeekList(),
+            'A_SHORT_DAY_NAMES' => $shortDayNames,
+            'dateLabel' => $dateLabel,
+            'dayHeaderDates' => $dayHeaderDates,
+            'currentMonthMini' => $currentMini,
+            'nextMonthMini' => $nextMini,
+            'A_EVENTS' => $decoratedEvents,
+            'dowOfDate' => $dowOfDate,
         ];
     }
 
@@ -240,9 +240,9 @@ final readonly class CalendarRenderDataBuilder
 
         $dateRange = [
             'firstMonth' => $firstTs !== false ? date('F', $firstTs) : '',
-            'firstDay'   => $firstTs !== false ? date('d', $firstTs) : '',
-            'lastMonth'  => $lastTs !== false ? date('F', $lastTs) : '',
-            'lastDay'    => $lastTs !== false ? date('d', $lastTs) : '',
+            'firstDay' => $firstTs !== false ? date('d', $firstTs) : '',
+            'lastMonth' => $lastTs !== false ? date('F', $lastTs) : '',
+            'lastDay' => $lastTs !== false ? date('d', $lastTs) : '',
         ];
 
         // Per provider, build dayPairs: list of {left, right} pairs where
@@ -286,14 +286,14 @@ final readonly class CalendarRenderDataBuilder
 
                 $left = [
                     'weekdayLabel' => $dateTs !== false ? date('D', $dateTs) : '',
-                    'dateMD'       => $dateTs !== false ? date('m/d', $dateTs) : '',
-                    'events'       => $leftEvents,
+                    'dateMD' => $dateTs !== false ? date('m/d', $dateTs) : '',
+                    'events' => $leftEvents,
                 ];
                 $right = isset($aEvents[$datePlusFour]) && $datePlusFourTs !== false
                     ? [
                         'weekdayLabel' => date('D', $datePlusFourTs),
-                        'dateMD'       => date('m/d', $datePlusFourTs),
-                        'events'       => $rightEvents,
+                        'dateMD' => date('m/d', $datePlusFourTs),
+                        'events' => $rightEvents,
                     ]
                     : null;
 
@@ -301,20 +301,20 @@ final readonly class CalendarRenderDataBuilder
             }
 
             $providersGrid[] = [
-                'id'       => $providerId,
-                'fname'    => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
-                'lname'    => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
+                'id' => $providerId,
+                'fname' => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
+                'lname' => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
                 'dayPairs' => $dayPairs,
             ];
         }
 
         return [
-            'providers'         => $providersGrid,
-            'dowList'           => $this->viewModel->dayOfWeekList(),
+            'providers' => $providersGrid,
+            'dowList' => $this->viewModel->dayOfWeekList(),
             'A_SHORT_DAY_NAMES' => $shortDayNames,
-            'dateRange'         => $dateRange,
-            'currentMonthMini'  => $currentMini,
-            'nextMonthMini'     => $nextMini,
+            'dateRange' => $dateRange,
+            'currentMonthMini' => $currentMini,
+            'nextMonthMini' => $nextMini,
         ];
     }
 
@@ -377,8 +377,8 @@ final readonly class CalendarRenderDataBuilder
         $eventDate = $dates[0] ?? '';
         $eventTs = $eventDate !== '' ? strtotime($eventDate) : false;
         $dateHeader = [
-            'dateLabel'     => $eventTs !== false ? date('d F Y', $eventTs) : '',
-            'weekdayLabel'  => $eventTs !== false ? date('l', $eventTs) : '',
+            'dateLabel' => $eventTs !== false ? date('d F Y', $eventTs) : '',
+            'weekdayLabel' => $eventTs !== false ? date('l', $eventTs) : '',
         ];
         $eventDateYmd = $eventDate !== ''
             ? substr($eventDate, 0, 4) . substr($eventDate, 5, 2) . substr($eventDate, 8, 2)
@@ -395,10 +395,10 @@ final readonly class CalendarRenderDataBuilder
             $displayHour = $this->viewModel->displayStartHour(sprintf('%02d:00:00', $hourInt), $isTwelveHourFormat);
             $startampm = ($slot['mer'] ?? '') === 'pm' ? 2 : 1;
             $timeRows[] = [
-                'hour'         => $hourInt,
-                'minute'       => $minuteInt,
-                'startampm'    => $startampm,
-                'isOnTheHour'  => $minuteInt === 0,
+                'hour' => $hourInt,
+                'minute' => $minuteInt,
+                'startampm' => $startampm,
+                'isOnTheHour' => $minuteInt === 0,
                 'displayLabel' => $displayHour . ':' . $minuteStr,
             ];
         }
@@ -448,26 +448,26 @@ final readonly class CalendarRenderDataBuilder
             );
 
             $providersGrid[] = [
-                'id'       => $providerId,
-                'fname'    => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
-                'lname'    => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
+                'id' => $providerId,
+                'fname' => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
+                'lname' => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
                 'username' => is_string($provider['username'] ?? null) ? $provider['username'] : '',
                 'classForWeekend' => 'work-day', // print views don't legacy-distinguish; preserved as work-day
-                'events'   => self::attachVisitLists($decoratedEvents, $visitListColumn->lists),
+                'events' => self::attachVisitLists($decoratedEvents, $visitListColumn->lists),
             ];
             $hasVisitList = $hasVisitList || $visitListColumn->lists !== [];
         }
 
         return [
-            'providers'         => $providersGrid,
-            'hasVisitList'      => $hasVisitList,
-            'dowList'           => $this->viewModel->dayOfWeekList(),
+            'providers' => $providersGrid,
+            'hasVisitList' => $hasVisitList,
+            'dowList' => $this->viewModel->dayOfWeekList(),
             'A_SHORT_DAY_NAMES' => $shortDayNames,
-            'dateHeader'        => $dateHeader,
-            'currentMonthMini'  => $currentMini,
-            'nextMonthMini'     => $nextMini,
-            'timeRows'          => $timeRows,
-            'timeslotCss'       => $timeslotCss,
+            'dateHeader' => $dateHeader,
+            'currentMonthMini' => $currentMini,
+            'nextMonthMini' => $nextMini,
+            'timeRows' => $timeRows,
+            'timeslotCss' => $timeslotCss,
         ];
     }
 
@@ -564,15 +564,15 @@ final readonly class CalendarRenderDataBuilder
             );
 
             $entry = [
-                'eid'         => $eidRaw,
-                'catid'       => $catid,
-                'eventDate'   => $eventDateYmd,
-                'evtClass'    => $evtClass,
-                'catcolor'    => self::sanitizeCssColor(is_string($event['catcolor'] ?? null) ? $event['catcolor'] : ''),
-                'evtTop'      => $geometry['top'],
-                'evtHeight'   => $geometry['height'],
-                'divWidth'    => $divWidthCss,
-                'divLeft'     => $divLeftCss,
+                'eid' => $eidRaw,
+                'catid' => $catid,
+                'eventDate' => $eventDateYmd,
+                'evtClass' => $evtClass,
+                'catcolor' => self::sanitizeCssColor(is_string($event['catcolor'] ?? null) ? $event['catcolor'] : ''),
+                'evtTop' => $geometry['top'],
+                'evtHeight' => $geometry['height'],
+                'divWidth' => $divWidthCss,
+                'divLeft' => $divLeftCss,
                 'bodyContent' => $bodyContent,
             ];
 
@@ -580,8 +580,8 @@ final readonly class CalendarRenderDataBuilder
             // body. The label sits one timeslot above the body.
             if ($catid === 2) {
                 $inLabelTopPx = ($geometry['startInterval'] - 1) * $timeslotHeightVal;
-                $entry['inLabelTop']     = $inLabelTopPx . $timeslotHeightUnit;
-                $entry['inLabelHeight']  = $timeslotHeightVal . $timeslotHeightUnit;
+                $entry['inLabelTop'] = $inLabelTopPx . $timeslotHeightUnit;
+                $entry['inLabelHeight'] = $timeslotHeightVal . $timeslotHeightUnit;
                 $startH = (int) substr($startTime, 0, 2);
                 $startM = substr($startTime, 3, 2);
                 $dispStartH = $this->viewModel->displayStartHour($startTime, $isTwelveHourFormat);
@@ -712,10 +712,10 @@ final readonly class CalendarRenderDataBuilder
                 );
 
                 $days[] = [
-                    'dateYmd'         => $eventDateYmd,
-                    'dateDisplay'     => date('d', $dateTs),
-                    'dateAttrTitle'   => date('d M Y', $dateTs),
-                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
+                    'dateYmd' => $eventDateYmd,
+                    'dateDisplay' => date('d', $dateTs),
+                    'dateAttrTitle' => date('d M Y', $dateTs),
+                    'gotoUrl' => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
                         'module' => 'PostCalendar',
                         'func' => 'view',
                         'viewtype' => 'day',
@@ -725,10 +725,10 @@ final readonly class CalendarRenderDataBuilder
                         'pc_topic' => '',
                     ]),
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
-                    'isStartOfWeek'   => $dayOfWeek === $dowList[0],
-                    'isEndOfWeek'     => $dayOfWeek === $dowList[6],
-                    'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
-                    'events'          => self::attachHoverCards(
+                    'isStartOfWeek' => $dayOfWeek === $dowList[0],
+                    'isEndOfWeek' => $dayOfWeek === $dowList[6],
+                    'isHolidayDay' => $this->dayHasHolidayOrClosed($dateEvents),
+                    'events' => self::attachHoverCards(
                         self::attachVisitLists($decoratedEvents, $visitListDay->lists),
                         $visitListDay->gridEvents,
                         $hoverCards,
@@ -744,41 +744,41 @@ final readonly class CalendarRenderDataBuilder
             }
 
             $providersGrid[] = [
-                'id'                => $providerId,
-                'fname'             => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
-                'lname'             => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
-                'dateHeaderLabels'  => $dateHeaderLabels,
-                'days'              => $days,
+                'id' => $providerId,
+                'fname' => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
+                'lname' => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
+                'dateHeaderLabels' => $dateHeaderLabels,
+                'days' => $days,
             ];
         }
 
         $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
 
         return [
-            'viewtype'                => 'month',
-            'Date'                    => $dateYmd,
-            'currentMonthLabel'       => $currentMonthLabel,
-            'isToday'                 => $isToday,
-            'PREV_MONTH_URL'          => $prevMonthUrl,
-            'NEXT_MONTH_URL'          => $nextMonthUrl,
-            'chevron_icon_left'       => $chevronIconLeft,
-            'chevron_icon_right'      => $chevronIconRight,
-            'dowList'                 => $dowList,
-            'A_SHORT_DAY_NAMES'       => $shortDayNames,
-            'prevMonth'               => $prevMonthYmd,
-            'nextMonth'               => $nextMonthYmd,
-            'prevMonthName'           => $prevMonthName,
-            'nextMonthName'           => $nextMonthName,
-            'currentMiniCal'          => $currentMini,
-            'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
+            'viewtype' => 'month',
+            'Date' => $dateYmd,
+            'currentMonthLabel' => $currentMonthLabel,
+            'isToday' => $isToday,
+            'PREV_MONTH_URL' => $prevMonthUrl,
+            'NEXT_MONTH_URL' => $nextMonthUrl,
+            'chevron_icon_left' => $chevronIconLeft,
+            'chevron_icon_right' => $chevronIconRight,
+            'dowList' => $dowList,
+            'A_SHORT_DAY_NAMES' => $shortDayNames,
+            'prevMonth' => $prevMonthYmd,
+            'nextMonth' => $nextMonthYmd,
+            'prevMonthName' => $prevMonthName,
+            'nextMonthName' => $nextMonthName,
+            'currentMiniCal' => $currentMini,
+            'monthSelectorHtml' => $monthSelectorHtml,
+            'showFacilitySelect' => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
-            'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
-            'provinfo'                => $provinfo,
-            'selectedUsernames'       => $selectedUsernames,
-            'providersGrid'           => $providersGrid,
-            'webroot'                 => $webroot,
+            'pc_facility' => $pcFacility,
+            'facilities' => self::sanitizeFacilityColors($selectableFacilities),
+            'provinfo' => $provinfo,
+            'selectedUsernames' => $selectedUsernames,
+            'providersGrid' => $providersGrid,
+            'webroot' => $webroot,
         ];
     }
 
@@ -858,13 +858,13 @@ final readonly class CalendarRenderDataBuilder
             $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $decorated[] = [
-                'eid'                 => $eidRaw,
-                'eventDate'           => $eventDateYmd,
-                'pccattype'           => $pccattype,
-                'evtClass'            => $evtClass,
-                'displayBgColor'      => $display['displayBgColor'],
-                'displayContentHtml'  => $display['displayContentHtml'],
-                'tooltip'             => $built['tooltip'],
+                'eid' => $eidRaw,
+                'eventDate' => $eventDateYmd,
+                'pccattype' => $pccattype,
+                'evtClass' => $evtClass,
+                'displayBgColor' => $display['displayBgColor'],
+                'displayContentHtml' => $display['displayContentHtml'],
+                'tooltip' => $built['tooltip'],
             ];
         }
 
@@ -999,46 +999,46 @@ final readonly class CalendarRenderDataBuilder
             $decoratedEvents = self::attachHoverCards($decoratedEvents, $rawDayEvents, $hoverCards, $eventDate);
 
             $providersGrid[] = [
-                'id'              => $providerId,
-                'fname'           => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
-                'lname'           => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
-                'username'        => is_string($provider['username'] ?? null) ? $provider['username'] : '',
+                'id' => $providerId,
+                'fname' => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
+                'lname' => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
+                'username' => is_string($provider['username'] ?? null) ? $provider['username'] : '',
                 'classForWeekend' => 'work-day',
-                'events'          => $decoratedEvents,
+                'events' => $decoratedEvents,
             ];
         }
 
         $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
 
         return [
-            'viewtype'                => 'day',
-            'Date'                    => $dateYmd,
-            'dayHeaderLabel'          => $dayHeaderLabel,
-            'isToday'                 => $isToday,
-            'PREV_DAY_URL'            => $prevDayUrl,
-            'NEXT_DAY_URL'            => $nextDayUrl,
-            'chevron_icon_left'       => $chevronIconLeft,
-            'chevron_icon_right'      => $chevronIconRight,
-            'dowList'                 => $this->viewModel->dayOfWeekList(),
-            'A_SHORT_DAY_NAMES'       => $shortDayNames,
-            'prevMonth'               => $prevMonthYmd,
-            'nextMonth'               => $nextMonthYmd,
-            'prevMonthName'           => $prevMonthName,
-            'nextMonthName'           => $nextMonthName,
-            'currentMiniCal'          => $currentMini,
-            'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
+            'viewtype' => 'day',
+            'Date' => $dateYmd,
+            'dayHeaderLabel' => $dayHeaderLabel,
+            'isToday' => $isToday,
+            'PREV_DAY_URL' => $prevDayUrl,
+            'NEXT_DAY_URL' => $nextDayUrl,
+            'chevron_icon_left' => $chevronIconLeft,
+            'chevron_icon_right' => $chevronIconRight,
+            'dowList' => $this->viewModel->dayOfWeekList(),
+            'A_SHORT_DAY_NAMES' => $shortDayNames,
+            'prevMonth' => $prevMonthYmd,
+            'nextMonth' => $nextMonthYmd,
+            'prevMonthName' => $prevMonthName,
+            'nextMonthName' => $nextMonthName,
+            'currentMiniCal' => $currentMini,
+            'monthSelectorHtml' => $monthSelectorHtml,
+            'showFacilitySelect' => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
-            'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
-            'provinfo'                => $provinfo,
-            'selectedUsernames'       => $selectedUsernames,
-            'timeRows'                => $timeRows,
-            'timeslotCss'             => $timeslotCss,
-            'timeslotHeightVal'       => $timeslotHeightVal,
-            'isHolidayDay'            => $isHolidayDay,
-            'providers'               => $providersGrid,
-            'webroot'                 => $webroot,
+            'pc_facility' => $pcFacility,
+            'facilities' => self::sanitizeFacilityColors($selectableFacilities),
+            'provinfo' => $provinfo,
+            'selectedUsernames' => $selectedUsernames,
+            'timeRows' => $timeRows,
+            'timeslotCss' => $timeslotCss,
+            'timeslotHeightVal' => $timeslotHeightVal,
+            'isHolidayDay' => $isHolidayDay,
+            'providers' => $providersGrid,
+            'webroot' => $webroot,
         ];
     }
 
@@ -1178,9 +1178,9 @@ final readonly class CalendarRenderDataBuilder
                 );
 
                 $dayColumns[] = [
-                    'dateYmd'         => $columnYmd,
-                    'dateAttrTitle'   => date('d M Y', $columnTs),
-                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
+                    'dateYmd' => $columnYmd,
+                    'dateAttrTitle' => date('d M Y', $columnTs),
+                    'gotoUrl' => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
                         'module' => 'PostCalendar',
                         'func' => 'view',
                         'viewtype' => 'day',
@@ -1189,11 +1189,11 @@ final readonly class CalendarRenderDataBuilder
                         'pc_category' => '',
                         'pc_topic' => '',
                     ]),
-                    'dayHeaderLabel'  => date('D m/d', $columnTs),
+                    'dayHeaderLabel' => date('D m/d', $columnTs),
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
-                    'isCurrentDay'    => $columnYmd === $dateYmd,
-                    'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
-                    'events'          => self::attachHoverCards(
+                    'isCurrentDay' => $columnYmd === $dateYmd,
+                    'isHolidayDay' => $this->dayHasHolidayOrClosed($dateEvents),
+                    'events' => self::attachHoverCards(
                         self::attachVisitLists($columnEvents, $visitListColumn->lists),
                         $gridEvents,
                         $hoverCards,
@@ -1203,10 +1203,10 @@ final readonly class CalendarRenderDataBuilder
             }
 
             $providersGrid[] = [
-                'id'         => $providerId,
-                'fname'      => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
-                'lname'      => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
-                'username'   => is_string($provider['username'] ?? null) ? $provider['username'] : '',
+                'id' => $providerId,
+                'fname' => is_string($provider['fname'] ?? null) ? $provider['fname'] : '',
+                'lname' => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
+                'username' => is_string($provider['username'] ?? null) ? $provider['username'] : '',
                 'dayColumns' => $dayColumns,
             ];
         }
@@ -1214,34 +1214,34 @@ final readonly class CalendarRenderDataBuilder
         $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
 
         return [
-            'viewtype'                => 'week',
-            'Date'                    => $dateYmd,
-            'weekHeaderLabel'         => $weekHeaderLabel,
-            'isToday'                 => $isToday,
-            'PREV_WEEK_URL'           => $prevWeekUrl,
-            'NEXT_WEEK_URL'           => $nextWeekUrl,
-            'chevron_icon_left'       => $chevronIconLeft,
-            'chevron_icon_right'      => $chevronIconRight,
-            'dowList'                 => $this->viewModel->dayOfWeekList(),
-            'A_SHORT_DAY_NAMES'       => $shortDayNames,
-            'prevMonth'               => $prevMonthYmd,
-            'nextMonth'               => $nextMonthYmd,
-            'prevMonthName'           => $prevMonthName,
-            'nextMonthName'           => $nextMonthName,
-            'currentMiniCal'          => $currentMini,
-            'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
+            'viewtype' => 'week',
+            'Date' => $dateYmd,
+            'weekHeaderLabel' => $weekHeaderLabel,
+            'isToday' => $isToday,
+            'PREV_WEEK_URL' => $prevWeekUrl,
+            'NEXT_WEEK_URL' => $nextWeekUrl,
+            'chevron_icon_left' => $chevronIconLeft,
+            'chevron_icon_right' => $chevronIconRight,
+            'dowList' => $this->viewModel->dayOfWeekList(),
+            'A_SHORT_DAY_NAMES' => $shortDayNames,
+            'prevMonth' => $prevMonthYmd,
+            'nextMonth' => $nextMonthYmd,
+            'prevMonthName' => $prevMonthName,
+            'nextMonthName' => $nextMonthName,
+            'currentMiniCal' => $currentMini,
+            'monthSelectorHtml' => $monthSelectorHtml,
+            'showFacilitySelect' => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
-            'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
-            'provinfo'                => $provinfo,
-            'selectedUsernames'       => $selectedUsernames,
-            'timeRows'                => $timeRows,
-            'timeslotCss'             => $timeslotCss,
-            'timeslotHeightVal'       => $timeslotHeightVal,
-            'isHolidayDay'            => $isHolidayDay,
-            'providers'               => $providersGrid,
-            'webroot'                 => $webroot,
+            'pc_facility' => $pcFacility,
+            'facilities' => self::sanitizeFacilityColors($selectableFacilities),
+            'provinfo' => $provinfo,
+            'selectedUsernames' => $selectedUsernames,
+            'timeRows' => $timeRows,
+            'timeslotCss' => $timeslotCss,
+            'timeslotHeightVal' => $timeslotHeightVal,
+            'isHolidayDay' => $isHolidayDay,
+            'providers' => $providersGrid,
+            'webroot' => $webroot,
         ];
     }
 
@@ -1364,27 +1364,27 @@ final readonly class CalendarRenderDataBuilder
             $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $entry = [
-                'eid'                => $eidRaw,
-                'catid'              => $catid,
-                'eventDate'          => $eventDateYmd,
-                'pccattype'          => $pccattype,
-                'evtClass'           => $evtClass,
-                'displayBgColor'     => $display['displayBgColor'],
+                'eid' => $eidRaw,
+                'catid' => $catid,
+                'eventDate' => $eventDateYmd,
+                'pccattype' => $pccattype,
+                'evtClass' => $evtClass,
+                'displayBgColor' => $display['displayBgColor'],
                 'displayContentHtml' => $display['displayContentHtml'],
-                'tooltip'            => $built['tooltip'],
-                'evtTopCss'          => $geometry['top'],
-                'evtHeightCss'       => $geometry['height'],
-                'divWidthCss'        => $divWidthCss,
-                'divLeftCss'         => $divLeftCss,
+                'tooltip' => $built['tooltip'],
+                'evtTopCss' => $geometry['top'],
+                'evtHeightCss' => $geometry['height'],
+                'divWidthCss' => $divWidthCss,
+                'divLeftCss' => $divLeftCss,
             ];
 
             if ($catid === 2) {
                 $inLabelTopPx = ($geometry['startInterval'] - 1) * $timeslotHeightVal;
-                $entry['inLabelTopCss']    = $inLabelTopPx . $timeslotHeightUnit;
+                $entry['inLabelTopCss'] = $inLabelTopPx . $timeslotHeightUnit;
                 $entry['inLabelHeightCss'] = $timeslotHeightVal . $timeslotHeightUnit;
                 $startM = substr($startTime, 3, 2);
                 $dispStartH = $this->viewModel->displayStartHour($startTime, false);
-                $entry['inLabelContent']   = attr($dispStartH . ':' . $startM) . ' ' . $built['content'];
+                $entry['inLabelContent'] = attr($dispStartH . ':' . $startM) . ' ' . $built['content'];
             }
 
             $decorated[] = $entry;
@@ -1512,27 +1512,27 @@ final readonly class CalendarRenderDataBuilder
             $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $entry = [
-                'eid'                => $eidRaw,
-                'catid'              => $catid,
-                'eventDate'          => $eventDateYmd,
-                'pccattype'          => $pccattype,
-                'evtClass'           => $evtClass,
-                'displayBgColor'     => $display['displayBgColor'],
+                'eid' => $eidRaw,
+                'catid' => $catid,
+                'eventDate' => $eventDateYmd,
+                'pccattype' => $pccattype,
+                'evtClass' => $evtClass,
+                'displayBgColor' => $display['displayBgColor'],
                 'displayContentHtml' => $display['displayContentHtml'],
-                'tooltip'            => $built['tooltip'],
-                'evtTopCss'          => $geometry['top'],
-                'evtHeightCss'       => $geometry['height'],
-                'divWidthCss'        => $divWidthCss,
-                'divLeftCss'         => $divLeftCss,
+                'tooltip' => $built['tooltip'],
+                'evtTopCss' => $geometry['top'],
+                'evtHeightCss' => $geometry['height'],
+                'divWidthCss' => $divWidthCss,
+                'divLeftCss' => $divLeftCss,
             ];
 
             if ($catid === 2) {
                 $inLabelTopPx = ($geometry['startInterval'] - 1) * $timeslotHeightVal;
-                $entry['inLabelTopCss']    = $inLabelTopPx . $timeslotHeightUnit;
+                $entry['inLabelTopCss'] = $inLabelTopPx . $timeslotHeightUnit;
                 $entry['inLabelHeightCss'] = $timeslotHeightVal . $timeslotHeightUnit;
                 $startM = substr($startTime, 3, 2);
                 $dispStartH = $this->viewModel->displayStartHour($startTime, $isTwelveHourFormat);
-                $entry['inLabelContent']   = attr($dispStartH . ':' . $startM) . ' ' . $built['content'];
+                $entry['inLabelContent'] = attr($dispStartH . ':' . $startM) . ' ' . $built['content'];
             }
 
             $decorated[] = $entry;
@@ -1599,7 +1599,7 @@ final readonly class CalendarRenderDataBuilder
             ? $facilityRow['name']
             : '';
         return [
-            'displayBgColor'     => 'var(--gray300)',
+            'displayBgColor' => 'var(--gray300)',
             'displayContentHtml' => "<span class='text-center text-danger'>" . attr($facilityName) . '</span>',
         ];
     }
@@ -1789,10 +1789,10 @@ final readonly class CalendarRenderDataBuilder
             $displayHour = $this->viewModel->displayStartHour(sprintf('%02d:00:00', $hourInt), $isTwelveHourFormat);
             $startampm = ($slot['mer'] ?? '') === 'pm' ? 2 : 1;
             $rows[] = [
-                'hour'         => $hourInt,
-                'minute'       => $minuteInt,
-                'startampm'    => $startampm,
-                'isOnTheHour'  => $minuteInt === 0,
+                'hour' => $hourInt,
+                'minute' => $minuteInt,
+                'startampm' => $startampm,
+                'isOnTheHour' => $minuteInt === 0,
                 'displayLabel' => $displayHour . ':' . $minuteStr,
             ];
         }
@@ -1878,10 +1878,10 @@ final readonly class CalendarRenderDataBuilder
             );
 
             $decorated[] = [
-                'eid'         => $eidRaw,
-                'eventDate'   => $eventDateYmd,
-                'evtClass'    => $evtClass,
-                'catcolor'    => self::sanitizeCssColor(is_string($event['catcolor'] ?? null) ? $event['catcolor'] : ''),
+                'eid' => $eidRaw,
+                'eventDate' => $eventDateYmd,
+                'evtClass' => $evtClass,
+                'catcolor' => self::sanitizeCssColor(is_string($event['catcolor'] ?? null) ? $event['catcolor'] : ''),
                 'bodyContent' => $bodyContent,
             ];
         }

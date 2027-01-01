@@ -194,7 +194,7 @@ final class ErrorHandlerTest extends TestCase
     public static function scriptEndingErrorProvider(): array
     {
         return [
-            'E_USER_ERROR'        => [E_USER_ERROR],
+            'E_USER_ERROR' => [E_USER_ERROR],
             'E_RECOVERABLE_ERROR' => [E_RECOVERABLE_ERROR],
         ];
     }
@@ -234,20 +234,20 @@ final class ErrorHandlerTest extends TestCase
     public static function errorLevelMapProvider(): array
     {
         return [
-            'E_ERROR'             => [E_ERROR, LogLevel::CRITICAL],
-            'E_WARNING'           => [E_WARNING, LogLevel::WARNING],
-            'E_PARSE'             => [E_PARSE, LogLevel::ALERT],
-            'E_NOTICE'            => [E_NOTICE, LogLevel::WARNING],
-            'E_CORE_ERROR'        => [E_CORE_ERROR, LogLevel::CRITICAL],
-            'E_CORE_WARNING'      => [E_CORE_WARNING, LogLevel::WARNING],
-            'E_COMPILE_ERROR'     => [E_COMPILE_ERROR, LogLevel::ALERT],
-            'E_COMPILE_WARNING'   => [E_COMPILE_WARNING, LogLevel::WARNING],
-            'E_USER_ERROR'        => [E_USER_ERROR, LogLevel::ERROR],
-            'E_USER_WARNING'      => [E_USER_WARNING, LogLevel::WARNING],
-            'E_USER_NOTICE'       => [E_USER_NOTICE, LogLevel::WARNING],
+            'E_ERROR' => [E_ERROR, LogLevel::CRITICAL],
+            'E_WARNING' => [E_WARNING, LogLevel::WARNING],
+            'E_PARSE' => [E_PARSE, LogLevel::ALERT],
+            'E_NOTICE' => [E_NOTICE, LogLevel::WARNING],
+            'E_CORE_ERROR' => [E_CORE_ERROR, LogLevel::CRITICAL],
+            'E_CORE_WARNING' => [E_CORE_WARNING, LogLevel::WARNING],
+            'E_COMPILE_ERROR' => [E_COMPILE_ERROR, LogLevel::ALERT],
+            'E_COMPILE_WARNING' => [E_COMPILE_WARNING, LogLevel::WARNING],
+            'E_USER_ERROR' => [E_USER_ERROR, LogLevel::ERROR],
+            'E_USER_WARNING' => [E_USER_WARNING, LogLevel::WARNING],
+            'E_USER_NOTICE' => [E_USER_NOTICE, LogLevel::WARNING],
             'E_RECOVERABLE_ERROR' => [E_RECOVERABLE_ERROR, LogLevel::ERROR],
-            'E_DEPRECATED'        => [E_DEPRECATED, LogLevel::WARNING],
-            'E_USER_DEPRECATED'   => [E_USER_DEPRECATED, LogLevel::WARNING],
+            'E_DEPRECATED' => [E_DEPRECATED, LogLevel::WARNING],
+            'E_USER_DEPRECATED' => [E_USER_DEPRECATED, LogLevel::WARNING],
         ];
     }
 

@@ -61,7 +61,7 @@ final class CompatibilityMutatorTest extends TestCase
         $this->seedCi([
             'nginx_82_1011' => 'mariadb:10.11.0',
             'nginx_83_1108' => 'mariadb:11.8.6',
-            'nginx_82_57'     => 'mysql:5.7.44',
+            'nginx_82_57' => 'mysql:5.7.44',
         ]);
         $this->seedChangelog();
         $this->commit();

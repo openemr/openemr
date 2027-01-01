@@ -70,17 +70,17 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
         public static function fromValueProvider(): array
         {
             return [
-                'int 0 disabled'     => [0, ServiceType::DISABLED],
-                'int 1 ringcentral'  => [1, ServiceType::RINGCENTRAL],
-                'int 2 twilio'       => [2, ServiceType::TWILIO_SMS],
-                'int 3 etherfax'     => [3, ServiceType::ETHERFAX],
-                'int 4 email'        => [4, ServiceType::EMAIL],
-                'int 5 clickatell'   => [5, ServiceType::CLICKATELL_SMS],
-                'int 6 signalwire'   => [6, ServiceType::SIGNALWIRE],
-                'int 9 voice'        => [9, ServiceType::VOICE],
+                'int 0 disabled' => [0, ServiceType::DISABLED],
+                'int 1 ringcentral' => [1, ServiceType::RINGCENTRAL],
+                'int 2 twilio' => [2, ServiceType::TWILIO_SMS],
+                'int 3 etherfax' => [3, ServiceType::ETHERFAX],
+                'int 4 email' => [4, ServiceType::EMAIL],
+                'int 5 clickatell' => [5, ServiceType::CLICKATELL_SMS],
+                'int 6 signalwire' => [6, ServiceType::SIGNALWIRE],
+                'int 9 voice' => [9, ServiceType::VOICE],
                 'numeric string "1"' => ['1', ServiceType::RINGCENTRAL],
                 'numeric string "6"' => ['6', ServiceType::SIGNALWIRE],
-                'float 1.0'          => [1.0, ServiceType::RINGCENTRAL],
+                'float 1.0' => [1.0, ServiceType::RINGCENTRAL],
             ];
         }
 
@@ -101,12 +101,12 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
         public static function unrecognizedProvider(): array
         {
             return [
-                'gap value 7'    => [7],
-                'out of range'   => [99],
-                'negative'       => [-1],
-                'non-numeric'    => ['etherfax'],
-                'empty string'   => [''],
-                'null'           => [null],
+                'gap value 7' => [7],
+                'out of range' => [99],
+                'negative' => [-1],
+                'non-numeric' => ['etherfax'],
+                'empty string' => [''],
+                'null' => [null],
             ];
         }
 
@@ -156,8 +156,8 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
         public static function channelProvider(): array
         {
             return [
-                'sms'   => ['sms', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::TWILIO_SMS, ServiceType::CLICKATELL_SMS]],
-                'fax'   => ['fax', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::ETHERFAX, ServiceType::SIGNALWIRE]],
+                'sms' => ['sms', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::TWILIO_SMS, ServiceType::CLICKATELL_SMS]],
+                'fax' => ['fax', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::ETHERFAX, ServiceType::SIGNALWIRE]],
                 'email' => ['email', [ServiceType::DISABLED, ServiceType::EMAIL]],
                 'voice' => ['voice', [ServiceType::DISABLED, ServiceType::VOICE]],
                 'bogus' => ['nope', [ServiceType::DISABLED]],

@@ -212,11 +212,11 @@ final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
     public static function malformedUserIdProvider(): array
     {
         return [
-            'null'                => [null],
-            'empty string'        => [''],
-            'not-a-uuid string'   => ['not-a-uuid'],
-            'integer'             => [42],
-            'array'               => [['uuid' => self::VALID_USER_UUID]],
+            'null' => [null],
+            'empty string' => [''],
+            'not-a-uuid string' => ['not-a-uuid'],
+            'integer' => [42],
+            'array' => [['uuid' => self::VALID_USER_UUID]],
         ];
     }
 
@@ -242,11 +242,11 @@ final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
     public static function malformedPatientUuidProvider(): array
     {
         return [
-            'null'                => [null],
-            'empty string'        => [''],
-            'not-a-uuid string'   => ['not-a-uuid'],
-            'integer'             => [42],
-            'array'               => [['uuid' => self::VALID_PATIENT_UUID]],
+            'null' => [null],
+            'empty string' => [''],
+            'not-a-uuid string' => ['not-a-uuid'],
+            'integer' => [42],
+            'array' => [['uuid' => self::VALID_PATIENT_UUID]],
         ];
     }
 

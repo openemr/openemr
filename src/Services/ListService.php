@@ -191,7 +191,7 @@ class ListService
 
     public function insert($data)
     {
-        $sql  = " INSERT INTO lists SET";
+        $sql = " INSERT INTO lists SET";
         $sql .= "     uuid=?,";
         $sql .= "     date=NOW(),";
         $sql .= "     activity=1,";
@@ -233,7 +233,7 @@ class ListService
             return 0;
         }
 
-        $sql  = " UPDATE lists SET";
+        $sql = " UPDATE lists SET";
         $sql .= "     title=?,";
         $sql .= "     begdate=?,";
         $sql .= "     enddate=?,";
@@ -257,7 +257,7 @@ class ListService
 
     public function delete($pid, $list_id, $list_type)
     {
-        $sql  = "DELETE FROM lists WHERE pid=? AND id=? AND type=?";
+        $sql = "DELETE FROM lists WHERE pid=? AND id=? AND type=?";
 
         return sqlStatement($sql, [$pid, $list_id, $list_type]);
     }

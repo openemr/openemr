@@ -96,36 +96,36 @@ class Installer implements InstallerInterface
         // Installation variables
         // For a good explanation of these variables, see documentation in
         //   the contrib/util/installScripts/InstallerAuto.php file.
-        $this->iuser                    = $cgi_variables['iuser'] ?? '';
-        $this->iuserpass                = $cgi_variables['iuserpass'] ?? '';
-        $this->iuname                   = $cgi_variables['iuname'] ?? '';
-        $this->iufname                  = $cgi_variables['iufname'] ?? '';
-        $this->igroup                   = $cgi_variables['igroup'] ?? '';
-        $this->i2faEnable               = $cgi_variables['i2faenable'] ?? '';
-        $this->i2faSecret               = $cgi_variables['i2fasecret'] ?? '';
-        $this->server                   = $cgi_variables['server'] ?? ''; // mysql server (usually localhost)
-        $this->loginhost                = $cgi_variables['loginhost'] ?? ''; // php/apache server (usually localhost)
-        $this->port                     = (string) ($cgi_variables['port'] ?? '');
-        $this->root                     = $cgi_variables['root'] ?? '';
-        $this->rootpass                 = $cgi_variables['rootpass'] ?? '';
-        $this->login                    = $cgi_variables['login'] ?? '';
-        $this->pass                     = $cgi_variables['pass'] ?? '';
-        $this->dbname                   = $cgi_variables['dbname'] ?? '';
-        $this->collate                  = $cgi_variables['collate'] ?? '';
-        $this->site                     = $cgi_variables['site'] ?? 'default'; // set to default if not set in order for install script to work correctly
-        $this->source_site_id           = $cgi_variables['source_site_id'] ?? '';
-        $this->clone_database           = $cgi_variables['clone_database'] ?? '';
-        $this->no_root_db_access        = $cgi_variables['no_root_db_access'] ?? ''; // no root access to database. user/privileges pre-configured
+        $this->iuser = $cgi_variables['iuser'] ?? '';
+        $this->iuserpass = $cgi_variables['iuserpass'] ?? '';
+        $this->iuname = $cgi_variables['iuname'] ?? '';
+        $this->iufname = $cgi_variables['iufname'] ?? '';
+        $this->igroup = $cgi_variables['igroup'] ?? '';
+        $this->i2faEnable = $cgi_variables['i2faenable'] ?? '';
+        $this->i2faSecret = $cgi_variables['i2fasecret'] ?? '';
+        $this->server = $cgi_variables['server'] ?? ''; // mysql server (usually localhost)
+        $this->loginhost = $cgi_variables['loginhost'] ?? ''; // php/apache server (usually localhost)
+        $this->port = (string) ($cgi_variables['port'] ?? '');
+        $this->root = $cgi_variables['root'] ?? '';
+        $this->rootpass = $cgi_variables['rootpass'] ?? '';
+        $this->login = $cgi_variables['login'] ?? '';
+        $this->pass = $cgi_variables['pass'] ?? '';
+        $this->dbname = $cgi_variables['dbname'] ?? '';
+        $this->collate = $cgi_variables['collate'] ?? '';
+        $this->site = $cgi_variables['site'] ?? 'default'; // set to default if not set in order for install script to work correctly
+        $this->source_site_id = $cgi_variables['source_site_id'] ?? '';
+        $this->clone_database = $cgi_variables['clone_database'] ?? '';
+        $this->no_root_db_access = $cgi_variables['no_root_db_access'] ?? ''; // no root access to database. user/privileges pre-configured
         $this->development_translations = $cgi_variables['development_translations'] ?? '';
-        $this->new_theme                = $cgi_variables['new_theme'] ?? '';
-        $this->custom_globals           = isset($cgi_variables['custom_globals']) ? json_decode($cgi_variables['custom_globals'], true) : [];
+        $this->new_theme = $cgi_variables['new_theme'] ?? '';
+        $this->custom_globals = isset($cgi_variables['custom_globals']) ? json_decode($cgi_variables['custom_globals'], true) : [];
         // Make this true for IPPF.
         $this->ippf_specific = false;
 
         // Record name of sql access file
         $GLOBALS['OE_SITES_BASE'] = __DIR__ . '/../../sites';
         $GLOBALS['OE_SITE_DIR'] = $GLOBALS['OE_SITES_BASE'] . '/' . $this->site;
-        $this->conffile  =  $GLOBALS['OE_SITE_DIR'] . '/sqlconf.php';
+        $this->conffile = $GLOBALS['OE_SITE_DIR'] . '/sqlconf.php';
 
         // Record names of sql table files
         $this->main_sql = __DIR__ . '/../../sql/database.sql';
@@ -719,7 +719,7 @@ class Installer implements InstallerInterface
             if (!$this->validateCopySource()) {
                 return false;
             }
-            $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
+            $source_directory = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
                 $this->error_message = "unable to copy directory: '$source_directory' to '$destination_directory'. " . $this->error_message;
@@ -1136,15 +1136,15 @@ $config = ' . $configMarker . '; /////////////
         // xl('OpenEMR Users')
         $admin = $gacl->add_group('admin', 'Administrators', $users, 'ARO');
         // xl('Administrators')
-        $clin  = $gacl->add_group('clin', 'Clinicians', $users, 'ARO');
+        $clin = $gacl->add_group('clin', 'Clinicians', $users, 'ARO');
         // xl('Clinicians')
-        $doc   = $gacl->add_group('doc', 'Physicians', $users, 'ARO');
+        $doc = $gacl->add_group('doc', 'Physicians', $users, 'ARO');
         // xl('Physicians')
         $front = $gacl->add_group('front', 'Front Office', $users, 'ARO');
         // xl('Front Office')
-        $back  = $gacl->add_group('back', 'Accounting', $users, 'ARO');
+        $back = $gacl->add_group('back', 'Accounting', $users, 'ARO');
         // xl('Accounting')
-        $breakglass  = $gacl->add_group('breakglass', 'Emergency Login', $users, 'ARO');
+        $breakglass = $gacl->add_group('breakglass', 'Emergency Login', $users, 'ARO');
         // xl('Emergency Login')
 
 

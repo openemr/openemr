@@ -213,7 +213,7 @@ class PatientIssuesService extends BaseService
 
         $sql .= $whereClause->getFragment() . " ORDER BY lists.begdate ";
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
 
         $processingResult = new ProcessingResult();

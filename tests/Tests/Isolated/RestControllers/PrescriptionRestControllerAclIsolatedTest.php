@@ -70,9 +70,9 @@ final class PrescriptionRestControllerAclIsolatedTest extends TestCase
     public static function gatedMethodProvider(): array
     {
         return [
-            'getAll'  => ['public function getAll'],
-            'getOne'  => ['public function getOne'],
-            'delete'  => ['public function delete'],
+            'getAll' => ['public function getAll'],
+            'getOne' => ['public function getOne'],
+            'delete' => ['public function delete'],
         ];
     }
 

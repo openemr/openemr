@@ -198,7 +198,7 @@ abstract class FhirServiceBase implements
     {
         $openEmrRecord = $this->parseFhirResource($fhirResource);
         $openEmrRecord['uuid'] = $fhirResourceId;
-        $processingResult =  $this->updateOpenEMRRecord($fhirResourceId, $openEmrRecord);
+        $processingResult = $this->updateOpenEMRRecord($fhirResourceId, $openEmrRecord);
 
         if ($processingResult->hasErrors()) {
             return $processingResult;

@@ -55,30 +55,30 @@ final class EncounterFormAccessTest extends TestCase
     {
         return [
             // --- Form not found (owner null) always denies ---
-            'form not found — pid-only mode'          => [null, 42, null, null, false],
-            'form not found — encounter opt-in mode'  => [null, 42, null, 100, false],
+            'form not found — pid-only mode' => [null, 42, null, null, false],
+            'form not found — encounter opt-in mode' => [null, 42, null, 100, false],
             'form not found with owner encounter set' => [null, 42, 100, null, false],
 
             // --- Pid mismatch always denies ---
-            'pid mismatch — pid-only mode'                => [7,  42, null, null, false],
-            'pid mismatch — different sessions'           => [42, 43, null, null, false],
-            'pid mismatch even when encounter matches'    => [7,  42, 100, 100, false],
-            'zero owner pid vs non-zero session'          => [0,  42, null, null, false],
+            'pid mismatch — pid-only mode' => [7,  42, null, null, false],
+            'pid mismatch — different sessions' => [42, 43, null, null, false],
+            'pid mismatch even when encounter matches' => [7,  42, 100, 100, false],
+            'zero owner pid vs non-zero session' => [0,  42, null, null, false],
 
             // --- Pid match, pid-only mode (encounter check disabled) ---
-            'pid match, both encounters null'                    => [42, 42, null, null, true],
+            'pid match, both encounters null' => [42, 42, null, null, true],
             'pid match, owner has encounter but session opts out' => [42, 42, 100, null, true],
 
             // --- Pid match, encounter opt-in ---
-            'pid match, encounter match'                         => [42, 42, 100, 100, true],
-            'pid match, encounter mismatch'                      => [42, 42, 99,  100, false],
+            'pid match, encounter match' => [42, 42, 100, 100, true],
+            'pid match, encounter mismatch' => [42, 42, 99,  100, false],
             'pid match, encounter opt-in with owner encounter 0' => [42, 42, 0,   100, false],
-            'pid match, encounter opt-in with null owner enc'    => [42, 42, null, 100, false],
+            'pid match, encounter opt-in with null owner enc' => [42, 42, null, 100, false],
 
             // --- Non-positive session pid ---
-            'session pid 0 with owner pid 0'      => [0,  0,  null, null, false],
-            'session pid 0 with owner pid 42'     => [42, 0,  null, null, false],
-            'negative session pid'                => [42, -1, null, null, false],
+            'session pid 0 with owner pid 0' => [0,  0,  null, null, false],
+            'session pid 0 with owner pid 42' => [42, 0,  null, null, false],
+            'negative session pid' => [42, -1, null, null, false],
             'session pid 0 with encounter opt-in' => [0,  0,  100, 100, false],
         ];
     }
@@ -97,13 +97,13 @@ final class EncounterFormAccessTest extends TestCase
     public static function positiveFormIdCasesProvider(): array
     {
         return [
-            'positive int'    => [42, true],
-            'one'             => [1, true],
-            'max int'         => [PHP_INT_MAX, true],
-            'zero'            => [0, false],
-            'negative int'    => [-1, false],
-            'false'           => [false, false],
-            'null'            => [null, false],
+            'positive int' => [42, true],
+            'one' => [1, true],
+            'max int' => [PHP_INT_MAX, true],
+            'zero' => [0, false],
+            'negative int' => [-1, false],
+            'false' => [false, false],
+            'null' => [null, false],
         ];
     }
 
@@ -157,12 +157,12 @@ final class EncounterFormAccessTest extends TestCase
     {
         $link = ['isBilling' => '1', 'pid' => '42', 'enc' => '100', 'id' => '7'];
         return [
-            'Billing Manager link'                 => [$link, 'misc_billing_options', ['pid' => 42, 'encounter' => 100]],
-            'link with no patient or encounter'    => [['isBilling' => '1'], 'misc_billing_options', ['pid' => 0, 'encounter' => 0]],
-            'same form opened from the encounter'  => [['pid' => '42', 'enc' => '100', 'id' => '7'], 'misc_billing_options', null],
+            'Billing Manager link' => [$link, 'misc_billing_options', ['pid' => 42, 'encounter' => 100]],
+            'link with no patient or encounter' => [['isBilling' => '1'], 'misc_billing_options', ['pid' => 0, 'encounter' => 0]],
+            'same form opened from the encounter' => [['pid' => '42', 'enc' => '100', 'id' => '7'], 'misc_billing_options', null],
             // No other form switches to the link's patient, so isBilling must not move its check off the session patient.
-            'isBilling on another form'            => [$link, 'soap', null],
-            'isBilling on a layout based form'     => [$link, 'LBFmisc_billing_options', null],
+            'isBilling on another form' => [$link, 'soap', null],
+            'isBilling on a layout based form' => [$link, 'LBFmisc_billing_options', null],
         ];
     }
 
@@ -186,15 +186,15 @@ final class EncounterFormAccessTest extends TestCase
     public static function requestIdCasesProvider(): array
     {
         return [
-            'absent'             => [[], 0],
-            'empty'              => [['id' => ''], 0],
-            'canonical'          => [['id' => '42'], 42],
-            'zero'               => [['id' => '0'], 0],
-            'leading zeros'      => [['id' => '00042'], null],
-            'trailing letters'   => [['id' => '42abc'], null],
-            'negative'           => [['id' => '-1'], null],
-            'array'              => [['id' => ['42']], null],
-            'another key only'   => [['pid' => '42'], 0],
+            'absent' => [[], 0],
+            'empty' => [['id' => ''], 0],
+            'canonical' => [['id' => '42'], 42],
+            'zero' => [['id' => '0'], 0],
+            'leading zeros' => [['id' => '00042'], null],
+            'trailing letters' => [['id' => '42abc'], null],
+            'negative' => [['id' => '-1'], null],
+            'array' => [['id' => ['42']], null],
+            'another key only' => [['pid' => '42'], 0],
         ];
     }
 
@@ -212,17 +212,17 @@ final class EncounterFormAccessTest extends TestCase
     public static function canonicalIdCasesProvider(): array
     {
         return [
-            'int'                => [42, 42],
-            'zero int'           => [0, 0],
-            'negative int'       => [-1, null],
-            'decimal string'     => ['42', 42],
-            'leading zeros'      => ['042', null],
-            'fraction'           => ['4.2', null],
-            'exponent'           => ['1e3', null],
-            'empty string'       => ['', null],
-            'null'               => [null, null],
-            'float'              => [42.0, null],
-            'beyond int range'   => ['99999999999999999999', null],
+            'int' => [42, 42],
+            'zero int' => [0, 0],
+            'negative int' => [-1, null],
+            'decimal string' => ['42', 42],
+            'leading zeros' => ['042', null],
+            'fraction' => ['4.2', null],
+            'exponent' => ['1e3', null],
+            'empty string' => ['', null],
+            'null' => [null, null],
+            'float' => [42.0, null],
+            'beyond int range' => ['99999999999999999999', null],
         ];
     }
 }

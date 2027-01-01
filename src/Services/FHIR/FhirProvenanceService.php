@@ -319,7 +319,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                 $results = $newServiceClass->getAll($searchParams, $puuidBind);
                 if ($results->hasData()) {
                     foreach ($results->getData() as $datum) {
-                        if ($datum instanceof  FHIRProvenance) {
+                        if ($datum instanceof FHIRProvenance) {
                             $processingResult->addData($datum);
                         }
                     }

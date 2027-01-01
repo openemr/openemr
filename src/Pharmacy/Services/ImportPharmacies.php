@@ -38,7 +38,7 @@ class ImportPharmacies
             'taxonomy_description' => 'pharmacy',
             'first_name' => '',
             'last_name' => '',
-            'organization_name'  => '',
+            'organization_name' => '',
             'address_purpose' => '',
             'city' => $city,
             'state' => $state,

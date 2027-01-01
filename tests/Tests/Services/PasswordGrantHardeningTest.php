@@ -912,11 +912,11 @@ final class PasswordGrantHardeningTest extends TestCase
         // wrong value is covered by testPasswordGrantTotpFailureIncrementsLockoutCounters
         // (that path surfaces as mfa_token_invalid).
         return [
-            'empty string'      => ['', 'mfa_token_required'],
-            'whitespace only'   => ['      ', 'mfa_token_required'],
-            'five digits'       => ['12345', 'mfa_token_required'],
-            'seven digits'      => ['1234567', 'mfa_token_required'],
-            'non-numeric'       => ['abcdef', 'mfa_token_required'],
+            'empty string' => ['', 'mfa_token_required'],
+            'whitespace only' => ['      ', 'mfa_token_required'],
+            'five digits' => ['12345', 'mfa_token_required'],
+            'seven digits' => ['1234567', 'mfa_token_required'],
+            'non-numeric' => ['abcdef', 'mfa_token_required'],
             'sql-injection-ish' => ["' OR '1'='1", 'mfa_token_required'],
         ];
     }
@@ -1051,10 +1051,10 @@ final class PasswordGrantHardeningTest extends TestCase
     {
         return [
             'empty string' => [''],
-            'admin'        => ['admin'],
-            'god'          => ['god'],
-            'unknown'      => ['unknown-role'],
-            'uppercase'    => ['USERS'],   // case-sensitive comparison
+            'admin' => ['admin'],
+            'god' => ['god'],
+            'unknown' => ['unknown-role'],
+            'uppercase' => ['USERS'],   // case-sensitive comparison
         ];
     }
 

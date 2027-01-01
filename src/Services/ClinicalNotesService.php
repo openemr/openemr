@@ -165,11 +165,11 @@ class ClinicalNotesService extends BaseService
             $sql .= $whereClause->getFragment();
             $sqlBindArray = $whereClause->getBoundValues();
 
-            $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+            $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
             $records = [];
             while ($row = QueryUtils::fetchArrayFromResultSet($statementResults)) {
                 $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                $records[] =  $resultRecord;
+                $records[] = $resultRecord;
             }
 
             $updatedRecords = $this->populateResultsWithLinkedData($records);
@@ -420,7 +420,7 @@ class ClinicalNotesService extends BaseService
     public function getClinicalNoteTypes($includeInactive = false)
     {
         $listService = new ListService();
-        $search = ($includeInactive) ? [] :  ['activity' => '1'];
+        $search = ($includeInactive) ? [] : ['activity' => '1'];
         $options = $listService->getOptionsByListName('Clinical_Note_Type', $search);
         return $this->getListAsSelectList($options);
     }
@@ -431,7 +431,7 @@ class ClinicalNotesService extends BaseService
     public function getClinicalNoteCategories($includeInactive = false)
     {
         $listService = new ListService();
-        $search = ($includeInactive) ? [] :  ['activity' => '1'];
+        $search = ($includeInactive) ? [] : ['activity' => '1'];
         $options = $listService->getOptionsByListName('Clinical_Note_Category', $search);
         return $this->getListAsSelectList($options);
     }

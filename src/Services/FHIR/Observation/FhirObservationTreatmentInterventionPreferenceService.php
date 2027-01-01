@@ -48,8 +48,8 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
 
     private const PROFILE = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference';
     private const CATEGORY_SYSTEM = 'http://hl7.org/fhir/us/core/CodeSystem/us-core-category';
-    private const CATEGORY_CODE   = 'treatment-intervention-preference';
-    private const LOINC_SYSTEM    = FhirCodeSystemConstants::LOINC ?? 'http://loinc.org';
+    private const CATEGORY_CODE = 'treatment-intervention-preference';
+    private const LOINC_SYSTEM = FhirCodeSystemConstants::LOINC ?? 'http://loinc.org';
 
     // Support ALL treatment intervention preference LOINC codes from the schema
     private const SUPPORTED_LOINC_CODES = [
@@ -172,7 +172,7 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
     {
         return [
             'uuid' => !empty($r['uuid']) ? UuidRegistry::uuidToString($r['uuid']) : null,
-            'pid'  => (int)$r['patient_id'],
+            'pid' => (int)$r['patient_id'],
             'puuid' => !empty($r['patient_uuid']) ? UuidRegistry::uuidToString($r['patient_uuid']) : null,
             'date' => $r['effective_datetime'] ?? null,
             'last_updated_time' => $r['effective_datetime'] ?? null,

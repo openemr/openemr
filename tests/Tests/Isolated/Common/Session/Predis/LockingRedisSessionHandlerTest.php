@@ -403,7 +403,7 @@ final class LockingRedisSessionHandlerTest extends TestCase
         $this->handler->read('sess-xyz');
         $this->handler->write('sess-xyz', '');
 
-        $setCalls  = $this->callsFor($calls, 'set');
+        $setCalls = $this->callsFor($calls, 'set');
         $evalCalls = $this->callsFor($calls, 'eval');
 
         // The token written to the lock key must be the same token checked in the Lua release

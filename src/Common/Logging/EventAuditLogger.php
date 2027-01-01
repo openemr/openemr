@@ -829,7 +829,7 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         if ($event == 'delete') {
             if (str_starts_with((string) $sql, "lists:")) {
-                $fieldValues    = explode("'", (string) $sql);
+                $fieldValues = explode("'", (string) $sql);
                 if (in_array('medical_problem', $fieldValues)) {
                     return 'Problem List';
                 }
@@ -843,8 +843,8 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         if ($table == 'lists' || $table == 'lists_touch') {
-            $trimSQL        = stristr((string) $sql, (string) $table);
-            $fieldValues    = explode("'", $trimSQL);
+            $trimSQL = stristr((string) $sql, (string) $table);
+            $fieldValues = explode("'", $trimSQL);
             if (in_array('medical_problem', $fieldValues)) {
                 return 'Problem List';
             }
@@ -873,8 +873,8 @@ class EventAuditLogger implements AuditLoggerInterface
         } elseif ($table == 'prescriptions') {
             return "Medication";
         } elseif ($table == 'transactions') {
-            $trimSQL        = stristr((string) $sql, "transactions");
-            $fieldValues    = explode("'", $trimSQL);
+            $trimSQL = stristr((string) $sql, "transactions");
+            $fieldValues = explode("'", $trimSQL);
             if (in_array("LBTref", $fieldValues)) {
                 return "Referral";
             }

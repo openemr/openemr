@@ -34,25 +34,25 @@ final class LayoutsUtilsTest extends TestCase
     public static function isOptionProvider(): array
     {
         return [
-            'JSON list, present'              => ['["G","P","T"]', 'P', true],
-            'JSON list, absent'               => ['["G","P","T"]', 'E', false],
-            'JSON single modifier'            => ['["RO"]', 'RO', true],
+            'JSON list, present' => ['["G","P","T"]', 'P', true],
+            'JSON list, absent' => ['["G","P","T"]', 'E', false],
+            'JSON single modifier' => ['["RO"]', 'RO', true],
             'JSON multi-letter is not a letter' => ['["EP"]', 'E', false],
             'JSON non-string entries ignored' => ['[2,"T"]', '2', false],
-            'legacy letters'                  => ['GPT', 'P', true],
-            'legacy letters, trimmed'         => [' GP ', 'P', true],
-            'legacy digits with a letter'     => ['2E', '2', true],
-            'legacy with a leading zero'      => ['012', '1', true],
+            'legacy letters' => ['GPT', 'P', true],
+            'legacy letters, trimmed' => [' GP ', 'P', true],
+            'legacy digits with a letter' => ['2E', '2', true],
+            'legacy with a leading zero' => ['012', '1', true],
             // These legacy strings are valid JSON numbers, so they have never matched.
-            'legacy all-digit string'         => ['2', '2', false],
-            'legacy "0"'                      => ['0', '0', false],
-            'legacy JSON exponent number'     => ['2E0', 'E', false],
-            'comma but not JSON'              => ['G,P', 'P', false],
-            'non-ASCII legacy string'         => ['é0', '0', false],
-            'JSON scalar'                     => ['"T"', 'T', false],
-            'string null'                     => ['null', 'n', false],
-            'empty string'                    => ['', 'E', false],
-            'null'                            => [null, 'E', false],
+            'legacy all-digit string' => ['2', '2', false],
+            'legacy "0"' => ['0', '0', false],
+            'legacy JSON exponent number' => ['2E0', 'E', false],
+            'comma but not JSON' => ['G,P', 'P', false],
+            'non-ASCII legacy string' => ['é0', '0', false],
+            'JSON scalar' => ['"T"', 'T', false],
+            'string null' => ['null', 'n', false],
+            'empty string' => ['', 'E', false],
+            'null' => [null, 'E', false],
         ];
     }
 }

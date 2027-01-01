@@ -76,7 +76,7 @@ function cbcell($name, $desc, $colname): string
 function cbinput($name, $colname): string
 {
     global $row;
-    $ret  = "<input type='checkbox' name='" . attr($name) . "' value='1'";
+    $ret = "<input type='checkbox' name='" . attr($name) . "' value='1'";
     if ($row[$colname]) {
         $ret .= " checked";
     }
@@ -715,7 +715,7 @@ function rbcell($name, $value, $desc, $colname): string
 function rbinput($name, $value, $desc, $colname): string
 {
     global $row;
-    $ret  = "<input type='radio' name='" . attr($name) . "' value='" . attr($value) . "'";
+    $ret = "<input type='radio' name='" . attr($name) . "' value='" . attr($value) . "'";
     if ($row[$colname] == $value) {
         $ret .= " checked";
     }

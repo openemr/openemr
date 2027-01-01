@@ -88,7 +88,7 @@ function receiptArrayDetailLine(
     }
 
     $charge = sprintf('%01.2f', $charge);
-    $total  = sprintf('%01.2f', $charge - $adjust);
+    $total = sprintf('%01.2f', $charge - $adjust);
     if (empty($quantity)) {
         $quantity = 1;
     }
@@ -99,24 +99,24 @@ function receiptArrayDetailLine(
     }
 
     $aReceipt['items'][] = [
-        'code_type'   => $code_type,
-        'code'        => $code,
+        'code_type' => $code_type,
+        'code' => $code,
         'description' => $description,
-        'price'       => $price,
-        'quantity'    => $quantity,
-        'charge'      => $charge,
-        'adjustment'  => sprintf('%01.2f', $adjust),
-        'adjreason'   => $adjreason,
-        'total'       => $total,
-        'insurer'     => $insurer,
-        'tax'         => $tax,
+        'price' => $price,
+        'quantity' => $quantity,
+        'charge' => $charge,
+        'adjustment' => sprintf('%01.2f', $adjust),
+        'adjreason' => $adjreason,
+        'total' => $total,
+        'insurer' => $insurer,
+        'tax' => $tax,
     ];
 
-    $aReceipt['total_price']       = sprintf('%01.2f', $aReceipt['total_price'      ] + $price);
-    $aReceipt['total_quantity']    = sprintf('%01.2f', $aReceipt['total_quantity'   ] + $quantity);
-    $aReceipt['total_charges']     = sprintf('%01.2f', $aReceipt['total_charge'     ] + $charge);
+    $aReceipt['total_price'] = sprintf('%01.2f', $aReceipt['total_price'      ] + $price);
+    $aReceipt['total_quantity'] = sprintf('%01.2f', $aReceipt['total_quantity'   ] + $quantity);
+    $aReceipt['total_charges'] = sprintf('%01.2f', $aReceipt['total_charge'     ] + $charge);
     $aReceipt['total_adjustments'] = sprintf('%01.2f', $aReceipt['total_adjustments'] + $adjust);
-    $aReceipt['total_totals']      = sprintf('%01.2f', $aReceipt['total_totals'     ] + $total);
+    $aReceipt['total_totals'] = sprintf('%01.2f', $aReceipt['total_totals'     ] + $total);
 }
 
 // Store a receipt payment line.
@@ -125,10 +125,10 @@ function receiptArrayPaymentLine(&$aReceipt, $paydate, $amount, $description = '
 {
     $amount = sprintf('%01.2f', $amount);
     $aReceipt['payments'][] = [
-        'date'        => $paydate,
-        'method'      => $method,
+        'date' => $paydate,
+        'method' => $method,
         'description' => $description,
-        'amount'      => $amount,
+        'amount' => $amount,
     ];
     $aReceipt['total_payments'] += $amount;
 }
@@ -262,44 +262,44 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
     $head_endbal = $head_begbal + $encounter_due;
 
     $aReceipt = [
-        'encounter_id'      => $encounter,
-        'encounter_date'    => $svcdate,
-        'invoice_refno'     => $invoice_refno,
-        'patient_id'        => $patient_id,
-        'patient_pubpid'    => $patdata['pubpid'],
-        'patient_fname'     => $patdata['fname'],
-        'patient_mname'     => $patdata['mname'],
-        'patient_lname'     => $patdata['lname'],
-        'patient_street'    => $patdata['street'],
-        'patient_city'      => $patdata['city'],
-        'patient_state'     => $patdata['state'],
-        'patient_zip'       => $patdata['postal_code'],
-        'facility_id'       => $frow['id'],
-        'facility_name'     => $frow['name'],
-        'facility_street'   => $frow['street'],
-        'facility_city'     => $frow['city'],
-        'facility_state'    => $frow['state'],
-        'facility_zip'      => $frow['postal_code'],
-        'facility_phone'    => $frow['phone'],
-        'facility_fax'      => $frow['fax'],
-        'facility_url'      => empty($frow['website']) ? '' : $frow['website'],
+        'encounter_id' => $encounter,
+        'encounter_date' => $svcdate,
+        'invoice_refno' => $invoice_refno,
+        'patient_id' => $patient_id,
+        'patient_pubpid' => $patdata['pubpid'],
+        'patient_fname' => $patdata['fname'],
+        'patient_mname' => $patdata['mname'],
+        'patient_lname' => $patdata['lname'],
+        'patient_street' => $patdata['street'],
+        'patient_city' => $patdata['city'],
+        'patient_state' => $patdata['state'],
+        'patient_zip' => $patdata['postal_code'],
+        'facility_id' => $frow['id'],
+        'facility_name' => $frow['name'],
+        'facility_street' => $frow['street'],
+        'facility_city' => $frow['city'],
+        'facility_state' => $frow['state'],
+        'facility_zip' => $frow['postal_code'],
+        'facility_phone' => $frow['phone'],
+        'facility_fax' => $frow['fax'],
+        'facility_url' => empty($frow['website']) ? '' : $frow['website'],
         'organization_name' => $orgrow['name'],
-        'docname'           => $docname,
-        'username'          => $username,
-        'userlogin'         => $userrow['username'],
-        'starting_balance'  => $head_begbal,
-        'ending_balance'    => $head_endbal,
-        'items'             => [],
-        'payments'          => [],
-        'total_price'       => 0,
-        'total_quantity'    => 0,
-        'total_charges'     => 0,
+        'docname' => $docname,
+        'username' => $username,
+        'userlogin' => $userrow['username'],
+        'starting_balance' => $head_begbal,
+        'ending_balance' => $head_endbal,
+        'items' => [],
+        'payments' => [],
+        'total_price' => 0,
+        'total_quantity' => 0,
+        'total_charges' => 0,
         'total_adjustments' => 0,
-        'total_totals'      => 0,
-        'total_payments'    => 0,
-        'checkout_prvbal'   => 0, // see calculation at end of this function
-        'encounter_due'     => $encounter_due,
-        'cashier'           => '',
+        'total_totals' => 0,
+        'total_payments' => 0,
+        'checkout_prvbal' => 0, // see calculation at end of this function
+        'encounter_due' => $encounter_due,
+        'cashier' => '',
     ];
 
     // Get timestamp of the previous checkout, if any.

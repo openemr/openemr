@@ -44,10 +44,10 @@ final class JsonUtilsTest extends TestCase
     public static function nonArrayJsonProvider(): array
     {
         return [
-            'null'   => ['null'],
+            'null' => ['null'],
             'number' => ['2'],
             'string' => ['"T"'],
-            'bool'   => ['true'],
+            'bool' => ['true'],
         ];
     }
 

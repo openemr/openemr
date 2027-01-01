@@ -24,7 +24,7 @@ class MeasurementUtils
     }
     public static function lbToKg(float|int $val): string
     {
-        return number_format($val *  0.45359237, self::MEASUREMENT_PRECISION);
+        return number_format($val * 0.45359237, self::MEASUREMENT_PRECISION);
     }
     public static function cmToInches(float|int $val): string
     {

@@ -88,7 +88,7 @@ final class LegacyInputNarrowing
             $hour = $row['hour'] ?? 0;
             $minute = $row['minute'] ?? 0;
             $entry = [
-                'hour'   => is_int($hour) || is_string($hour) ? $hour : 0,
+                'hour' => is_int($hour) || is_string($hour) ? $hour : 0,
                 'minute' => is_int($minute) || is_string($minute) ? $minute : 0,
             ];
             $mer = $row['mer'] ?? null;

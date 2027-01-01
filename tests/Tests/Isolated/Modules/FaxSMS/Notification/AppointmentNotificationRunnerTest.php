@@ -110,9 +110,9 @@ final class AppointmentNotificationRunnerTest extends TestCase
         return [
             'appointment 24h out, lead time 24h, send now' => [$now + 86_400, $now, 24, 0],
             'appointment 25h out, lead time 24h, 1h early' => [$now + 90_000, $now, 24, 1],
-            'appointment 23h out, lead time 24h, 1h late'  => [$now + 82_800, $now, 24, -1],
-            'lead time 0, appointment 5h out'              => [$now + 18_000, $now, 0, 5],
-            'lead time 48h, appointment 24h out'           => [$now + 86_400, $now, 48, -24],
+            'appointment 23h out, lead time 24h, 1h late' => [$now + 82_800, $now, 24, -1],
+            'lead time 0, appointment 5h out' => [$now + 18_000, $now, 0, 5],
+            'lead time 48h, appointment 24h out' => [$now + 86_400, $now, 48, -24],
         ];
     }
 
@@ -130,15 +130,15 @@ final class AppointmentNotificationRunnerTest extends TestCase
     public static function phoneProvider(): array
     {
         return [
-            'plain ten digits'             => ['2125551234', '+12125551234'],
-            'leading 1 stripped'           => ['12125551234', '+12125551234'],
+            'plain ten digits' => ['2125551234', '+12125551234'],
+            'leading 1 stripped' => ['12125551234', '+12125551234'],
             'formatted with parens dashes' => ['(212) 555-1234', '+12125551234'],
-            'plus-prefixed E.164'          => ['+12125551234', '+12125551234'],
-            'too short'                    => ['555-1234', null],
-            'eleven-digit not starting 1'  => ['22125551234', null],
-            'empty string'                 => ['', null],
-            'null input'                   => [null, null],
-            'letters only'                 => ['no-digits-here', null],
+            'plus-prefixed E.164' => ['+12125551234', '+12125551234'],
+            'too short' => ['555-1234', null],
+            'eleven-digit not starting 1' => ['22125551234', null],
+            'empty string' => ['', null],
+            'null input' => [null, null],
+            'letters only' => ['no-digits-here', null],
         ];
     }
 
@@ -224,7 +224,7 @@ final class AppointmentNotificationRunnerTest extends TestCase
             client: $client,
             dryRun: false,
             appointments: [$this->makeRow([
-                'phone_cell'   => '2125551234',
+                'phone_cell' => '2125551234',
                 'pc_eventDate' => '2026-04-15',
                 'pc_startTime' => '04:00:00',
             ])],
@@ -249,7 +249,7 @@ final class AppointmentNotificationRunnerTest extends TestCase
             client: $client,
             dryRun: false,
             appointments: [$this->makeRow([
-                'phone_cell'   => '2125551234',
+                'phone_cell' => '2125551234',
                 'pc_eventDate' => '2026-04-14',
                 'pc_startTime' => '09:00:00',
             ])],

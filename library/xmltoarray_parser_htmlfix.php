@@ -32,8 +32,8 @@ class XmlToArrayParserHtmlFix
     public function __construct()
     {
         $this->values = [];
-        $this->index  = [];
-        $this->thearray  = [];
+        $this->index = [];
+        $this->thearray = [];
         $this->parser = xml_parser_create();
     }
 
@@ -64,10 +64,10 @@ class XmlToArrayParserHtmlFix
         }
 
         foreach ($keys as $key => $value) {
-            $xml =  preg_replace("/" . $key . "/", $value, (string) $xml);
+            $xml = preg_replace("/" . $key . "/", $value, (string) $xml);
         }
 
-        $xml =  str_replace("&", "%and%", $xml);
+        $xml = str_replace("&", "%and%", $xml);
 
         xml_parse_into_struct($this->parser, $xml, $this->values, $this->index);
         xml_parser_free($this->parser);

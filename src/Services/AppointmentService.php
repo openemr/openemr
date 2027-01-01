@@ -413,7 +413,7 @@ class AppointmentService extends BaseService
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-        $sql  = " INSERT INTO openemr_postcalendar_events SET";
+        $sql = " INSERT INTO openemr_postcalendar_events SET";
         $sql .= "     uuid=?,";
         $sql .= "     pc_pid=?,";
         $sql .= "     pc_catid=?,";

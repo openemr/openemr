@@ -37,15 +37,15 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
     public static function requiredColumnProvider(): array
     {
         return [
-            'resource id (uuid)'          => ['uuid'],
-            'status flag'                 => ['active'],
-            'meta.lastUpdated timestamp'  => ['last_updated'],
-            'name — first'                => ['fname'],
-            'name — middle'               => ['mname'],
-            'name — last'                 => ['lname'],
-            'name — prefix/title'         => ['title'],
-            'work phone (labeled work)'   => ['phonew1'],
-            'NPI (Practitioner id)'       => ['npi'],
+            'resource id (uuid)' => ['uuid'],
+            'status flag' => ['active'],
+            'meta.lastUpdated timestamp' => ['last_updated'],
+            'name — first' => ['fname'],
+            'name — middle' => ['mname'],
+            'name — last' => ['lname'],
+            'name — prefix/title' => ['title'],
+            'work phone (labeled work)' => ['phonew1'],
+            'NPI (Practitioner id)' => ['npi'],
         ];
     }
 
@@ -67,13 +67,13 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
     public static function forbiddenColumnProvider(): array
     {
         return [
-            'home street (line 1)'          => ['street'],
-            'home street (line 2)'          => ['streetb'],
-            'home postal code'              => ['zip'],
-            'home city'                     => ['city'],
-            'home state'                    => ['state'],
-            'home phone'                    => ['phone'],
-            'personal cell'                 => ['phonecell'],
+            'home street (line 1)' => ['street'],
+            'home street (line 2)' => ['streetb'],
+            'home postal code' => ['zip'],
+            'home city' => ['city'],
+            'home state' => ['state'],
+            'home phone' => ['phone'],
+            'personal cell' => ['phonecell'],
             'home email (per FHIR use=home)' => ['email'],
         ];
     }
@@ -94,39 +94,39 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
     public function testFilterRowDropsForbiddenColumnsAndKeepsAllowed(): void
     {
         $fullRow = [
-            'uuid'         => 'aaaa-bbbb',
-            'active'       => '1',
+            'uuid' => 'aaaa-bbbb',
+            'active' => '1',
             'last_updated' => '2026-01-01 00:00:00',
-            'fname'        => 'Alex',
-            'mname'        => 'M',
-            'lname'        => 'Provider',
-            'title'        => 'Dr.',
-            'phonew1'      => '+15550000001',
-            'npi'          => '1234567890',
+            'fname' => 'Alex',
+            'mname' => 'M',
+            'lname' => 'Provider',
+            'title' => 'Dr.',
+            'phonew1' => '+15550000001',
+            'npi' => '1234567890',
             // The below must be dropped:
-            'street'       => '123 Home St',
-            'streetb'      => 'Apt 4',
-            'zip'          => '02139',
-            'city'         => 'Somewhere',
-            'state'        => 'MA',
-            'phone'        => '+15550000002',
-            'phonecell'    => '+15550000003',
-            'email'        => 'private@example.com',
+            'street' => '123 Home St',
+            'streetb' => 'Apt 4',
+            'zip' => '02139',
+            'city' => 'Somewhere',
+            'state' => 'MA',
+            'phone' => '+15550000002',
+            'phonecell' => '+15550000003',
+            'email' => 'private@example.com',
         ];
 
         $filtered = UsersRowPatientAllowlist::filterRow($fullRow);
 
         $this->assertSame(
             [
-                'uuid'         => 'aaaa-bbbb',
-                'active'       => '1',
+                'uuid' => 'aaaa-bbbb',
+                'active' => '1',
                 'last_updated' => '2026-01-01 00:00:00',
-                'fname'        => 'Alex',
-                'mname'        => 'M',
-                'lname'        => 'Provider',
-                'title'        => 'Dr.',
-                'phonew1'      => '+15550000001',
-                'npi'          => '1234567890',
+                'fname' => 'Alex',
+                'mname' => 'M',
+                'lname' => 'Provider',
+                'title' => 'Dr.',
+                'phonew1' => '+15550000001',
+                'npi' => '1234567890',
             ],
             $filtered,
             'filterRow must project exactly the allowed columns and drop every other key'
@@ -146,13 +146,13 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
     public static function allowedSearchParamProvider(): array
     {
         return [
-            '_id'          => ['_id'],
+            '_id' => ['_id'],
             '_lastUpdated' => ['_lastUpdated'],
-            'active'       => ['active'],
-            'family'       => ['family'],
-            'given'        => ['given'],
-            'name'         => ['name'],
-            'identifier'   => ['identifier'],
+            'active' => ['active'],
+            'family' => ['family'],
+            'given' => ['given'],
+            'name' => ['name'],
+            'identifier' => ['identifier'],
         ];
     }
 
@@ -177,13 +177,13 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
         // Leaving them in the allowlist would turn the search endpoint into
         // an oracle over private contact info.
         return [
-            'address'            => ['address'],
-            'address-city'       => ['address-city'],
+            'address' => ['address'],
+            'address-city' => ['address-city'],
             'address-postalcode' => ['address-postalcode'],
-            'address-state'      => ['address-state'],
-            'email'              => ['email'],
-            'phone'              => ['phone'],
-            'telecom'            => ['telecom'],
+            'address-state' => ['address-state'],
+            'email' => ['email'],
+            'phone' => ['phone'],
+            'telecom' => ['telecom'],
         ];
     }
 
@@ -203,11 +203,11 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
     public function testFilterSearchParamsDropsForbiddenKeys(): void
     {
         $input = [
-            '_id'     => 'aaaa',
-            'name'    => 'Smith',
-            'family'  => 'Smith',
-            'email'   => 'private@example.com',
-            'phone'   => '+15550000001',
+            '_id' => 'aaaa',
+            'name' => 'Smith',
+            'family' => 'Smith',
+            'email' => 'private@example.com',
+            'phone' => '+15550000001',
             'address' => '123 Home St',
             'telecom' => 'phone|+15550000001',
         ];
@@ -216,8 +216,8 @@ final class UsersRowPatientAllowlistIsolatedTest extends TestCase
 
         $this->assertSame(
             [
-                '_id'    => 'aaaa',
-                'name'   => 'Smith',
+                '_id' => 'aaaa',
+                'name' => 'Smith',
                 'family' => 'Smith',
             ],
             $filtered,

@@ -120,7 +120,7 @@ class LocationService extends BaseService
         $sql .= $whereClause->getFragment();
 
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
         $processingResult = new ProcessingResult();
         foreach ($statementResults as $result) {

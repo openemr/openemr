@@ -110,10 +110,10 @@ final class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCas
         };
 
         $subclass->invokeCreateOpenEMRSearchParameters([
-            '_id'     => 'aaaa',
-            'family'  => 'Smith',
-            'email'   => 'private@example.com',
-            'phone'   => '+15550000001',
+            '_id' => 'aaaa',
+            'family' => 'Smith',
+            'email' => 'private@example.com',
+            'phone' => '+15550000001',
             'address' => '123 Home St',
             'telecom' => 'phone|+15550000001',
         ]);
@@ -121,7 +121,7 @@ final class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCas
         $this->assertCount(1, $subclass->captured);
         $this->assertSame(
             [
-                '_id'    => 'aaaa',
+                '_id' => 'aaaa',
                 'family' => 'Smith',
             ],
             $subclass->captured[0],
@@ -158,10 +158,10 @@ final class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCas
         };
 
         $input = [
-            '_id'     => 'aaaa',
-            'family'  => 'Smith',
-            'email'   => 'staff@work.com',
-            'phone'   => '+15550000001',
+            '_id' => 'aaaa',
+            'family' => 'Smith',
+            'email' => 'staff@work.com',
+            'phone' => '+15550000001',
             'address' => '456 Office Way',
         ];
         $subclass->invokeCreateOpenEMRSearchParameters($input);
@@ -198,20 +198,20 @@ final class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCas
             {
                 $result = new ProcessingResult();
                 $result->addData([
-                    'uuid'         => 'aaaa-bbbb',
-                    'active'       => '1',
+                    'uuid' => 'aaaa-bbbb',
+                    'active' => '1',
                     'last_updated' => '2026-01-01 00:00:00',
-                    'fname'        => 'Alex',
-                    'lname'        => 'Provider',
-                    'phonew1'      => '+15550000001',
-                    'npi'          => '1234567890',
-                    'street'       => '123 Home St',
-                    'city'         => 'Somewhere',
-                    'zip'          => '02139',
-                    'state'        => 'MA',
-                    'phone'        => '+15550000002',
-                    'phonecell'    => '+15550000003',
-                    'email'        => 'private@example.com',
+                    'fname' => 'Alex',
+                    'lname' => 'Provider',
+                    'phonew1' => '+15550000001',
+                    'npi' => '1234567890',
+                    'street' => '123 Home St',
+                    'city' => 'Somewhere',
+                    'zip' => '02139',
+                    'state' => 'MA',
+                    'phone' => '+15550000002',
+                    'phonecell' => '+15550000003',
+                    'email' => 'private@example.com',
                 ]);
                 if (!$this->isPatientCallerView() || !$result->isValid()) {
                     return $result;

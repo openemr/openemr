@@ -115,7 +115,7 @@ class PatientNameHistoryService extends BaseService
             previous_name_enddate
             FROM patient_history
             WHERE pid = ? AND history_type_key = ?";
-        $results =  QueryUtils::sqlStatementThrowException($sql, [$pid, 'name_history']);
+        $results = QueryUtils::sqlStatementThrowException($sql, [$pid, 'name_history']);
         $rows = [];
         while ($row = sqlFetchArray($results)) {
             $row['formatted_name'] = static::formatPreviousName($row);
@@ -138,7 +138,7 @@ class PatientNameHistoryService extends BaseService
             previous_name_enddate
             FROM patient_history
             WHERE pid = ? AND id = ? AND history_type_key = ?";
-        $result =  sqlQuery($sql, [$pid, $id, 'name_history']);
+        $result = sqlQuery($sql, [$pid, $id, 'name_history']);
         $result['formatted_name'] = static::formatPreviousName($result);
 
         return $result;

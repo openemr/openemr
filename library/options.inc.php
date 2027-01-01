@@ -467,7 +467,7 @@ function genLabResultsTextItem($name, $value, $outtype, $size, $maxlength, $disa
 function genLabResults($frow, $currvalue, $outtype = 0, $disabled = ''): string
 {
     $field_id = $frow['field_id'];
-    $list_id  = $frow['list_id'];
+    $list_id = $frow['list_id'];
     $field_id_esc = text($field_id);
     $under = $outtype == 1 ? "class='under'" : "";
     $s = '';
@@ -597,9 +597,9 @@ function generate_form_field($frow, $currvalue): void
 
     $currescaped = htmlspecialchars($currvalue ?? '', ENT_QUOTES);
 
-    $data_type   = $frow['data_type'];
-    $field_id    = $frow['field_id'];
-    $list_id     = $frow['list_id'] ?? null;
+    $data_type = $frow['data_type'];
+    $field_id = $frow['field_id'];
+    $list_id = $frow['list_id'] ?? null;
     $backup_list = $frow['list_backup_id'] ?? null;
     $edit_options = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : null;
     $form_id = $frow['form_id'] ?? null;
@@ -797,10 +797,10 @@ function generate_form_field($frow, $currvalue): void
             $modtmp = LayoutsUtils::isOption($edit_options, 'F') === false ? 0 : 1;
             $datetimepickerclass = ($frow['validation'] ?? null) === 'past_date' ? '-past' : ( ($frow['validation'] ?? null) === 'future_date' ? '-future' : '' );
             if (!$modtmp) {
-                $dateValue  = oeFormatShortDate(substr($currescaped, 0, 10));
+                $dateValue = oeFormatShortDate(substr($currescaped, 0, 10));
                 echo "<input type='text' size='10' class='datepicker$datetimepickerclass form-control$smallform' name='form_$field_id_esc' id='form_$field_id_esc'" . " value='" .  attr($dateValue)  . "'";
             } else {
-                $dateValue  = DateFormatterUtils::oeFormatDateTime(substr($currescaped, 0, 20), 0);
+                $dateValue = DateFormatterUtils::oeFormatDateTime(substr($currescaped, 0, 20), 0);
                 echo "<input type='text' size='20' class='datetimepicker$datetimepickerclass form-control$smallform' name='form_$field_id_esc' id='form_$field_id_esc'" . " value='" . attr($dateValue) . "'";
             }
         }
@@ -1101,7 +1101,7 @@ function generate_form_field($frow, $currvalue): void
                 $string_maxlength = "maxlength='" . attr($maxlength) . "'";
             }
 
-            $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+            $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
 
             // Added 5-09 by BM - Translate label if applicable
             echo "<tr><td>" . htmlspecialchars(xl_list_label($lrow['title']), ENT_NOQUOTES) . "&nbsp;</td>";
@@ -1135,7 +1135,7 @@ function generate_form_field($frow, $currvalue): void
             $string_maxlength = "maxlength='" . attr($maxlength) . "'";
         }
 
-        $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+        $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
         $lres = sqlStatement("SELECT * FROM list_options " .
         "WHERE list_id = ? AND activity = 1 ORDER BY seq, title", [$list_id]);
         echo "<table class='table'>";
@@ -1214,7 +1214,7 @@ function generate_form_field($frow, $currvalue): void
             $string_maxlength = "maxlength='" . attr($maxlength) . "'";
         }
 
-        $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+        $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
         $lres = sqlStatement("SELECT * FROM list_options " .
         "WHERE list_id = ? AND activity = 1 ORDER BY seq, title", [$list_id]);
         echo "<table class='table'>";
@@ -1390,7 +1390,7 @@ function generate_form_field($frow, $currvalue): void
             $string_maxlength = "maxlength='" . attr($maxlength) . "'";
         }
 
-        $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+        $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
 
         $fldlength = htmlspecialchars((string) $fldlength, ENT_QUOTES);
         $resnote = htmlspecialchars($resnote, ENT_QUOTES);
@@ -1515,7 +1515,7 @@ function generate_form_field($frow, $currvalue): void
     } elseif ($data_type == 40) { // Canvas and related elements for browser-side image drawing.
         // Note you must invoke lbf_canvas_head() (below) to use this field type in a form.
         // Unlike other field types, width and height are in pixels.
-        $canWidth  = intval($frow['fld_length']);
+        $canWidth = intval($frow['fld_length']);
         $canHeight = intval($frow['fld_rows']);
         if (empty($currvalue)) {
             if (preg_match('/\\bimage=([a-zA-Z0-9._-]*)/', (string) $frow['description'], $matches)) {
@@ -1523,7 +1523,7 @@ function generate_form_field($frow, $currvalue): void
                 $currvalue = OEGlobalsBag::getInstance()->getWebRoot() . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
             }
         }
-        $mywidth  = 50 + (max($canWidth, 250));
+        $mywidth = 50 + (max($canWidth, 250));
         $myheight = 31 + (max($canHeight, 261));
         echo "<div>"; // wrapper for myHideOrShow()
         echo "<div id='form_$field_id_esc' style='width:{$mywidth}px; height:{$myheight}px;'></div>";
@@ -1691,10 +1691,10 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
     $currescaped = htmlspecialchars((string) $currvalue, ENT_QUOTES);
 
-    $data_type   = $frow['data_type'];
-    $field_id    = $frow['field_id'] ?? null;
-    $list_id     = $frow['list_id'];
-    $fld_length  = $frow['fld_length'] ?? null;
+    $data_type = $frow['data_type'];
+    $field_id = $frow['field_id'] ?? null;
+    $list_id = $frow['list_id'];
+    $fld_length = $frow['fld_length'] ?? null;
     $backup_list = $frow['list_backup_id'] ?? null;
 
     $description = attr(xl_layout_label($frow['description'] ?? ''));
@@ -1963,7 +1963,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
         echo "<table class='table'>";
         while ($lrow = sqlFetchArray($lres)) {
             $option_id = $lrow['option_id'];
-            $fldlength = empty($fld_length) ?  20 : $fld_length;
+            $fldlength = empty($fld_length) ? 20 : $fld_length;
             echo "<tr><td>" . htmlspecialchars(xl_list_label($lrow['title']), ENT_NOQUOTES) . "&nbsp;</td>";
             $fldlength = htmlspecialchars((string) $fldlength, ENT_QUOTES);
             $inputValue = htmlspecialchars($avalue[$option_id], ENT_QUOTES);
@@ -1985,7 +1985,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             }
         }
 
-        $fldlength = empty($fld_length) ?  20 : $fld_length;
+        $fldlength = empty($fld_length) ? 20 : $fld_length;
         $lres = sqlStatement("SELECT * FROM list_options " .
         "WHERE list_id = ? AND activity = 1 ORDER BY seq, title", [$list_id]);
         echo "<table class='table'>";
@@ -2047,7 +2047,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             }
         }
 
-        $fldlength = empty($fld_length) ?  20 : $fld_length;
+        $fldlength = empty($fld_length) ? 20 : $fld_length;
         $lres = sqlStatement("SELECT * FROM list_options " .
         "WHERE list_id = ? AND activity = 1 ORDER BY seq, title", [$list_id]);
         echo "<table class='table'>";
@@ -2151,7 +2151,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
                 break;
         }
 
-        $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+        $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
         echo "<table class='table'>";
         echo "<tr>";
         $fldlength = htmlspecialchars((string) $fldlength, ENT_QUOTES);
@@ -2335,9 +2335,9 @@ function generate_display_field($frow, $currvalue): string
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-    $data_type  = $frow['data_type'];
-    $field_id   = $frow['field_id'] ?? null;
-    $list_id    = $frow['list_id'];
+    $data_type = $frow['data_type'];
+    $field_id = $frow['field_id'] ?? null;
+    $list_id = $frow['list_id'];
     $backup_list = $frow['list_backup_id'] ?? null;
     $show_unchecked_arr = [];
     getLayoutProperties($frow['form_id'] ?? null, $show_unchecked_arr, 'grp_unchecked', "1");
@@ -2829,8 +2829,8 @@ function generate_plaintext_field($frow, $currvalue)
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $data_type = $frow['data_type'];
-    $field_id  = $frow['field_id'] ?? null;
-    $list_id   = $frow['list_id'];
+    $field_id = $frow['field_id'] ?? null;
+    $list_id = $frow['list_id'];
     $backup_list = $frow['backup_list'] ?? null;
     $edit_options = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : null;
     $s = '';
@@ -3314,11 +3314,11 @@ function isSkipped(&$frow, $currvalue)
         return false;
     }
 
-    $skiprows  = unserialize($frow['conditions'], ['allowed_classes' => false]);
+    $skiprows = unserialize($frow['conditions'], ['allowed_classes' => false]);
     $prevandor = '';
-    $prevcond  = false;
-    $datatype  = $frow['data_type'];
-    $action    = 'skip'; // default action if none specified
+    $prevcond = false;
+    $datatype = $frow['data_type'];
+    $action = 'skip'; // default action if none specified
 
     foreach ($skiprows as $key => $skiprow) {
         // id         referenced field id
@@ -3342,12 +3342,12 @@ function isSkipped(&$frow, $currvalue)
             error_log("Function isSkipped() cannot find skip source field '" . errorLogEscape($id) . "'.");
             continue;
         }
-        $itemid   = $skiprow['itemid'];
+        $itemid = $skiprow['itemid'];
         $operator = $skiprow['operator'];
-        $skipval  = $skiprow['value'];
+        $skipval = $skiprow['value'];
         $srcvalue = $sk_layout_items[$id]['value'];
         $src_datatype = $sk_layout_items[$id]['row']['data_type'];
-        $src_list_id  = $sk_layout_items[$id]['row']['list_id'];
+        $src_list_id = $sk_layout_items[$id]['row']['list_id'];
 
         // Some data types use itemid and we have to dig for their value.
         if ($src_datatype == 21 && $src_list_id) { // array of checkboxes
@@ -3457,12 +3457,12 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
 
         while ($frow = sqlFetchArray($fres)) {
             $this_group = $frow['group_id'];
-            $titlecols  = $frow['titlecols'];
-            $datacols   = $frow['datacols'];
-            $data_type  = $frow['data_type'];
-            $field_id   = $frow['field_id'];
-            $list_id    = $frow['list_id'];
-            $currvalue  = '';
+            $titlecols = $frow['titlecols'];
+            $datacols = $frow['datacols'];
+            $data_type = $frow['data_type'];
+            $field_id = $frow['field_id'];
+            $list_id = $frow['list_id'];
+            $currvalue = '';
             $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
             $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
             $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
@@ -3697,13 +3697,13 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
 
             // This loops once per field within a given group.
             while ($group_fields = sqlFetchArray($group_fields_query)) {
-                $titlecols     = $group_fields['titlecols'];
-                $datacols      = $group_fields['datacols'];
-                $data_type     = $group_fields['data_type'];
-                $field_id      = $group_fields['field_id'];
-                $list_id       = $group_fields['list_id'];
-                $currvalue     = '';
-                $edit_options  = is_string($group_fields['edit_options']) ? $group_fields['edit_options'] : null;
+                $titlecols = $group_fields['titlecols'];
+                $datacols = $group_fields['datacols'];
+                $data_type = $group_fields['data_type'];
+                $field_id = $group_fields['field_id'];
+                $list_id = $group_fields['list_id'];
+                $currvalue = '';
+                $edit_options = is_string($group_fields['edit_options']) ? $group_fields['edit_options'] : null;
                 $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
                 $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
                 $span_col_row = LayoutsUtils::isOption($edit_options, 'SP');
@@ -3998,14 +3998,14 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
 
             // This loops once per field within a given group.
             while ($group_fields = sqlFetchArray($group_fields_query)) {
-                $titlecols  = $group_fields['titlecols'];
-                $datacols   = $group_fields['datacols'];
-                $data_type  = $group_fields['data_type'];
-                $field_id   = $group_fields['field_id'];
-                $list_id    = $group_fields['list_id'];
+                $titlecols = $group_fields['titlecols'];
+                $datacols = $group_fields['datacols'];
+                $data_type = $group_fields['data_type'];
+                $field_id = $group_fields['field_id'];
+                $list_id = $group_fields['list_id'];
                 $backup_list = $group_fields['list_backup_id'];
-                $currvalue  = '';
-                $action     = 'skip';
+                $currvalue = '';
+                $action = 'skip';
                 $edit_options = is_string($group_fields['edit_options']) ? $group_fields['edit_options'] : null;
                 $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
                 $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
@@ -4155,8 +4155,8 @@ function get_layout_form_value($frow, $prefix = 'form_')
 {
     $maxlength = empty($frow['max_length']) ? 0 : intval($frow['max_length']);
     $data_type = $frow['data_type'];
-    $field_id  = $frow['field_id'];
-    $value  = '';
+    $field_id = $frow['field_id'];
+    $value = '';
     if (isset($_POST["$prefix$field_id"])) {
         if ($data_type == 4) {
             $modtmp = LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'F') === false ? 0 : 1;
@@ -4310,13 +4310,13 @@ function generate_layout_validation($form_id): void
 
         while ($frow = sqlFetchArray($fres)) {
             $data_type = $frow['data_type'];
-            $field_id  = $frow['field_id'];
-            $fldtitle  = $frow['title'];
+            $field_id = $frow['field_id'];
+            $fldtitle = $frow['title'];
             if (!$fldtitle) {
-                $fldtitle  = $frow['description'];
+                $fldtitle = $frow['description'];
             }
 
-            $fldname   = attr("form_$field_id");
+            $fldname = attr("form_$field_id");
 
             if ($data_type == 40) {
                 $fldid = "form_" . $field_id;
@@ -4666,7 +4666,7 @@ function lbf_current_value($frow, $formid, $encounter)
     global $pid;
     $formname = $frow['form_id'];
     $field_id = $frow['field_id'];
-    $source   = $frow['source'];
+    $source = $frow['source'];
     $currvalue = '';
     $deffname = $formname . '_default_' . $field_id;
     if ($source == 'D' || $source == 'H') {

@@ -45,10 +45,10 @@ final class CalendarViewModelTest extends TestCase
      */
     public static function dayOfWeekListProvider(): iterable
     {
-        yield 'Sunday-first'    => [0, [0, 1, 2, 3, 4, 5, 6]];
-        yield 'Monday-first'    => [1, [1, 2, 3, 4, 5, 6, 0]];
+        yield 'Sunday-first' => [0, [0, 1, 2, 3, 4, 5, 6]];
+        yield 'Monday-first' => [1, [1, 2, 3, 4, 5, 6, 0]];
         yield 'Wednesday-first' => [3, [3, 4, 5, 6, 0, 1, 2]];
-        yield 'Saturday-first'  => [6, [6, 0, 1, 2, 3, 4, 5]];
+        yield 'Saturday-first' => [6, [6, 0, 1, 2, 3, 4, 5]];
     }
 
     /**
@@ -71,9 +71,9 @@ final class CalendarViewModelTest extends TestCase
      */
     public static function outOfRangeFirstDayProvider(): iterable
     {
-        yield 'negative'      => [-1, [0, 1, 2, 3, 4, 5, 6]];
+        yield 'negative' => [-1, [0, 1, 2, 3, 4, 5, 6]];
         yield 'beyond Saturday' => [7,  [0, 1, 2, 3, 4, 5, 6]];
-        yield 'far out'       => [42, [0, 1, 2, 3, 4, 5, 6]];
+        yield 'far out' => [42, [0, 1, 2, 3, 4, 5, 6]];
     }
 
     public function testViewTypeIsPrintViewDistinguishesScreenAndPrintVariants(): void
@@ -120,16 +120,16 @@ final class CalendarViewModelTest extends TestCase
     public static function eventClassPerViewProvider(): iterable
     {
         // [catid, day-class, week-class, month-class]
-        yield 'catid 0 (default)'  => [0,  'event_appointment', 'event_appointment', 'event_appointment'];
-        yield 'catid 1 NO-SHOW'    => [1,  'event_noshow',      'event_noshow',      'event_noshow'];
-        yield 'catid 2 IN'         => [2,  'event_in',          'event_in',          'event_in'];
-        yield 'catid 3 OUT'        => [3,  'event_out',         'event_out',         'event_out'];
-        yield 'catid 4 VACATION'   => [4,  'event_reserved',    'event_reserved',    'event_reserved'];
-        yield 'catid 6 HOLIDAY'    => [6,  'event_holiday',     'event_holiday',     'event_holiday hiddenevent'];
-        yield 'catid 8 LUNCH'      => [8,  'event_reserved',    'event_reserved',    'event_reserved'];
-        yield 'catid 11 RESERVED'  => [11, 'event_reserved',    'event_reserved',    'event_reserved'];
+        yield 'catid 0 (default)' => [0,  'event_appointment', 'event_appointment', 'event_appointment'];
+        yield 'catid 1 NO-SHOW' => [1,  'event_noshow',      'event_noshow',      'event_noshow'];
+        yield 'catid 2 IN' => [2,  'event_in',          'event_in',          'event_in'];
+        yield 'catid 3 OUT' => [3,  'event_out',         'event_out',         'event_out'];
+        yield 'catid 4 VACATION' => [4,  'event_reserved',    'event_reserved',    'event_reserved'];
+        yield 'catid 6 HOLIDAY' => [6,  'event_holiday',     'event_holiday',     'event_holiday hiddenevent'];
+        yield 'catid 8 LUNCH' => [8,  'event_reserved',    'event_reserved',    'event_reserved'];
+        yield 'catid 11 RESERVED' => [11, 'event_reserved',    'event_reserved',    'event_reserved'];
         yield 'catid 99 week-only' => [99, 'event_appointment', 'event_holiday',     'event_appointment'];
-        yield 'catid 42 unknown'   => [42, 'event_appointment', 'event_appointment', 'event_appointment'];
+        yield 'catid 42 unknown' => [42, 'event_appointment', 'event_appointment', 'event_appointment'];
     }
 
     public function testTranslatedCategoryNameOverridesSpecialCategories(): void
@@ -171,13 +171,13 @@ final class CalendarViewModelTest extends TestCase
      */
     public static function patientNameProvider(): iterable
     {
-        yield 'lname, fname'         => ['Doe, Jane',    ['lname' => 'Doe',   'fname' => 'Jane']];
+        yield 'lname, fname' => ['Doe, Jane',    ['lname' => 'Doe',   'fname' => 'Jane']];
         yield 'no space after comma' => ['Doe,Jane',     ['lname' => 'Doe',   'fname' => 'Jane']];
-        yield 'extra space'          => ['Doe,   Jane',  ['lname' => 'Doe',   'fname' => 'Jane']];
-        yield 'no comma'             => ['Doe',          ['lname' => 'Doe',   'fname' => '']];
-        yield 'empty string'         => ['',             ['lname' => '',      'fname' => '']];
-        yield 'null'                 => [null,           ['lname' => '',      'fname' => '']];
-        yield 'three commas'         => ['a, b, c',      ['lname' => 'a',     'fname' => 'b, c']];
+        yield 'extra space' => ['Doe,   Jane',  ['lname' => 'Doe',   'fname' => 'Jane']];
+        yield 'no comma' => ['Doe',          ['lname' => 'Doe',   'fname' => '']];
+        yield 'empty string' => ['',             ['lname' => '',      'fname' => '']];
+        yield 'null' => [null,           ['lname' => '',      'fname' => '']];
+        yield 'three commas' => ['a, b, c',      ['lname' => 'a',     'fname' => 'b, c']];
     }
 
     public function testBuildMiniCalendarShapesForMarch2026SundayFirst(): void
@@ -340,10 +340,10 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'eid'         => 42,
+            'eid' => 42,
             'alldayevent' => 1,
-            'startTime'   => '14:30:00',  // ignored when alldayevent=1
-            'duration'    => 1800,          // ignored when alldayevent=1
+            'startTime' => '14:30:00',  // ignored when alldayevent=1
+            'duration' => 1800,          // ignored when alldayevent=1
         ];
 
         // Clinic is 9:00 (540 min) to 17:00 (1020 min). First slot at 9:00.
@@ -370,8 +370,8 @@ final class CalendarViewModelTest extends TestCase
 
         $event = [
             'alldayevent' => 0,
-            'startTime'   => '10:15:00',
-            'duration'    => 1800,
+            'startTime' => '10:15:00',
+            'duration' => 1800,
         ];
 
         $result = $vm->normalizeAllDayEvent($event, ['hour' => 9, 'minute' => 0], 540, 1020);
@@ -734,8 +734,8 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 5,
-            'startTime'    => '09:30:00',
+            'catid' => 5,
+            'startTime' => '09:30:00',
             'patient_name' => 'Doe, Jane',
         ];
 
@@ -751,8 +751,8 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 1,  // NO-SHOW
-            'startTime'    => '10:00:00',
+            'catid' => 1,  // NO-SHOW
+            'startTime' => '10:00:00',
             'patient_name' => 'Doe, Jane',
         ];
 
@@ -766,9 +766,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'     => 4,  // VACATION
+            'catid' => 4,  // VACATION
             'startTime' => '00:00:00',
-            'hometext'  => '',
+            'hometext' => '',
         ];
 
         $content = $vm->buildMonthPrintEventContent($event, '2026-03-15', 1);
@@ -783,9 +783,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'     => 8,  // LUNCH
+            'catid' => 8,  // LUNCH
             'startTime' => '12:00:00',
-            'hometext'  => 'cafeteria',
+            'hometext' => 'cafeteria',
         ];
 
         $content = $vm->buildMonthPrintEventContent($event, '2026-03-15', 1);
@@ -801,11 +801,11 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'           => 5,
-            'startTime'       => '09:00:00',
-            'patient_name'    => 'Doe, Jane',
+            'catid' => 5,
+            'startTime' => '09:00:00',
+            'patient_name' => 'Doe, Jane',
             'patient_address' => '123 Main',
-            'hometext'        => 'follow-up',
+            'hometext' => 'follow-up',
         ];
 
         $content = $vm->buildMonthPrintEventContent($event, '2026-03-15', 5);
@@ -838,9 +838,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 4,  // VACATION
-            'startTime'  => '09:00:00',
-            'hometext'   => 'beach',
+            'catid' => 4,  // VACATION
+            'startTime' => '09:00:00',
+            'hometext' => 'beach',
             'recurrtype' => 0,
         ];
 
@@ -855,9 +855,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 8,  // LUNCH
-            'startTime'  => '12:00:00',
-            'hometext'   => '',
+            'catid' => 8,  // LUNCH
+            'startTime' => '12:00:00',
+            'hometext' => '',
             'recurrtype' => 1,
         ];
 
@@ -873,12 +873,12 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 5,
-            'startTime'    => '09:30:00',
-            'pid'          => 100,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'apptstatus'   => '-',
-            'recurrtype'   => 0,
+            'apptstatus' => '-',
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildDayPrintEventContent($event, 1, true, '/tpl/img');
@@ -893,13 +893,13 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 5,
-            'startTime'    => '09:30:00',
-            'pid'          => 100,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'apptstatus'   => '-',
-            'title'        => 'Visit',
-            'recurrtype'   => 0,
+            'apptstatus' => '-',
+            'title' => 'Visit',
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildDayPrintEventContent($event, 2, true, '/tpl/img');
@@ -914,14 +914,14 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 5,
-            'startTime'    => '09:30:00',
-            'pid'          => 100,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'apptstatus'   => '-',
-            'title'        => 'Visit',
-            'hometext'     => 'follow-up',
-            'recurrtype'   => 0,
+            'apptstatus' => '-',
+            'title' => 'Visit',
+            'hometext' => 'follow-up',
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildDayPrintEventContent($event, 4, true, '/tpl/img');
@@ -936,12 +936,12 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 1,  // NO-SHOW
-            'startTime'    => '09:00:00',
-            'pid'          => 100,
+            'catid' => 1,  // NO-SHOW
+            'startTime' => '09:00:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'apptstatus'   => '-',
-            'recurrtype'   => 0,
+            'apptstatus' => '-',
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildDayPrintEventContent($event, 2, true, '/tpl/img');
@@ -955,10 +955,10 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 5,
-            'startTime'  => '09:00:00',
-            'pid'        => null,  // no patient
-            'catname'    => 'Office Visit',
+            'catid' => 5,
+            'startTime' => '09:00:00',
+            'pid' => null,  // no patient
+            'catname' => 'Office Visit',
             'apptstatus' => '',
             'recurrtype' => 0,
         ];
@@ -978,9 +978,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::WeekPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 4,  // VACATION
-            'startTime'  => '09:00:00',
-            'hometext'   => 'beach',
+            'catid' => 4,  // VACATION
+            'startTime' => '09:00:00',
+            'hometext' => 'beach',
             'recurrtype' => 0,
         ];
 
@@ -996,9 +996,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::WeekPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 8,  // LUNCH
-            'startTime'  => '13:30:00',
-            'hometext'   => '',
+            'catid' => 8,  // LUNCH
+            'startTime' => '13:30:00',
+            'hometext' => '',
             'recurrtype' => 0,
         ];
 
@@ -1015,13 +1015,13 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::WeekPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 5,
-            'startTime'    => '09:30:00',
-            'pid'          => 100,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'title'        => 'Visit',
-            'hometext'     => 'follow-up',
-            'recurrtype'   => 0,
+            'title' => 'Visit',
+            'hometext' => 'follow-up',
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildWeekPrintEventContent($event, '2026-03-15', 4, '/tpl/img');
@@ -1036,9 +1036,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::WeekPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 11,  // RESERVED
-            'startTime'  => '08:00:00',
-            'hometext'   => '',
+            'catid' => 11,  // RESERVED
+            'startTime' => '08:00:00',
+            'hometext' => '',
             'recurrtype' => 1,
         ];
 
@@ -1053,11 +1053,11 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::WeekPrint, firstDayOfWeek: 0);
 
         $event = [
-            'catid'        => 1,  // NO-SHOW
-            'startTime'    => '09:00:00',
-            'pid'          => 100,
+            'catid' => 1,  // NO-SHOW
+            'startTime' => '09:00:00',
+            'pid' => 100,
             'patient_name' => 'Doe, Jane',
-            'recurrtype'   => 0,
+            'recurrtype' => 0,
         ];
 
         $content = $vm->buildWeekPrintEventContent($event, '2026-03-15', 1, '/tpl/img');
@@ -1070,12 +1070,12 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 4,  // VACATION
-            'startTime'              => '00:00:00',
-            'hometext'               => 'beach',
-            'catname'                => 'Vacation',
-            'tooltip_date_prefix'    => 'Sunday, 15 Mar 2026',
-            'facility_row'           => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#ffffff'],
+            'catid' => 4,  // VACATION
+            'startTime' => '00:00:00',
+            'hometext' => 'beach',
+            'catname' => 'Vacation',
+            'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#ffffff'],
         ];
 
         $result = $vm->buildMonthScreenEventContent($event, '2026-03-15', 1, '/tpl/img', '/openemr');
@@ -1092,18 +1092,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'               => 5,
-            'startTime'           => '09:30:00',
-            'pid'                 => 42,
-            'patient_name'        => 'Doe, Jane',
-            'patient_age'         => 30,
-            'patient_dob'         => '1996-01-15',
-            'patient_address'     => '123 Main',
-            'hometext'            => 'follow-up',
-            'catname'             => 'Office Visit',
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 42,
+            'patient_name' => 'Doe, Jane',
+            'patient_age' => 30,
+            'patient_dob' => '1996-01-15',
+            'patient_address' => '123 Main',
+            'hometext' => 'follow-up',
+            'catname' => 'Office Visit',
             'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
-            'facility_row'        => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
-            'timeAnchorHtml'      => "<a class='event_time'>9:30am</a>",
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
+            'timeAnchorHtml' => "<a class='event_time'>9:30am</a>",
         ];
 
         $result = $vm->buildMonthScreenEventContent($event, '2026-03-15', 4, '/tpl/img', '/openemr');
@@ -1125,17 +1125,17 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 5,
-            'startTime'              => '14:00:00',
-            'gid'                    => 7,
-            'group_name'             => 'Group Therapy',
-            'group_type_name'        => 'Weekly',
-            'group_counselors_text'  => 'Dr. Smith',
-            'catname'                => 'Office Visit',
-            'hometext'               => '',
-            'tooltip_date_prefix'    => 'Sunday, 15 Mar 2026',
-            'facility_row'           => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
-            'timeAnchorHtml'         => "<a class='event_time'>2pm</a>",
+            'catid' => 5,
+            'startTime' => '14:00:00',
+            'gid' => 7,
+            'group_name' => 'Group Therapy',
+            'group_type_name' => 'Weekly',
+            'group_counselors_text' => 'Dr. Smith',
+            'catname' => 'Office Visit',
+            'hometext' => '',
+            'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
+            'timeAnchorHtml' => "<a class='event_time'>2pm</a>",
         ];
 
         $result = $vm->buildMonthScreenEventContent($event, '2026-03-15', 1, '/tpl/img', '/openemr');
@@ -1155,16 +1155,16 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 7,  // Clinic closed
-            'startTime'              => '00:00:00',
-            'pid'                    => null,
-            'gid'                    => null,
-            'title'                  => 'Christmas Eve',
-            'catname'                => 'Closed',
-            'hometext'               => '',
-            'tooltip_date_prefix'    => 'Thursday, 24 Dec 2026',
-            'facility_row'           => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
-            'timeAnchorHtml'         => "<a class='event_time'>12am</a>",
+            'catid' => 7,  // Clinic closed
+            'startTime' => '00:00:00',
+            'pid' => null,
+            'gid' => null,
+            'title' => 'Christmas Eve',
+            'catname' => 'Closed',
+            'hometext' => '',
+            'tooltip_date_prefix' => 'Thursday, 24 Dec 2026',
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
+            'timeAnchorHtml' => "<a class='event_time'>12am</a>",
         ];
 
         $result = $vm->buildMonthScreenEventContent($event, '2026-12-24', 1, '/tpl/img', '/openemr');
@@ -1179,15 +1179,15 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 5,
-            'startTime'              => '09:00:00',
-            'pid'                    => null,
-            'gid'                    => null,
-            'catname'                => 'Office Visit',
-            'hometext'               => '',
-            'tooltip_date_prefix'    => 'Sunday, 15 Mar 2026',
-            'facility_row'           => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
-            'timeAnchorHtml'         => "<a class='event_time'>9am</a>",
+            'catid' => 5,
+            'startTime' => '09:00:00',
+            'pid' => null,
+            'gid' => null,
+            'catname' => 'Office Visit',
+            'hometext' => '',
+            'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
+            'timeAnchorHtml' => "<a class='event_time'>9am</a>",
         ];
 
         $result = $vm->buildMonthScreenEventContent($event, '2026-03-15', 1, '/tpl/img', '/openemr');
@@ -1203,18 +1203,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Month, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 1,  // NO-SHOW
-            'startTime'              => '09:00:00',
-            'pid'                    => 42,
-            'patient_name'           => 'Doe, Jane',
-            'patient_age'            => 30,
-            'patient_dob'            => '1996-01-15',
-            'patient_address'        => '',
-            'catname'                => 'Office Visit',
-            'hometext'               => '',
-            'tooltip_date_prefix'    => 'Sunday, 15 Mar 2026',
-            'facility_row'           => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
-            'timeAnchorHtml'         => '',
+            'catid' => 1,  // NO-SHOW
+            'startTime' => '09:00:00',
+            'pid' => 42,
+            'patient_name' => 'Doe, Jane',
+            'patient_age' => 30,
+            'patient_dob' => '1996-01-15',
+            'patient_address' => '',
+            'catname' => 'Office Visit',
+            'hometext' => '',
+            'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
+            'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
+            'timeAnchorHtml' => '',
         ];
 
         // Style 1 = lname only, so the strike wraps just "Doe".
@@ -1231,9 +1231,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 4,  // VACATION
-            'startTime'  => '09:00:00',
-            'hometext'   => 'beach',
+            'catid' => 4,  // VACATION
+            'startTime' => '09:00:00',
+            'hometext' => 'beach',
             'recurrtype' => 0,
             'tooltip_date_prefix' => 'Sunday, 15 Mar 2026',
             'facility_row' => ['name' => 'Main Clinic', 'id' => 1, 'color' => '#fff'],
@@ -1255,9 +1255,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 8,  // LUNCH
-            'startTime'  => '12:00:00',
-            'hometext'   => '',
+            'catid' => 8,  // LUNCH
+            'startTime' => '12:00:00',
+            'hometext' => '',
             'recurrtype' => 1,
             'tooltip_date_prefix' => '',
             'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
@@ -1276,18 +1276,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'catid'               => 5,
-            'startTime'           => '09:30:00',
-            'pid'                 => 42,
-            'patient_name'        => 'Doe, Jane',
-            'patient_age'         => 30,
-            'patient_dob'         => '1996-01-15',
-            'patient_address'     => '',
-            'apptstatus'          => '-',
-            'recurrtype'          => 0,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 42,
+            'patient_name' => 'Doe, Jane',
+            'patient_age' => 30,
+            'patient_dob' => '1996-01-15',
+            'patient_address' => '',
+            'apptstatus' => '-',
+            'recurrtype' => 0,
             'tooltip_date_prefix' => '',
-            'facility_row'        => ['name' => '', 'id' => 0, 'color' => ''],
-            'timeAnchorHtml'      => "<a class='event_time'>9:30</a>",
+            'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
+            'timeAnchorHtml' => "<a class='event_time'>9:30</a>",
         ];
 
         $result = $vm->buildDayScreenEventContent($event, 2, '/tpl/img', '/openemr', true);
@@ -1308,18 +1308,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 5,
-            'startTime'              => '14:00:00',
-            'gid'                    => 7,
-            'group_name'             => 'Group Therapy',
-            'group_type_name'        => 'Weekly',
-            'catname'                => 'Office Visit',
-            'hometext'               => '',
-            'apptstatus'             => '',
-            'recurrtype'             => 0,
-            'tooltip_date_prefix'    => '',
-            'facility_row'           => ['name' => '', 'id' => 0, 'color' => ''],
-            'timeAnchorHtml'         => "<a class='event_time'>2pm</a>",
+            'catid' => 5,
+            'startTime' => '14:00:00',
+            'gid' => 7,
+            'group_name' => 'Group Therapy',
+            'group_type_name' => 'Weekly',
+            'catname' => 'Office Visit',
+            'hometext' => '',
+            'apptstatus' => '',
+            'recurrtype' => 0,
+            'tooltip_date_prefix' => '',
+            'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
+            'timeAnchorHtml' => "<a class='event_time'>2pm</a>",
         ];
 
         $result = $vm->buildDayScreenEventContent($event, 1, '/tpl/img', '/openemr', true);
@@ -1336,18 +1336,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
         $event = [
-            'catid'                  => 7,
-            'startTime'              => '00:00:00',
-            'pid'                    => null,
-            'gid'                    => null,
-            'title'                  => 'Christmas Day',
-            'catname'                => 'Closed',
-            'hometext'               => '',
-            'apptstatus'             => '',
-            'recurrtype'             => 0,
-            'tooltip_date_prefix'    => '',
-            'facility_row'           => ['name' => '', 'id' => 0, 'color' => ''],
-            'timeAnchorHtml'         => "<a class='event_time'>12am</a>",
+            'catid' => 7,
+            'startTime' => '00:00:00',
+            'pid' => null,
+            'gid' => null,
+            'title' => 'Christmas Day',
+            'catname' => 'Closed',
+            'hometext' => '',
+            'apptstatus' => '',
+            'recurrtype' => 0,
+            'tooltip_date_prefix' => '',
+            'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
+            'timeAnchorHtml' => "<a class='event_time'>12am</a>",
         ];
 
         $result = $vm->buildDayScreenEventContent($event, 1, '/tpl/img', '/openemr', true);
@@ -1361,18 +1361,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Week, firstDayOfWeek: 0);
 
         $event = [
-            'catid'               => 5,
-            'startTime'           => '09:30:00',
-            'pid'                 => 42,
-            'patient_name'        => 'Doe, Jane',
-            'patient_age'         => 30,
-            'patient_dob'         => '1996-01-15',
-            'patient_address'     => '',
-            'apptstatus'          => '-',
-            'recurrtype'          => 0,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 42,
+            'patient_name' => 'Doe, Jane',
+            'patient_age' => 30,
+            'patient_dob' => '1996-01-15',
+            'patient_address' => '',
+            'apptstatus' => '-',
+            'recurrtype' => 0,
             'tooltip_date_prefix' => '',
-            'facility_row'        => ['name' => '', 'id' => 0, 'color' => ''],
-            'timeAnchorHtml'      => '',
+            'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
+            'timeAnchorHtml' => '',
         ];
 
         // apptToggle="-toggled" → wrapper becomes <span class='appointment-toggled'>
@@ -1390,18 +1390,18 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Week, firstDayOfWeek: 0);
 
         $event = [
-            'catid'               => 5,
-            'startTime'           => '09:30:00',
-            'pid'                 => 42,
-            'patient_name'        => 'Doe, Jane',
-            'patient_age'         => 30,
-            'patient_dob'         => '1996-01-15',
-            'patient_address'     => '',
-            'apptstatus'          => '',
-            'recurrtype'          => 0,
+            'catid' => 5,
+            'startTime' => '09:30:00',
+            'pid' => 42,
+            'patient_name' => 'Doe, Jane',
+            'patient_age' => 30,
+            'patient_dob' => '1996-01-15',
+            'patient_address' => '',
+            'apptstatus' => '',
+            'recurrtype' => 0,
             'tooltip_date_prefix' => '',
-            'facility_row'        => ['name' => '', 'id' => 0, 'color' => ''],
-            'timeAnchorHtml'      => '',
+            'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],
+            'timeAnchorHtml' => '',
         ];
 
         $result = $vm->buildWeekScreenEventContent($event, 1, '/tpl/img', '/openemr');
@@ -1417,9 +1417,9 @@ final class CalendarViewModelTest extends TestCase
         $vm = new CalendarViewModel(viewType: ViewType::Week, firstDayOfWeek: 0);
 
         $event = [
-            'catid'      => 4,
-            'startTime'  => '09:00:00',
-            'hometext'   => '',
+            'catid' => 4,
+            'startTime' => '09:00:00',
+            'hometext' => '',
             'recurrtype' => 0,
             'tooltip_date_prefix' => '',
             'facility_row' => ['name' => '', 'id' => 0, 'color' => ''],

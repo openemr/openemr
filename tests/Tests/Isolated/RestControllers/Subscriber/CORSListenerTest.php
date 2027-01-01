@@ -239,7 +239,7 @@ final class CORSListenerTest extends TestCase
 
         $perClient = [
             self::SMART_APP_CLIENT_ID => [self::SMART_APP_ORIGIN],
-            self::ATTACKER_CLIENT_ID  => [self::ATTACKER_ORIGIN],
+            self::ATTACKER_CLIENT_ID => [self::ATTACKER_ORIGIN],
         ];
         $normalizedPerClient = [];
         foreach ($perClient as $clientId => $origins) {

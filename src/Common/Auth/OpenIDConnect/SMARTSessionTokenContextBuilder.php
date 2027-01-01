@@ -213,7 +213,7 @@ class SMARTSessionTokenContextBuilder
     private function hasScope(array $scopes, string $searchScope): bool
     {
         // Verify scope and make sure openid exists.
-        $valid  = false;
+        $valid = false;
 
         foreach ($scopes as $scope) {
             if ($scope->getIdentifier() == $searchScope) {

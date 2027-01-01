@@ -57,7 +57,7 @@ class DocumentService extends BaseService
             return false;
         }
 
-        $categoriesSql  = "  SELECT parent, id";
+        $categoriesSql = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
         $categoriesSql .= "    WHERE replace(LOWER(name), ' ', '') = ?";
 
@@ -95,7 +95,7 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
         $lastInPath = end($docPathParts);
 
-        $sql  = "  SELECT id";
+        $sql = "  SELECT id";
         $sql .= "    FROM categories";
         $sql .= "    WHERE replace(LOWER(name), ' ', '') = ?";
 
@@ -111,7 +111,7 @@ class DocumentService extends BaseService
 
         $categoryId = $this->getLastIdOfPath($path);
 
-        $documentsSql  = " SELECT doc.id, doc.mimetype, doc.docdate, doc.name, doc.hash";
+        $documentsSql = " SELECT doc.id, doc.mimetype, doc.docdate, doc.name, doc.hash";
         $documentsSql .= " FROM documents doc";
         $documentsSql .= " JOIN categories_to_documents ctd on ctd.document_id = doc.id";
         $documentsSql .= " WHERE ctd.category_id = ? and doc.foreign_id = ? and doc.deleted = 0";
@@ -123,9 +123,9 @@ class DocumentService extends BaseService
             $fileResults[] = [
                 "filename" => $row["name"],
                 "hash" => $row["hash"],
-                "id" =>  $row["id"],
-                "mimetype" =>  $row["mimetype"],
-                "docdate" =>  $row["docdate"]
+                "id" => $row["id"],
+                "mimetype" => $row["mimetype"],
+                "docdate" => $row["docdate"]
             ];
         }
         return $fileResults;
@@ -285,7 +285,7 @@ class DocumentService extends BaseService
                 $sql .= " LIMIT " . $limit;
             }
             $username = $this->getSession()?->get('authUser');
-            $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+            $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
             while ($row = sqlFetchArray($statementResults)) {
                 // if the current user cannot access the document we do not allow it be passed back as a reference.
                 $document = new \Document($row['id']);

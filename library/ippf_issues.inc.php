@@ -65,7 +65,7 @@ function issue_ippf_gcac_save($issue): void
     "WHERE form_id = 'GCA' AND uor > 0 AND field_id != '' AND edit_options != 'H' " .
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
+        $field_id = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
         // `$field_id` is persisted by the layout editor and spliced into the
         // SET clause below; validate it resolves to a real column of the
         // target table before concatenating.
@@ -113,13 +113,13 @@ function issue_ippf_gcac_form($issue, $thispid): void
 
     while ($frow = sqlFetchArray($fres)) {
         $this_group = $frow['group_id'];
-        $titlecols  = $frow['titlecols'];
-        $datacols   = $frow['datacols'];
-        $data_type  = $frow['data_type'];
-        $field_id   = $frow['field_id'];
-        $list_id    = $frow['list_id'];
+        $titlecols = $frow['titlecols'];
+        $datacols = $frow['datacols'];
+        $data_type = $frow['data_type'];
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'];
 
-        $currvalue  = '';
+        $currvalue = '';
 
         if ($frow['edit_options'] == 'H') {
             // This data comes from static history
@@ -135,7 +135,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
         // Handle a data category (group) change.
         if (strcmp((string) $this_group, (string) $last_group) != 0) {
             ippf_end_group();
-            $group_seq  = 'gca' . substr((string) $this_group, 0, 1);
+            $group_seq = 'gca' . substr((string) $this_group, 0, 1);
             $group_name = $grparr[$this_group]['grp_title'];
             $last_group = $this_group;
             echo "<br /><span class='bold'><input type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " .
@@ -222,7 +222,7 @@ function issue_ippf_con_save($issue): void
     "WHERE form_id = 'CON' AND uor > 0 AND field_id != '' AND edit_options != 'H' " .
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
+        $field_id = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
         // `$field_id` is persisted by the layout editor and spliced into the
         // SET clause below; validate it resolves to a real column of the
         // target table before concatenating.
@@ -270,13 +270,13 @@ function issue_ippf_con_form($issue, $thispid): void
 
     while ($frow = sqlFetchArray($fres)) {
         $this_group = $frow['group_id'];
-        $titlecols  = $frow['titlecols'];
-        $datacols   = $frow['datacols'];
-        $data_type  = $frow['data_type'];
-        $field_id   = $frow['field_id'];
-        $list_id    = $frow['list_id'];
+        $titlecols = $frow['titlecols'];
+        $datacols = $frow['datacols'];
+        $data_type = $frow['data_type'];
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'];
 
-        $currvalue  = '';
+        $currvalue = '';
 
         if ($frow['edit_options'] == 'H') {
             // This data comes from static history
@@ -292,7 +292,7 @@ function issue_ippf_con_form($issue, $thispid): void
         // Handle a data category (group) change.
         if (strcmp((string) $this_group, (string) $last_group) != 0) {
             ippf_end_group();
-            $group_seq  = 'con' . substr((string) $this_group, 0, 1);
+            $group_seq = 'con' . substr((string) $this_group, 0, 1);
             $group_name = $grparr[$this_group]['grp_title'];
             $last_group = $this_group;
             echo "<br /><span class='bold'><input type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " .

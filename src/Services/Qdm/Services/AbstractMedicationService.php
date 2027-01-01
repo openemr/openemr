@@ -59,7 +59,7 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
 
         $qdmModel = new $modelClass([
             'relevantPeriod' => new Interval([
-                'low' =>  new DateTime([
+                'low' => new DateTime([
                     'date' => $start_date
                 ]),
                 'high' => new DateTime([

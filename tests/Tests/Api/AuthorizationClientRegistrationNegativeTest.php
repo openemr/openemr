@@ -214,15 +214,15 @@ final class AuthorizationClientRegistrationNegativeTest extends TestCase
     public static function unsafeJwksUriProvider(): array
     {
         return [
-            'loopback name'    => ['http://localhost/jwks'],
-            'loopback ipv4'    => ['http://127.0.0.1/jwks'],
-            'loopback ipv6'    => ['http://[::1]/jwks'],
-            'private ipv4'     => ['http://10.0.0.1/jwks'],
+            'loopback name' => ['http://localhost/jwks'],
+            'loopback ipv4' => ['http://127.0.0.1/jwks'],
+            'loopback ipv6' => ['http://[::1]/jwks'],
+            'private ipv4' => ['http://10.0.0.1/jwks'],
             'private ipv4 192.168' => ['http://192.168.1.1/jwks'],
-            'aws metadata ip'  => ['http://169.254.169.254/latest/meta-data/'],
+            'aws metadata ip' => ['http://169.254.169.254/latest/meta-data/'],
             'gcp metadata name' => ['http://metadata.google.internal/'],
-            'file scheme'      => ['file:///etc/passwd'],
-            'gopher scheme'    => ['gopher://example.com/'],
+            'file scheme' => ['file:///etc/passwd'],
+            'gopher scheme' => ['gopher://example.com/'],
         ];
     }
 

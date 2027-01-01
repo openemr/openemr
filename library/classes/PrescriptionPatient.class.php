@@ -30,7 +30,7 @@ class PrescriptionPatient extends ORDataObject
         $this->lname = "";
         $this->mname = "";
         $this->fname = "";
-        $this->dob   = "";
+        $this->dob = "";
         $this->provider = new Provider();
         $this->populate();
     }

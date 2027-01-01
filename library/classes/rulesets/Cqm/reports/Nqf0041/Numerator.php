@@ -20,7 +20,7 @@ class Nqf0041Numerator implements CqmFilterIF
 
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
-        $periodPlus89Days   = date('Y-m-d 00:00:00', strtotime('+89 day', strtotime((string) $beginDate)));
+        $periodPlus89Days = date('Y-m-d 00:00:00', strtotime('+89 day', strtotime((string) $beginDate)));
         $periodMinus153Days = date('Y-m-d 00:00:00', strtotime('-153 day', strtotime((string) $beginDate)));
         $influenza_procedure = implode(',', Codes::lookup(self::INFLU_VACCINE, 'SNOMED'));
         $influenza_medication = implode(',', Codes::lookup(Medication::INFLUENZA_VACCINE, 'CVX'));

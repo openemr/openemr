@@ -236,7 +236,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
-        $now   = new \DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $token = $configuration->builder()
             // Configures the issuer (iss claim)
             ->issuedBy(self::ISSUER)
@@ -360,7 +360,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
-        $now   = new \DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $token = $configuration->builder()
             // Configures the issuer (iss claim)
             ->issuedBy($iss)

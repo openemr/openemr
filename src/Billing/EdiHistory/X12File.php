@@ -1196,7 +1196,7 @@ class X12File
                 $seg_pos = strpos((string) $this->text, $segsrch, $seg_pos);
                 $see_pos = strpos((string) $this->text, (string) $dt, $seg_pos + 1);
                 if ($seg_pos) {
-                    $segstr =  trim(substr((string) $this->text, $seg_pos, $see_pos - $seg_pos), $dt);
+                    $segstr = trim(substr((string) $this->text, $seg_pos, $see_pos - $seg_pos), $dt);
                     if ($srch) {
                         if (str_contains($segstr, $srch)) {
                             $ret_ar[] = $segstr;
@@ -1316,7 +1316,7 @@ class X12File
         if ($f_str) {
             $srchstr = '';
             if ($icn) {
-                $icnpos =  strpos((string) $f_str, $de . $icn . $de);
+                $icnpos = strpos((string) $f_str, $de . $icn . $de);
                 if ($icnpos === false) {
                     // $icn not found
                     $this->message[] = 'edih_x12_slice() did not find ISA13 ' . \text($icn);
@@ -1336,7 +1336,7 @@ class X12File
 
             if ($gsn) {
                 $srchstr = $srchstr ?: $f_str;
-                $gspos =  strpos((string) $srchstr, $de . $gsn . $de);
+                $gspos = strpos((string) $srchstr, $de . $gsn . $de);
                 if ($gspos === false) {
                     // $gsn not found
                     $this->message[] = 'edih_x12_slice() did not find GS06 ' . \text($gsn);
@@ -1384,7 +1384,7 @@ class X12File
                 $stpos = strrpos((string) $f_str, $seg_st, ($trpos - strlen((string) $f_str)));
                 $sepos = strpos((string) $f_str, $dt . 'SE' . $de, $stpos);
                 $sepos = strpos((string) $f_str, (string) $dt, $sepos + 1);
-                $segidx =  ($prskeys) ? substr_count((string) $f_str, (string) $dt, 0, $stpos + 2) + 1 : 0;
+                $segidx = ($prskeys) ? substr_count((string) $f_str, (string) $dt, 0, $stpos + 2) + 1 : 0;
                 $srchstr = substr((string) $f_str, $stpos + 1, $sepos - $stpos);
             }
 
