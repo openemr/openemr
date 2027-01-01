@@ -48,32 +48,37 @@ final class PatientMatchTokenStore
             return [];
         }
 
-        $tokens = self::readTokens($session);
-        $keyToToken = array_flip($tokens);
         $result = [];
+        SessionUtil::updateSessionAttribute($session, self::SESSION_KEY, static function (mixed $raw) use ($matchKeys, &$result): array {
+            // Merge into the stored map as it is now, inside the write, so tokens
+            // another tab registered meanwhile are kept.
+            $tokens = self::normalizeTokens($raw);
+            $keyToToken = array_flip($tokens);
 
-        foreach ($matchKeys as $matchKey) {
-            if (isset($keyToToken[$matchKey])) {
-                $existingToken = $keyToToken[$matchKey];
-                // Move to the most-recent position so active links are not evicted early.
-                unset($tokens[$existingToken]);
-                $tokens[$existingToken] = $matchKey;
-                $result[$matchKey] = $existingToken;
-                continue;
+            foreach ($matchKeys as $matchKey) {
+                if (isset($keyToToken[$matchKey])) {
+                    $existingToken = $keyToToken[$matchKey];
+                    // Move to the most-recent position so active links are not evicted early.
+                    unset($tokens[$existingToken]);
+                    $tokens[$existingToken] = $matchKey;
+                    $result[$matchKey] = $existingToken;
+                    continue;
+                }
+
+                $token = bin2hex(random_bytes(self::TOKEN_BYTES));
+                $tokens[$token] = $matchKey;
+                $keyToToken[$matchKey] = $token;
+                $result[$matchKey] = $token;
             }
 
-            $token = bin2hex(random_bytes(self::TOKEN_BYTES));
-            $tokens[$token] = $matchKey;
-            $keyToToken[$matchKey] = $token;
-            $result[$matchKey] = $token;
-        }
+            $limit = max(self::MAX_TOKENS, count($result));
+            if (count($tokens) > $limit) {
+                $tokens = array_slice($tokens, -$limit, null, true);
+            }
 
-        $limit = max(self::MAX_TOKENS, count($result));
-        if (count($tokens) > $limit) {
-            $tokens = array_slice($tokens, -$limit, null, true);
-        }
+            return $tokens;
+        });
 
-        SessionUtil::setSessionAttribute($session, self::SESSION_KEY, $tokens);
         return $result;
     }
 
@@ -92,7 +97,14 @@ final class PatientMatchTokenStore
      */
     private static function readTokens(SessionInterface $session): array
     {
-        $raw = $session->get(self::SESSION_KEY, []);
+        return self::normalizeTokens($session->get(self::SESSION_KEY, []));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function normalizeTokens(mixed $raw): array
+    {
         if (!is_array($raw)) {
             return [];
         }

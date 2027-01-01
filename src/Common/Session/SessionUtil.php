@@ -114,6 +114,34 @@ class SessionUtil
     }
 
     /**
+     * Read, change and write one session attribute while the session is open for
+     * writing, so a concurrent request that wrote the same attribute after this
+     * request started is not overwritten with a stale copy.
+     *
+     * @param callable(mixed): mixed $update receives the current value (null if unset) and returns the new one
+     */
+    public static function updateSessionAttribute(SessionInterface $session, string $key, callable $update): mixed
+    {
+        if ($session instanceof WriteThroughSession) {
+            return $session->update($key, $update);
+        }
+
+        $factory = SessionWrapperFactory::getInstance();
+        if ($factory->isSessionActive() && $factory->getActiveSession() === $session) {
+            $result = null;
+            self::withWritableSession(static function (SessionInterface $active) use ($key, $update, &$result): void {
+                $result = $update($active->get($key));
+                $active->set($key, $result);
+            });
+            return $result;
+        }
+
+        $result = $update($session->get($key));
+        $session->set($key, $result);
+        return $result;
+    }
+
+    /**
      * @param string|array<string, mixed> $session_key_or_array
      */
     public static function setSession(string|array $session_key_or_array, $session_value = null): void
@@ -198,18 +226,16 @@ class SessionUtil
         $session = $factory->getActiveSession();
         $storage = $factory->getActiveStorage();
 
-        $needsClose = false;
+        $reopenedStorage = null;
         if ($storage instanceof ReadAndCloseNativeSessionStorage && $storage->isClosedByReadAndClose()) {
             $storage->reopenForWriting();
-            $needsClose = true;
+            $reopenedStorage = $storage;
         }
 
         try {
             $fn($session);
         } finally {
-            if ($needsClose) {
-                $session->save();
-            }
+            $reopenedStorage?->finishWriting();
         }
     }
 
