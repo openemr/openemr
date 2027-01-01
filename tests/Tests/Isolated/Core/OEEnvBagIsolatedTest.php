@@ -95,16 +95,22 @@ final class OEEnvBagIsolatedTest extends TestCase
     public function testCreateInstanceMergesEnvSources(): void
     {
         $key = 'OEENVBAG_TEST_' . bin2hex(random_bytes(4));
+        // An earlier test may have created the instance already, and it reads
+        // the environment only once.
+        $instances = new \ReflectionProperty(OEEnvBag::class, 'instances');
+        $originalInstances = $instances->getValue();
         try {
             putenv("{$key}=from_getenv");
             $_ENV[$key] = 'from_env';
             $_SERVER[$key] = 'from_server';
+            $instances->setValue(null, []);
 
             $bag = OEEnvBag::getInstance();
 
             // getenv() values win over $_ENV and $_SERVER
             $this->assertSame('from_getenv', $bag->getString($key));
         } finally {
+            $instances->setValue(null, $originalInstances);
             putenv($key); // unset
             unset($_ENV[$key], $_SERVER[$key]);
         }
