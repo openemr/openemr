@@ -15,11 +15,11 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Patient\Cards;
 
 use OpenEMR\Patient\Cards\PrescriptionCardRow;
+use OpenEMR\Rx\Prescription;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Prescription;
 
 #[Group('isolated')]
 final class PrescriptionCardRowTest extends TestCase

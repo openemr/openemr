@@ -9,6 +9,7 @@
  */
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 

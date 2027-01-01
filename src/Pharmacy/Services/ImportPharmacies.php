@@ -14,7 +14,7 @@ namespace OpenEMR\Pharmacy\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\OeHttp;
-use Pharmacy;
+use OpenEMR\Rx\Pharmacy;
 
 /**
  * @package ImportPharmacies

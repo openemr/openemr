@@ -36,9 +36,9 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Rx\Prescription;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\FormService;
-use Prescription;
 
 // For logging checksums set this to true.
 define('CHECKSUM_LOGGING', true);

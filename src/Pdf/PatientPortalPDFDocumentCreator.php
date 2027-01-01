@@ -22,6 +22,7 @@ use HTMLPurifier_URIDefinition;
 use Mpdf\Mpdf;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Pdf\SameOriginUriFilter;
 
@@ -76,7 +77,7 @@ class PatientPortalPDFDocumentCreator
         return $pdf;
     }
 
-    public function createPdfDocument($cpid, $formFilename, $documentCategory, $htmlIn): \Document
+    public function createPdfDocument($cpid, $formFilename, $documentCategory, $htmlIn): Document
     {
 
         $pdf = $this->createPdfObject($htmlIn);
@@ -86,7 +87,7 @@ class PatientPortalPDFDocumentCreator
             exit();
         }
         $data = $pdf->Output($formFilename, 'S');
-        $d = new \Document();
+        $d = new Document();
         $rc = $d->createDocument($cpid, $documentCategory, $formFilename, 'application/pdf', $data);
         if (empty($rc)) {
             return $d;

@@ -24,6 +24,7 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\FHIR\Export\ExportMemoryStreamWriter;
@@ -379,7 +380,7 @@ class FhirOperationExportRestController
         try {
             $job = $this->fhirExportJobService->getJobForUuid($jobUuidString, $this->request->getClientId(), $this->request->getRequestUserUUIDString());
 
-            $documents = \Document::getDocumentsForForeignReferenceId(ExportJob::TABLE_NAME, $job->getId());
+            $documents = Document::getDocumentsForForeignReferenceId(ExportJob::TABLE_NAME, $job->getId());
             if ($documents !== []) {
                 foreach ($documents as $document) {
                     $this->logger->debug(
@@ -538,7 +539,7 @@ class FhirOperationExportRestController
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function getResultForResourceDocument($resource, \Document $document): array
+    private function getResultForResourceDocument($resource, Document $document): array
     {
         return [
             'url' => $this->request->getApiBaseFullUrl() . '/fhir/Binary/' . $document->get_id()
@@ -546,9 +547,9 @@ class FhirOperationExportRestController
         ];
     }
 
-    private function createExportJobFile(ExportJob $job, string $fileName, string $data): \Document
+    private function createExportJobFile(ExportJob $job, string $fileName, string $data): Document
     {
-        $document = new \Document();
+        $document = new Document();
         $folder = self::FHIR_DOCUMENT_FOLDER;
         $categoryId = sqlQuery('Select `id` FROM categories WHERE name=?', [self::FHIR_DOCUMENT_CATEGORY]);
         if ($categoryId === false) {

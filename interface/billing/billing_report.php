@@ -26,6 +26,7 @@ require_once "../globals.php";
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Billing\OFX;
 use OpenEMR\Billing\PaidOriginalClaim;
+use OpenEMR\Billing\X12Partner;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;

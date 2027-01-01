@@ -15,6 +15,7 @@
 */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 

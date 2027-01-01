@@ -12,8 +12,8 @@
 
 namespace OpenEMR\Tests\Services;
 
-use Document;
 use Monolog\Test\TestCase;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\UserService;
 use Ramsey\Uuid\Uuid;
 
@@ -31,7 +31,7 @@ class DocumentTest extends TestCase
         $apiSystemUser = $userService->getSystemUser();
 
         $jobId = Uuid::uuid4();
-        $document = new \Document();
+        $document = new Document();
         $folder = 'services-test-file';
         $categoryId = null;
         $fileName = "Patient-" . $jobId . ".ndjson";

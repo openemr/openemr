@@ -23,6 +23,7 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Rx\Prescription;
 
 require_once('../../globals.php');
 
