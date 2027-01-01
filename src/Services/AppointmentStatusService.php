@@ -106,7 +106,8 @@ class AppointmentStatusService extends BaseService
             [$pid, date('Y-m-d') . ' 00:00:00']
         );
         $hasEncounter = !in_array($todaysEncounter, [null, 0, '0'], true);
-        if ($hasEncounter && OEGlobalsBag::getInstance()->getString('auto_create_new_encounters') !== '2') {
+        // Cast as todaysEncounterCheck() does: getInt() reads '02' as an invalid number and gives 0.
+        if ($hasEncounter && (int) OEGlobalsBag::getInstance()->getString('auto_create_new_encounters') !== 2) {
             return 0;
         }
 
