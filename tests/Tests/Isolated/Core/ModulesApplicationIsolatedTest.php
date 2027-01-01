@@ -198,6 +198,40 @@ namespace OpenEMR\Tests\Isolated\Core {
             );
         }
 
+        public function testModulesLoadedEventHasNoEmptyEntryWhenNothingFailed(): void
+        {
+            // No enabled custom modules (the sqlStatementNoLog stub returns no rows)
+            // and no failed Laminas modules, so the event must list nothing at all:
+            // the failure list used to start with an empty array entry.
+            $this->assertSame([], $this->captureModulesLoadedEvent());
+        }
+
+        public function testMissingBootstrapRetryWaitIsMillisecondsNotSeconds(): void
+        {
+            $application = (new ReflectionClass(ModulesApplication::class))
+                ->newInstanceWithoutConstructor();
+            $method = new ReflectionMethod(ModulesApplication::class, 'isFileReadableWithRetry');
+
+            $readableFile = $this->temporaryDirectory . '/openemr.bootstrap.php';
+            touch($readableFile);
+            $this->assertTrue($method->invoke($application, $readableFile, 5, 250));
+
+            // 2 tries with a 25 ms wait between them: about 25 ms in total. The old
+            // usleep($wait * 100000) turned that wait into 2.5 seconds per try.
+            $startedAt = microtime(true);
+            $readable = $method->invoke(
+                $application,
+                $this->temporaryDirectory . '/missing/openemr.bootstrap.php',
+                2,
+                25
+            );
+            $elapsed = microtime(true) - $startedAt;
+
+            $this->assertFalse($readable);
+            $this->assertGreaterThanOrEqual(0.02, $elapsed);
+            $this->assertLessThan(1.0, $elapsed);
+        }
+
         /** @return array<mixed> */
         private function captureModulesLoadedEvent(): array
         {

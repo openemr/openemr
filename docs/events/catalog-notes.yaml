@@ -107,9 +107,12 @@
 'OpenEMR\Events\Core\ModuleLoadEvents':
   note: >-
     Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. The loaded
-    list holds every module whose bootstrap file could be read, including one whose bootstrap threw
-    (the exception is only logged). The failed list holds only modules whose bootstrap file could not
-    be read, which core then disables, and its first entry is always an empty array.
+    list holds every custom module whose bootstrap file could be read, including one whose bootstrap
+    threw (the exception is only logged). The failed list holds only real failures: custom modules
+    whose bootstrap file could not be read, and enabled Laminas modules that could not be found in
+    the configured module paths (retired Laminas modules core no longer ships are dropped silently
+    instead). Core disables every module in the failed list. When nothing failed, the failed list
+    is empty.
 
 'OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent':
   note: >-
