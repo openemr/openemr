@@ -17,11 +17,7 @@ if (!OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'manage_modules')) {
 
 ?>
 
-<?php echo $this->headScript()->prependFile($this->basePath() . '/js/application/sendTo.js')
-    ->prependFile($this->basePath() . '/js/lib/jquery-ui.js')
-?>
 <script>
-var save_array = new Array();
 $(function () {
     $( "ul.droptrue" ).sortable({
             connectWith: "ul",
@@ -42,47 +38,14 @@ $(function () {
                     $(ui.item).addClass(classes_arr[key]);
                 }
             }
-            rearrange();
         }
     });
     $("#sortabledrop .delete").click(function() {
         $(this).parent().remove();
-        rearrange();
     });
-    rearrange();
 });
 
-function rearrange(){
-    $( "#sortabledrop" ).each(function( index ) {
-        var str = '';
-        var component = '';
-        var section = '';
-        $(this).find('li').each(function(){
-            if($( this ).attr('id') && ($( this ).attr('id')).match(/\s?ID.*\s?/gi)){
-                component = ($( this ).attr('id')).replace('ID','');
-                str += '|***|'+component;
-                save_array[component] = new Array();
-            }
-            else if($( this ).attr('class') && ($( this ).attr('class')).match(/\sFIELD.*\s/gi)){
-                matched_value = ($( this ).attr('class')).match(/\sFIELD.*\s/gi);
-                section = matched_value[0].replace('FIELD','');
-                str += '|**|'+section;
-                save_array[component][section] = new Array();
-            }
-            else if($( this ).attr('class') && ($( this ).attr('class')).match(/\s[1|2|3|4].*\s/gi)){
-                form = ($( this ).attr('class')).match(/\s[1|2|3|4].*\s/gi);
-                str += '|*|'+form;
-                save_array[component][section] = form;
-            }
-        });
-        document.getElementById('tosave').value = str;
-    });
-}
-
 $(function () {
-    $( "#tabs" ).tabs().addClass( "ui-tabs-vertical ui-helper-clearfix" );
-    $( "#tabs li" ).removeClass( "ui-corner-top" ).addClass( "ui-corner-left" );
-
     $('.sortable_li').click(function(){
         $('#sub_'+this.id).toggle('slow');
     });
@@ -121,7 +84,7 @@ $(function () {
         $class_name = $key."_class";
     ?>
     <div id = 'tabs-<?php echo $this->escapeHtml($key);?>' class="all-form">
-        <div id = "paginatediv_<?php echo $this->escapeHtml($key);?>" class = "paginationstyle">
+        <div id = "paginatediv_<?php echo $this->escapeHtml($key);?>" class = "paginationstyle" data-paged-lists="virtualpage_<?php echo attr($key);?>">
             <a href="#" rel="previous" style="float:left;"><img src="<?php echo $this->basePath().'/images/prev.png' ?>" alt="" /></a>
             <a href="#" rel="next" style="float:right;"><img src="<?php echo $this->basePath().'/images/next.png' ?>" alt="" /></a>
         </div>
@@ -164,17 +127,6 @@ $(function () {
             }
             ?>
         </div>
-        <script>
-            var pagecontent = new virtualpaginate({
-                piececlass      : "virtualpage_<?php echo $this->escapeHtml($key);?>", //class of container for each piece of content
-                piececontainer  : "ul",                             //container element type (ie: "div", "p" etc)
-                pieces_per_page : 2,                                //Pieces of content to show per page (1=1 piece, 2=2 pieces etc)
-                defaultpage     : 0,                                //Default page selected (0=1st page, 1=2nd page etc). Persistence if enabled overrides this setting.
-                wraparound      : false,
-                persist         : false                             //Remember last viewed page and recall it when user returns within a browser session?
-            })
-            pagecontent.buildpagination(["paginatediv_<?php echo $this->escapeHtml($key);?>"])
-        </script>
         <?php
         }
         ?>
