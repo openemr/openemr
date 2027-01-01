@@ -2402,11 +2402,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method log_this\\(\\) on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/MedEx/API.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot call method makeRequest\\(\\) on mixed\\.$#',
     'count' => 12,
     'path' => __DIR__ . '/../../library/MedEx/API.php',

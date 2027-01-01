@@ -20,7 +20,6 @@
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
-    ServiceContainer,
 };
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -83,16 +82,12 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  * @return ADORecordSet
  */
 function sqlStatement($statement, $binds = false)
 {
-    try {
-        return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: false);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
+    return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: false);
 }
 
 /**
@@ -142,20 +137,13 @@ function sqlGetLastInsertId()
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
- * @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+ * @param  bool    $throw_exception_on_error  ignored; a failed query always throws
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  * @return ADORecordSet
  */
 function sqlStatementNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
-    try {
-        return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
-    } catch (SqlQueryException $e) {
-        if ($throw_exception_on_error) {
-            throw $e;
-        }
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
+    return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
 }
 
 /**
@@ -229,16 +217,12 @@ function sqlGetAssoc($sql, $bindvars = false, $forceArray = false, $first2Cols =
  *
  * @param  string   $statement  query
  * @param  array    $binds      binded variables array (optional)
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  * @return int Last id generated from the sql insert command
  */
 function sqlInsert($statement, $binds = false)
 {
-    try {
-        return QueryUtils::sqlInsert($statement, $binds);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("insert failed: $statement", $e->sqlError);
-    }
+    return QueryUtils::sqlInsert($statement, $binds);
 }
 
 /**
@@ -250,16 +234,12 @@ function sqlInsert($statement, $binds = false)
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  * @return array|false
  */
 function sqlQuery($statement, $binds = false)
 {
-    try {
-        return QueryUtils::querySingleRow($statement, $binds ?: []);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
+    return QueryUtils::querySingleRow($statement, $binds ?: []);
 }
 
 /**
@@ -277,20 +257,13 @@ function sqlQuery($statement, $binds = false)
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
- * @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+ * @param  bool    $throw_exception_on_error  ignored; a failed query always throws
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  * @return array|false
  */
 function sqlQueryNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
-    try {
-        return QueryUtils::querySingleRow($statement, $binds ?: [], log: false);
-    } catch (SqlQueryException $e) {
-        if ($throw_exception_on_error) {
-            throw $e;
-        }
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
+    return QueryUtils::querySingleRow($statement, $binds ?: [], log: false);
 }
 
 
@@ -324,15 +297,11 @@ function sqlQueryCdrEngine($statement, $binds = false)
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
  */
 function sqlInsertClean_audit($statement, $binds = false): void
 {
-    try {
-        QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("insert failed: $statement", $e->sqlError);
-    }
+    QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
 }
 
 /**

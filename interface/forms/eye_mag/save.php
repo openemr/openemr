@@ -952,27 +952,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // Scope the tracker lookup to the session pid; the previous
             // $_POST['pid'] read is redundant with the patient context that
             // already drives every other query in this file.
-            // QueryUtils calls throw SqlQueryException on error; funnel them
-            // through HelpfulDie so this block matches the surrounding
-            // sqlStatement()/HelpfulDie() behavior in the rest of the file.
-            try {
-                $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
-                if ($tracker !== false) {
-                    QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
-                    # Add a tracker item.
-                    $sql = "INSERT INTO `patient_tracker_element` " .
-                        "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
-                        "VALUES (?,NOW(),?,?,?,?)";
-                    QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
-                    $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
-                    QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
-                }
-            } catch (\OpenEMR\Common\Database\SqlQueryException $e) {
-                ServiceContainer::getLogger()->error(
-                    'eye_mag save: patient_tracker update failed',
-                    ['exception' => $e]
-                );
-                HelpfulDie("Failed to update patient tracker");
+            $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
+            if ($tracker !== false) {
+                QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
+                # Add a tracker item.
+                $sql = "INSERT INTO `patient_tracker_element` " .
+                    "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
+                    "VALUES (?,NOW(),?,?,?,?)";
+                QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
+                $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
+                QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
             }
             echo "saved";
             exit;
