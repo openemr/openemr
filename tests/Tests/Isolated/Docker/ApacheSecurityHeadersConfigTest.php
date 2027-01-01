@@ -81,6 +81,7 @@ final class ApacheSecurityHeadersConfigTest extends TestCase
         self::assertFalse(Preg::isMatch($pattern, 'index.php'));
         self::assertFalse(Preg::isMatch($pattern, 'INDEX.PHP'));
         self::assertFalse(Preg::isMatch($pattern, 'foo.bar.php'));
-        self::assertFalse(Preg::isMatch($pattern, 'README'));
+        self::assertTrue(Preg::isMatch($pattern, 'README'));
+        self::assertTrue(Preg::isMatch($pattern, 'LICENSE'));
     }
 }

@@ -17,7 +17,7 @@ Those PHP headers do not reach static files served directly by the web server (C
 Header always set Strict-Transport-Security "max-age=31536000"
 
 # Static files only, so PHP responses do not receive X-Content-Type-Options twice
-<FilesMatch "(?i)\.(?!php$)[^.]+$">
+<FilesMatch "^(?!.*\.(?i:php)$)">
     Header setifempty X-Content-Type-Options "nosniff"
 </FilesMatch>
 
@@ -25,7 +25,7 @@ Header always set Strict-Transport-Security "max-age=31536000"
 # With PHP-FPM, Apache keeps PHP's response headers in the "always" table, which
 # a plain setifempty does not check, so a server-wide rule would send a second
 # X-Frame-Options on PHP pages (and a SAMEORIGIN next to the login page's DENY).
-# <FilesMatch "(?i)\.(?!php$)[^.]+$">
+# <FilesMatch "^(?!.*\.(?i:php)$)">
 #     Header setifempty X-Frame-Options "SAMEORIGIN"
 # </FilesMatch>
 ```
