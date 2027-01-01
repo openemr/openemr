@@ -34,8 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formId = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ankleinjury');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'ankleinjury');
 
 if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit('form_ankleinjury', CurrentRequest::get()->request->all(), $formId, $userauthorized);

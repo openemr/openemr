@@ -38,14 +38,15 @@ require_once("phq9.inc.php"); // common strings
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-$obj = $viewmode == 'update' ? formFetch("form_phq9", InputString::of(CurrentRequest::get()->query, "id")) : null;
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'phq9');
+$obj = $viewmode == 'update' ? formFetch("form_phq9", $formId) : null;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>

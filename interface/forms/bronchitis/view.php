@@ -19,12 +19,14 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'bronchitis');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -38,7 +40,7 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 </head>
 <body class="body_top">
 <?php
-$obj = formFetch("form_bronchitis", InputString::of(CurrentRequest::get()->query, "id"));
+$obj = formFetch("form_bronchitis", $formId);
 ?>
 <form method=post action="<?php echo attr($rootdir . '/forms/bronchitis/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')])); ?>" name="my_form">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />

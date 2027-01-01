@@ -16,7 +16,6 @@ require_once("../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -35,10 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
-$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'gad7');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'gad7');
 
 if (!$encounter) {
     $encounter = date("Ymd");
