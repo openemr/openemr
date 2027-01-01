@@ -52,7 +52,7 @@ $lang_description = $rowLanguage['lang_description'];
 $handle = utf8_fopen_read($_FILES["language_file"]["tmp_name"]);
 $file_contents = [];
 if ($handle) {
-    while (($data = fgetcsv($handle, 1000, ",")) !== false) {
+    while (($data = fgetcsv($handle, null, ",", '"', "\\")) !== false) {
         $file_contents[] = $data;
     }
 }
