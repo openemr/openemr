@@ -87,6 +87,41 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         parent::__construct($action);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        if (!$this->writesClaimFile()) {
+            return null;
+        }
+
+        $selected = [];
+        foreach ($claims as $claim) {
+            $partnerId = $claim->getPartner();
+            if (is_int($partnerId) || is_string($partnerId)) {
+                $selected[$partnerId] = true;
+            }
+        }
+
+        foreach ($this->partnerRecords() as $partner) {
+            $id = $partner['id'] ?? null;
+            if ((!is_int($id) && !is_string($id)) || !isset($selected[$id])) {
+                continue;
+            }
+
+            // A partner with no local directory, or one that does not exist yet and may not be
+            // creatable, has its file saved in the site's EDI directory.
+            $directory = $partner['x12_sftp_local_dir'] ?? null;
+            $reason = is_string($directory) && is_dir($directory)
+                ? $this->unwritableReason($directory)
+                : $this->unwritableReason($this->ediDirectory());
+            if ($reason !== null) {
+                $name = $partner['name'] ?? null;
+                return is_string($name) ? $reason . ' (' . $name . ')' : $reason;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * In the direct-billing setup method, we need to make sure that
      * the directories are created for our x-12 partners because
@@ -104,7 +139,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
             $partnerDir = $row['x12_sftp_local_dir'];
-            if (!is_string($partnerDir)) {
+            if (!is_string($partnerDir) || $partnerDir === '') {
                 // Local Directory not set
                 $partnerDir = null;
                 $this->printToScreen(xl("No directory for X12 partner " . $row['name']));
@@ -288,20 +323,22 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             // In the "normal" operation, we have written the batch files to disk above, and
             // need to build a presentation for the user to download them.
             $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
-
-            // If the global is enabled to SFTP claim files, tell the user
-            if (OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
-                $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
-            }
+            $queued = false;
 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // Build the download URLs for our claim files so we can present them to the
             // user for download.
-            $html .= "<ul class='list-group'>";
+            $list = "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
                 // This is the final, validated claim, write to the edi location for this x12 partner
-                $created_batch->write_batch_file($x12_partner_id);
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
+                if (!$created_batch->write_batch_file()) {
+                    $list .= "<li class='list-group-item list-group-item-danger'>" .
+                        xlt('Error Generating Batch File') . ": " . $x12_partner_name . ". " .
+                        xlt('The claims are marked as billed. Reopen them and generate the file again.') . "</li>";
+                    continue;
+                }
+                $queued = true;
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
                 $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
@@ -309,13 +346,17 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                     'partner' => $x12_partner_id,
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]);
-                $html .=
+                $list .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>
                         <span class='badge badge-primary badge-pill'>" . text($x12_partner_name) . "</span>
                     </li>";
             }
-            $html .= "</ul>";
+            // Only a file that was written is queued, so only then say that claims are being sent
+            if ($queued && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
+                $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
+            }
+            $html .= $list . "</ul>";
             $html .= "</div></body></html>";
 
             echo $html;
