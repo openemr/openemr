@@ -1,7 +1,10 @@
 <?php
 
 /**
+ * Expose archived ERA metadata and invoice matches to review listeners.
+ *
  * @package OpenEMR
+ * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
