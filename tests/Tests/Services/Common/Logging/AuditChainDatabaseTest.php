@@ -497,6 +497,29 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertContains(AuditChainFailure::Anchor, self::tampering());
     }
 
+    public function testDeletingOnlyTheLogRowOfATailDeferredLinkBlocksRotationAndAllowsRestart(): void
+    {
+        $this->write();
+        [$lateId] = $this->writeWhileBusy(1);
+        $this->write();
+
+        // Delete ONLY the log row of the tail deferred link (leaving log_comment_encrypt and log_chain_link intact)
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$lateId]);
+
+        self::assertContains(AuditChainFailure::Anchor, self::kinds(self::failures()));
+
+        $manager = $this->manager(true);
+        try {
+            $manager->apply(self::change(AuditChainEpochKind::Rotation));
+            self::fail('Rotation must refuse when the tail deferred link log row is deleted.');
+        } catch (AuditChainRefusal $refusal) {
+            self::assertStringContainsString('tail-missing', $refusal->getMessage());
+        }
+
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Restart));
+        self::assertSame(AuditChainState::TailMissing, $epoch->previousState);
+    }
+
     public function testReportOnAuditConnectionIgnoresApplicationTimeZoneForApiRows(): void
     {
         $previousRemoteAddr = $_SERVER['REMOTE_ADDR'] ?? null;

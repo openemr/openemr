@@ -28,6 +28,7 @@ final readonly class AuditChainKeyManager
             COALESCE(k.chain, c.chain) AS chain
         FROM log_comment_encrypt c
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
+        INNER JOIN log l ON l.id = c.log_id
         WHERE
             c.log_id >= ?
             AND (
@@ -218,9 +219,15 @@ final readonly class AuditChainKeyManager
         if ($anchorId === '0' && $last !== false) {
             return AuditChainState::TailMissing;
         }
-        $present = $this->conn->fetchOne('SELECT id FROM log WHERE id = ?', [$anchorId]);
-        if ($anchorId !== '0' && $present === false) {
-            return AuditChainState::TailMissing;
+        $lastRowId = self::text($last === false ? '0' : $last['log_id']);
+        if ($anchorId !== '0') {
+            $present = $this->conn->fetchOne('SELECT id FROM log WHERE id = ?', [$anchorId]);
+            if ($present === false) {
+                return AuditChainState::TailMissing;
+            }
+            if ($lastRowId !== $anchorId && $this->conn->fetchOne('SELECT id FROM log WHERE id = ?', [$lastRowId]) === false) {
+                return AuditChainState::TailMissing;
+            }
         }
         if ($history->hasOpenTampering()) {
             return AuditChainState::ChainDamaged;
