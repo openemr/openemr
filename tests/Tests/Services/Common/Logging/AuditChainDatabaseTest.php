@@ -43,6 +43,9 @@ final class AuditChainDatabaseTest extends TestCase
 {
     private const string DAY = '2091-05-06';
 
+    /** Inside the TIMESTAMP range MySQL enforces, because api_log.created_time is a TIMESTAMP. */
+    private const string API_DAY = '2031-05-06';
+
     private Connection $conn;
 
     private LogTablesSink $sink;
@@ -109,6 +112,7 @@ final class AuditChainDatabaseTest extends TestCase
                 $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [self::int($link)]);
             }
         }
+        $this->conn->executeStatement('DELETE FROM api_log WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log WHERE id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_chain_anchor');
@@ -525,7 +529,7 @@ final class AuditChainDatabaseTest extends TestCase
         $previousRemoteAddr = $_SERVER['REMOTE_ADDR'] ?? null;
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
         $apiEvent = new Event(
-            self::DAY . ' 12:00:00',
+            self::API_DAY . ' 12:00:00',
             'api-call',
             'API',
             'tester',
@@ -551,6 +555,11 @@ final class AuditChainDatabaseTest extends TestCase
         for ($i = 0; $i < 3; $i++) {
             $this->sink->record($apiEvent);
         }
+        self::assertSame(
+            3,
+            self::int($this->conn->fetchOne('SELECT COUNT(*) FROM api_log WHERE log_id > ?', [$this->floor])),
+            'The API rows must be stored for the time-zone check to mean anything.',
+        );
 
         // Simulate application session running in a non-UTC time zone
         $appConn = self::connect();
@@ -559,8 +568,8 @@ final class AuditChainDatabaseTest extends TestCase
             $report = AuditChainReader::reportOnConnection(
                 $this->conn,
                 OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
-                self::DAY . ' 00:00:00',
-                self::DAY . ' 23:59:59',
+                self::API_DAY . ' 00:00:00',
+                self::API_DAY . ' 23:59:59',
             );
             self::assertTrue($report['anchored']);
             self::assertSame([], self::kinds($report['failures']));
@@ -569,10 +578,10 @@ final class AuditChainDatabaseTest extends TestCase
             $tzMismatchReport = AuditChainReader::reportOnConnection(
                 $appConn,
                 OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
-                self::DAY . ' 00:00:00',
-                self::DAY . ' 23:59:59',
+                self::API_DAY . ' 00:00:00',
+                self::API_DAY . ' 23:59:59',
             );
-            self::assertNotSame([], self::kinds($tzMismatchReport['failures']));
+            self::assertContains(AuditChainFailure::Content, self::kinds($tzMismatchReport['failures']));
         } finally {
             $appConn->close();
             if ($previousRemoteAddr === null) {
