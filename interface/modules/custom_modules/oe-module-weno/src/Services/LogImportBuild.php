@@ -12,6 +12,7 @@ namespace OpenEMR\Modules\WenoModule\Services;
 
 use DateTime;
 use DateTimeZone;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Rx\Weno\WenoPrescriptionLog;
 
@@ -77,6 +78,7 @@ class LogImportBuild
         $rxCnt = 0;
         $updateCnt = 0;
         $failedCnt = 0;
+        $unknownSubstituteCnt = 0;
         if (file_exists($this->rxsynclog)) {
             $records = fopen($this->rxsynclog, "r");
 
@@ -130,7 +132,15 @@ class LogImportBuild
                 $insertdata['drug'] = $drug;
                 $insertdata['quantity'] = $line[18] ?? '';
                 $insertdata['refills'] = $refills;
-                $insertdata['substitute'] = WenoPrescriptionLog::substituteValue($line[14] ?? null);
+                $substitute = WenoPrescriptionLog::substituteValue($line[14] ?? null);
+                if ($substitute === null) {
+                    ++$unknownSubstituteCnt;
+                    ServiceContainer::getLogger()->warning(
+                        'Unrecognized substitution value in the WENO log; the prescription is saved as not stated',
+                        ['messageId' => $rowMessageId, 'value' => $line[14] ?? null]
+                    );
+                }
+                $insertdata['substitute'] = $substitute ?? 0;
                 $insertdata['note'] = $line[21] ?? '';
                 $insertdata['rxnorm_drugcode'] = $line[12] ?? '';
                 $insertdata['provider_id'] = $pr;
@@ -170,6 +180,9 @@ class LogImportBuild
             if ($failedCnt > 0) {
                 $status .= " " . text((string) $failedCnt) . " " . xl("could not be saved.");
             }
+        }
+        if ($unknownSubstituteCnt > 0) {
+            $status .= " " . xl("Prescriptions with an unrecognized substitution value:") . " " . text((string) $unknownSubstituteCnt) . ".";
         }
         $wenoLog->insertWenoLog("Sync Report", $status);
         // A prescription that was not saved makes the sync a failure, so it is reported and retried.

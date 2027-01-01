@@ -54,18 +54,24 @@ final readonly class WenoPrescriptionLog
 
     /**
      * The prescriptions.substitute code for the log's substitution column:
-     * 1 substitution allowed, 2 not allowed, 0 not stated.
+     * 1 substitution allowed, 2 not allowed, 0 not stated, null wording not recognized.
+     *
+     * WENO's full list of values is unconfirmed, so unknown wording is never read as an instruction.
      */
-    public static function substituteValue(mixed $value): int
+    public static function substituteValue(mixed $value): ?int
     {
-        if (!is_scalar($value)) {
+        if ($value === null) {
             return 0;
         }
-        $value = strtolower(trim((string) $value));
-        if ($value === '') {
-            return 0;
+        if (!is_string($value)) {
+            return null;
         }
-        return $value === 'allowed' ? 1 : 2;
+        return match (strtolower(trim($value))) {
+            '' => 0,
+            'allowed' => 1,
+            'not allowed' => 2,
+            default => null,
+        };
     }
 
     /**

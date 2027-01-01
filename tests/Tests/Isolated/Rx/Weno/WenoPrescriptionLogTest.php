@@ -5,7 +5,8 @@
  *
  * The import used `$line[14] = 'Allowed' ? 1 : 0`, an assignment, so every imported
  * prescription was stored as "substitution allowed". substituteValue() maps the column to
- * the prescriptions.substitute codes (1 allowed, 2 not allowed, 0 not stated).
+ * the prescriptions.substitute codes (1 allowed, 2 not allowed, 0 not stated) and returns
+ * null for wording it doesn't recognize.
  *
  * Saves report a database failure to the import instead of ending the request, so the
  * import can count the row as not saved. The database error goes only to the server log.
@@ -34,7 +35,9 @@ use Psr\Log\LoggerInterface;
 class WenoPrescriptionLogTest extends TestCase
 {
     /**
-     * @return array<string, array{mixed, int}>
+     * @return array<string, array{mixed, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function columns(): array
     {
@@ -42,16 +45,17 @@ class WenoPrescriptionLogTest extends TestCase
             'allowed' => ['Allowed', 1],
             'allowed, other case and spacing' => [' allowed ', 1],
             'not allowed' => ['Not Allowed', 2],
-            'dispense as written' => ['DAW', 2],
             'empty' => ['', 0],
             'missing column' => [null, 0],
-            'not a scalar' => [['Allowed'], 0],
+            'unrecognized wording' => ['Permitted', null],
+            'unrecognized code' => ['1', null],
+            'not a string' => [['Allowed'], null],
         ];
     }
 
     #[Test]
     #[DataProvider('columns')]
-    public function substituteFollowsTheLogColumn(mixed $column, int $expected): void
+    public function substituteFollowsTheLogColumn(mixed $column, ?int $expected): void
     {
         $this->assertSame($expected, WenoPrescriptionLog::substituteValue($column));
     }
