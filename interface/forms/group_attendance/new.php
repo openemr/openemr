@@ -21,6 +21,7 @@ require_once(__DIR__ . "/../../../library/group.inc.php");
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\GroupAttendanceForm;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -33,6 +34,7 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $encounter = EncounterSessionUtil::getEncounter();
 $therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
 $form_id = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
+GroupAttendanceForm::requireOwnRecord($form_id, $therapy_group);
 
 // Check acl
 $can_view = AclMain::aclCheckCore("groups", "gadd", false, 'view');

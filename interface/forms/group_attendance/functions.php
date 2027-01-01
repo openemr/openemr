@@ -25,7 +25,20 @@ use OpenEMR\Services\FormService;
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
 {
-    $sql = "SELECT form_id FROM forms WHERE encounter = ? AND formdir = 'group_attendance' AND therapy_group_id = ? AND deleted = 0;";
+    $sql = <<<'SQL'
+    SELECT f.form_id
+    FROM forms AS f
+    INNER JOIN form_group_attendance AS a
+        ON
+            f.form_id = a.id
+            AND f.therapy_group_id = a.group_id
+            AND f.encounter = a.encounter_id
+    WHERE
+        f.encounter = ?
+        AND f.formdir = 'group_attendance'
+        AND f.therapy_group_id = ?
+        AND f.deleted = 0
+    SQL;
     return sqlQuery($sql, [$encounter, $group_id]);
 }
 
@@ -178,6 +191,8 @@ function getAttendanceStatus($status)
 /**
  * Returns the number after the greatest id number in the table
  *
+ * @deprecated since 8.7.0; two requests at once get the same number. Let the database assign the id.
+ *
  * @return int
  */
 function largest_id_plus_one($table)
@@ -189,6 +204,8 @@ function largest_id_plus_one($table)
 
 /**
  * Returns greatest id number in the table
+ *
+ * @deprecated since 8.7.0; only largest_id_plus_one() uses it.
  *
  * @return mixed
  */

@@ -31,7 +31,7 @@ function group_attendance_report($pid, $encounter, $cols, $id): void
     $group_name = $group_data['group_name'];
     $result = get_form_id_of_existing_attendance_form($encounter, $therapy_group);
 
-    $form_id = $result['form_id'];
+    $form_id = $result['form_id'] ?? 0;
     $participants = getGroupAttendance($form_id);
     if ($form_data) { ?>
         <table class="table table-bordered w-100">

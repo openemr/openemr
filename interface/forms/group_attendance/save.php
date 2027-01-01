@@ -17,7 +17,9 @@ require_once("functions.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\GroupAttendanceForm;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -36,6 +38,7 @@ $therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
 $id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
 // The rows below take the open encounter's date and appointment, so the form must be in it.
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'group_attendance', sessionEncounter: $encounter);
+GroupAttendanceForm::requireOwnRecord($id, $therapy_group);
 
 // Save only if has permission to edit
 $can_edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');
@@ -51,18 +54,19 @@ $group_encounter_data = get_group_encounter_data($encounter);
 
 // If saving new form
 if (InputString::of(CurrentRequest::get()->query, 'mode') == 'new') {
-    // Get the number that should be the new form's id
-    $newid = largest_id_plus_one('form_group_attendance');
+    // Insert the record first, so the form is registered under the id the database gave it
+    $newid = QueryUtils::sqlInsert(
+        <<<'SQL'
+        INSERT INTO form_group_attendance (
+            date, group_id, user, groupname, authorized, encounter_id, activity
+        )
+        VALUES (NOW(), ?, ?, ?, ?, ?, 1)
+        SQL,
+        [$therapy_group, $session->get('authUser'), $session->get('authProvider'), $userauthorized, $encounter],
+    );
 
     // Insert into 'forms' table
-    (new FormService())->addForm($encounter, "Group Attendance Form", $newid, "group_attendance", null, $userauthorized);
-
-    // Insert into form_group_attendance table
-    $sql_for_table_ftga = "INSERT INTO form_group_attendance (id, date, group_id, user, groupname, authorized, encounter_id, activity) " .
-        "VALUES(?,NOW(),?,?,?,?,?,?);";
-    $sqlBindArray = [];
-    array_push($sqlBindArray, $newid, $therapy_group, $session->get('authUser'), $session->get('authProvider'), $userauthorized, $encounter, '1');
-    sqlStatement($sql_for_table_ftga, $sqlBindArray);
+    (new FormService())->addForm($encounter, "Group Attendance Form", $newid, "group_attendance", null, $userauthorized, therapy_group: $therapy_group);
 
     // Database insertions for participants
     participant_insertions($newid, $therapy_group, $group_encounter_data, $appt_data);

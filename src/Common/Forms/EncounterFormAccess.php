@@ -190,9 +190,17 @@ final class EncounterFormAccess
      */
     private static function requireGroupLog(array $levels): void
     {
-        if (!AclMain::aclCheckCore('groups', 'glog', '', $levels)) {
+        if (!self::holdsGroupLog($levels)) {
             AccessDeniedHelper::denyWithTemplate('ACL check failed for groups/glog', xl('Group Encounter Form'));
         }
+    }
+
+    /**
+     * @param list<string> $levels
+     */
+    private static function holdsGroupLog(array $levels): bool
+    {
+        return AclMain::aclCheckCore('groups', 'glog', '', $levels);
     }
 
     /**
@@ -349,7 +357,8 @@ final class EncounterFormAccess
 
     /**
      * The owner of a saved form, or null unless it belongs to this patient or, for pid 0, to the
-     * therapy group open in place of one. A group's form has pid 0 here.
+     * therapy group open in place of one. A group's form has pid 0 here, and is null for a user
+     * without the group encounter log, so every caller asks for what the encounter page does.
      *
      * @param ?int $openEncounter preferred when the form is in several encounters; not required to match
      *
@@ -363,7 +372,9 @@ final class EncounterFormAccess
     ): ?array {
         $groupId = self::openGroupId($pid);
         if ($groupId !== null) {
-            return self::fetchGroupFormOwner($formId, $formDir, $groupId, $openEncounter);
+            return self::holdsGroupLog(self::GROUP_LOG_VIEW_LEVELS)
+                ? self::fetchGroupFormOwner($formId, $formDir, $groupId, $openEncounter)
+                : null;
         }
         $owner = self::fetchFormOwner($formId, $formDir, $pid, $openEncounter);
         return self::isFormOwnedBySession($owner['pid'] ?? null, $pid) ? $owner : null;
