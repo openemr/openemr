@@ -239,4 +239,40 @@ final class PatientMatchTokenStoreTest extends TestCase
         self::assertSame('other_match_key', PatientMatchTokenStore::resolve($session, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
         self::assertSame('current_match_key', PatientMatchTokenStore::resolve($session, $token));
     }
+
+    public function testRegisterStartsUnstartedWriteThroughSessionBeforeReopening(): void
+    {
+        $events = [];
+        $storage = new class ($events) extends \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage {
+            private bool $readAndClosed = false;
+
+            /** @param list<string> $events */
+            public function __construct(private array &$events)
+            {
+                parent::__construct();
+            }
+
+            public function start(): bool
+            {
+                $this->events[] = 'start';
+                $ok = parent::start();
+                $this->readAndClosed = true;
+                return $ok;
+            }
+
+            public function isReadAndClosed(): bool
+            {
+                return $this->readAndClosed;
+            }
+        };
+
+        $session = new \OpenEMR\Common\Session\WriteThroughSession($storage);
+        self::assertFalse($session->isStarted());
+
+        $token = PatientMatchTokenStore::register($session, 'Doe^Jane^1980-01-01');
+
+        self::assertTrue($session->isStarted());
+        self::assertSame(['start'], $events);
+        self::assertSame('Doe^Jane^1980-01-01', PatientMatchTokenStore::resolve($session, $token));
+    }
 }

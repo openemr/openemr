@@ -62,6 +62,9 @@ class WriteThroughSession extends Session
      */
     public function update(string $name, callable $updater): mixed
     {
+        if (!$this->isStarted()) {
+            $this->start();
+        }
         $storage = $this->getStorageNeedingReopen();
         if ($storage !== null) {
             $storage->reopenForWriting();
