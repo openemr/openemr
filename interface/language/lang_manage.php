@@ -15,6 +15,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Translation\TranslationCache;
+use OpenEMR\Services\LanguageService;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -64,18 +65,15 @@ if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
 
     $custom_languages = array_diff(array_unique($row_custom), array_unique($row_main));
     foreach ($custom_languages as $var) {
-        if ($var == '') {
+        if (!is_string($var) || $var === '') {
             continue;
         }
 
         echo xlt('Following is a new custom language:') . " " . text($var) . "<br>";
         if (!$checkOnly) {
-            // add the new language (first collect the language code)
-            $sql = "SELECT lang_code FROM lang_custom WHERE constant_name='' AND lang_description " . $case_sensitive_collation . " =? LIMIT 1";
-            $res = sqlStatement($sql, [$var]);
-            $row = sqlFetchArray($res);
+            // add the new language with its logged code
             $sql = "INSERT INTO lang_languages SET lang_code=?, lang_description=?";
-            sqlStatement($sql, [$row['lang_code'], $var]);
+            sqlStatement($sql, [LanguageService::customLanguageCode($var) ?? '', $var]);
             echo xlt('Synchronized new custom language:') . " " . text($var) . "<br><br>";
         }
 

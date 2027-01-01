@@ -81,6 +81,17 @@ class LanguageServiceTest extends TestCase
     }
 
     /**
+     * Writes a lang_custom row without the service.
+     */
+    private function insertRow(string $langDesc, string $langCode, ?string $constant): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO `lang_custom` SET `lang_description` = ?, `lang_code` = ?, `constant_name` = ?",
+            [$langDesc, $langCode, $constant]
+        );
+    }
+
+    /**
      * Rows matching a lang_description regardless of constant_name (the NEW LANGUAGE branch
      * leaves constant_name NULL, not '').
      *
@@ -241,15 +252,13 @@ class LanguageServiceTest extends TestCase
     }
 
     /**
-     * NEW LANGUAGE branch (constant_name === ''): its duplicate guard compares constant_name to
-     * '', but the freshly-inserted row's constant_name is NULL (nullable column, defaults to NULL), so
-     * the guard never matches and a repeat call always inserts a second row. Preserved as-is —
-     * not a behavior to fix while moving the code.
+     * NEW LANGUAGE branch (constant_name === ''): repeating the same call does not create a
+     * duplicate row. The row it inserts has NULL in constant_name, not ''.
      *
      * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
-    public function testLegacyNewLanguageRepeatInsertsDuplicateRow(): void
+    public function testLegacyNewLanguageInsertedOnceNotDuplicated(): void
     {
         $desc = self::TAG . 'lang-a';
 
@@ -257,7 +266,7 @@ class LanguageServiceTest extends TestCase
         $this->legacyInsertLanguageLog($desc, 'xx', '', '');
 
         $rows = $this->fetchRowsByDescription($desc);
-        $this->assertCount(2, $rows);
+        $this->assertCount(1, $rows);
         $this->assertSame('xx', $rows[0]['lang_code']);
     }
 
@@ -265,7 +274,7 @@ class LanguageServiceTest extends TestCase
      * Same case, called on LanguageService directly.
      */
     #[Test]
-    public function testServiceNewLanguageRepeatInsertsDuplicateRow(): void
+    public function testServiceNewLanguageInsertedOnceNotDuplicated(): void
     {
         $desc = self::TAG . 'lang-b';
 
@@ -273,8 +282,85 @@ class LanguageServiceTest extends TestCase
         LanguageService::insertLanguageLog($desc, 'xx', '', '');
 
         $rows = $this->fetchRowsByDescription($desc);
-        $this->assertCount(2, $rows);
+        $this->assertCount(1, $rows);
         $this->assertSame('xx', $rows[0]['lang_code']);
+    }
+
+    /**
+     * constant_name of the row a new language already has: NULL on a fresh install, '' where the
+     * 4.2.1 upgrade made the column NOT NULL.
+     *
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function languageRowConstantProvider(): array
+    {
+        return ['NULL' => [null], 'empty string' => ['']];
+    }
+
+    /**
+     * NEW LANGUAGE branch: a row that is already in the table counts as the same language.
+     */
+    #[Test]
+    #[DataProvider('languageRowConstantProvider')]
+    public function testServiceNewLanguageFindsTheRowAlreadyThere(?string $constant): void
+    {
+        $desc = self::TAG . 'lang-c';
+        $this->insertRow($desc, 'xx', $constant);
+
+        LanguageService::insertLanguageLog($desc, 'xx', '', '');
+
+        $this->assertCount(1, $this->fetchRowsByDescription($desc));
+    }
+
+    /**
+     * The code comes from the row of the language itself, even when a definition was logged earlier
+     * under another code.
+     */
+    #[Test]
+    #[DataProvider('languageRowConstantProvider')]
+    public function testCustomLanguageCodeComesFromTheLanguageRow(?string $constant): void
+    {
+        $desc = self::TAG . 'lang-f';
+        $this->insertRow($desc, 'xx', self::TAG . 'const-lang-f');
+        $this->insertRow($desc, 'yy', $constant);
+
+        $this->assertSame('yy', LanguageService::customLanguageCode($desc));
+    }
+
+    /**
+     * Without a row of its own, the language has the code of its definitions; a language that differs
+     * only in case does not count.
+     */
+    #[Test]
+    public function testCustomLanguageCodeFallsBackToTheDefinitions(): void
+    {
+        $desc = self::TAG . 'lang-g';
+        $this->insertRow(self::TAG . 'LANG-G', 'yy', null);
+        $this->assertNull(LanguageService::customLanguageCode($desc));
+
+        $this->insertRow($desc, 'xx', self::TAG . 'const-lang-g');
+
+        $this->assertSame('xx', LanguageService::customLanguageCode($desc));
+    }
+
+    /**
+     * NEW LANGUAGE branch: the insert is not suppressed by a definition already logged for the
+     * language, by a language that differs only in case, or by another language's row with '' in
+     * constant_name.
+     */
+    #[Test]
+    public function testServiceNewLanguageInsertedNextToOtherRows(): void
+    {
+        $desc = self::TAG . 'lang-d';
+        LanguageService::insertLanguageLog($desc, 'xx', self::TAG . 'const-lang-d', 'definition');
+        LanguageService::insertLanguageLog(self::TAG . 'LANG-D', 'xx', '', '');
+        $this->insertRow(self::TAG . 'lang-e', 'yy', '');
+
+        LanguageService::insertLanguageLog($desc, 'xx', '', '');
+
+        $this->assertCount(2, $this->fetchRowsByDescription($desc));
     }
 
     /**
