@@ -14,7 +14,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -152,7 +154,7 @@ class AuthHash
         return password_hash((string) $password, $this->algo_constant, $this->options);
     }
 
-    public function passwordNeedsRehash($hash)
+    public function passwordNeedsRehash($hash): bool
     {
         if ($this->algo == "SHA512HASH") {
             // Process when going to SHA512HASH algo separately, since not supported by standard password_needs_rehash
@@ -162,22 +164,22 @@ class AuthHash
             }
             preg_match('/^\$6\$rounds=([0-9]*)\$/', (string) $hash, $matches);
             $rounds = $matches[1];
-            if ($rounds != $this->options['rounds']) {
-                // number of rounds does not match, so needs rehash
-                return true;
-            }
-        } elseif (!empty(preg_match('/^\$6\$rounds=/', (string) $hash))) {
+            // needs rehash when the number of rounds does not match
+            return $rounds != $this->options['rounds'];
+        }
+
+        if (!empty(preg_match('/^\$6\$rounds=/', (string) $hash))) {
             // Process when going from SHA512HASH algo separately, since not supported by standard password_needs_rehash
             // Note we already know that $this->algo != "SHA512HASH", so we return true
             return true;
-        } else {
-            // Process when going to and from algos supported by standard password_needs_rehash
-            if (empty($this->options)) {
-                return password_needs_rehash($hash, $this->algo_constant);
-            }
-
-            return password_needs_rehash($hash, $this->algo_constant, $this->options);
         }
+
+        // Process when going to and from algos supported by standard password_needs_rehash
+        if (empty($this->options)) {
+            return password_needs_rehash($hash, $this->algo_constant);
+        }
+
+        return password_needs_rehash($hash, $this->algo_constant, $this->options);
     }
 
     // To improve performance, this function is run as static since
