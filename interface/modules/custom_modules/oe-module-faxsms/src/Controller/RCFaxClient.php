@@ -466,10 +466,10 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 }
             }
 
-            // Tell the user about an email copy that already went out, so a
-            // fax retry doesn't request a second one.
-            $emailSentNote = ($hasEmail && $smtpEnabled && !$error)
-                ? '<br />' . xlt('The email copy was sent.')
+            // The mailer doesn't report whether the email copy went out. Warn
+            // that it may have, so a fax retry doesn't request a second one.
+            $emailCopyNote = ($hasEmail && $smtpEnabled && !$error)
+                ? '<br />' . xlt('An email copy may already have been sent. Leave the email address empty when you start the fax again.')
                 : '';
 
             // Request to send the fax
@@ -477,10 +477,10 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
                 return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (FaxException $e) {
-                return 'Error: ' . text(js_escape($e->getMessage())) . $emailSentNote;
+                return 'Error: ' . text(js_escape($e->getMessage())) . $emailCopyNote;
             } catch (\Throwable $e) {
                 $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
-                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.') . $emailSentNote;
+                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.') . $emailCopyNote;
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
