@@ -26,7 +26,22 @@ final readonly class AuditLogGrantPlan
         'api_log',
         'log_chain_anchor',
         'log_chain_link',
+        'log_chain_pending',
         'log_chain_epoch',
+    ];
+
+    public const array GLOBAL_WRITE_PRIVILEGES = [
+        'INSERT',
+        'UPDATE',
+        'DELETE',
+        'DROP',
+        'ALTER',
+        'TRIGGER',
+        'INDEX',
+        'SUPER',
+        'CREATE USER',
+        'ROLE_ADMIN',
+        'SYSTEM_USER',
     ];
 
     public function __construct(
@@ -198,6 +213,7 @@ final readonly class AuditLogGrantPlan
         bool $includeChainAnchor = false,
         bool $includeChainLink = false,
         bool $includeChainEpoch = false,
+        bool $includeChainPending = false,
     ): array {
         $audit = $this->account($this->auditUser, $this->auditHost);
         $database = '`' . $this->database . '`';
@@ -212,6 +228,9 @@ final readonly class AuditLogGrantPlan
         }
         if ($includeChainLink) {
             $statements[] = 'GRANT SELECT, INSERT ON ' . $database . '.`log_chain_link` TO ' . $audit;
+        }
+        if ($includeChainPending) {
+            $statements[] = 'GRANT SELECT, INSERT, DELETE ON ' . $database . '.`log_chain_pending` TO ' . $audit;
         }
         if ($includeChainEpoch) {
             $statements[] = 'GRANT SELECT ON ' . $database . '.`log_chain_epoch` TO ' . $audit;

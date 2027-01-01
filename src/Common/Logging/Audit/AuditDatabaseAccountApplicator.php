@@ -127,10 +127,23 @@ final class AuditDatabaseAccountApplicator
             return self::notCreated();
         }
 
-        $hasChainAnchor = self::tableExists($logger, 'log_chain_anchor');
-        $hasChainLink = self::tableExists($logger, 'log_chain_link');
-        $hasChainEpoch = self::tableExists($logger, 'log_chain_epoch');
-        foreach ($plan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch) as $statement) {
+        try {
+            $hasChainAnchor = self::tableExists($options->dbname, 'log_chain_anchor');
+            $hasChainLink = self::tableExists($options->dbname, 'log_chain_link');
+            $hasChainEpoch = self::tableExists($options->dbname, 'log_chain_epoch');
+            $hasChainPending = self::tableExists($options->dbname, 'log_chain_pending');
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+            if (!self::dropCreatedAccount($plan, $logger)) {
+                return new AuditAccountResult(
+                    false,
+                    'A separate audit database account may exist, but its grants were not applied.',
+                );
+            }
+
+            return self::notCreated();
+        }
+        foreach ($plan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch, $hasChainPending) as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException $failure) {
@@ -164,17 +177,16 @@ final class AuditDatabaseAccountApplicator
     }
 
     /**
-     * Null when the catalog cannot be read. An unknown account is not given a new password.
+     * Throws SqlQueryException on query failure so a broken catalog check is
+     * never mistaken for a missing table.
      */
-    private static function tableExists(LoggerInterface $logger, string $table): bool
+    private static function tableExists(string $database, string $table): bool
     {
-        try {
-            $row = QueryUtils::querySingleRow('SHOW TABLES LIKE ?', [$table], false);
-        } catch (SqlQueryException $failure) {
-            self::record($logger, $failure);
-
-            return false;
-        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT 1 FROM information_schema.tables WHERE table_schema = ? AND table_name = ?',
+            [$database, $table],
+            false,
+        );
 
         return is_array($row);
     }
@@ -186,16 +198,32 @@ final class AuditDatabaseAccountApplicator
         string $applicationHost,
         AuditDatabaseCredential $credential,
     ): AuditAccountResult {
-        $hosts = self::auditAccountHosts($credential->user);
-        if ($hosts === []) {
+        $hosts = self::auditAccountHosts($logger, $credential->user);
+        if ($hosts === null) {
             return new AuditAccountResult(
-                true,
-                'Audit database credentials are already stored.',
+                false,
+                'Audit database credentials are stored, but grants could not be verified on this connection. Run bin/console openemr:audit-account-narrow --apply as a privileged database user to update audit account grants.',
             );
         }
-        $hasChainAnchor = self::tableExists($logger, 'log_chain_anchor');
-        $hasChainLink = self::tableExists($logger, 'log_chain_link');
-        $hasChainEpoch = self::tableExists($logger, 'log_chain_epoch');
+        if ($hosts === []) {
+            return new AuditAccountResult(
+                false,
+                'Audit database credentials are stored, but the audit database account was not found in mysql.user. Recreate the audit account as a privileged database user and update documents/logs_and_misc/audit-db.php.',
+            );
+        }
+        try {
+            $hasChainAnchor = self::tableExists($database, 'log_chain_anchor');
+            $hasChainLink = self::tableExists($database, 'log_chain_link');
+            $hasChainEpoch = self::tableExists($database, 'log_chain_epoch');
+            $hasChainPending = self::tableExists($database, 'log_chain_pending');
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
+            return new AuditAccountResult(
+                false,
+                'Audit database credentials are stored, but audit tables could not be inspected. Run bin/console openemr:audit-account-narrow --apply as a privileged database user to update audit account grants.',
+            );
+        }
         $reapplied = false;
         foreach ($hosts as $auditHost) {
             if (!AuditLogGrantPlan::accepts($database, $credential->user, $auditHost)) {
@@ -208,41 +236,53 @@ final class AuditDatabaseAccountApplicator
                 auditUser: $credential->user,
                 auditHost: $auditHost,
             );
-            foreach ($existingPlan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch) as $statement) {
+            foreach ($existingPlan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch, $hasChainPending) as $statement) {
                 try {
                     QueryUtils::sqlStatementThrowException($statement, [], true);
                     $reapplied = true;
                 } catch (SqlQueryException $failure) {
-                    $logger->info(
-                        'Skipping audit grant reapplication on unprivileged connection',
-                        ['exception' => $failure->getMessage()],
+                    $logger->warning(
+                        'Could not verify or reapply audit database account grants on this connection',
+                        ['code' => $failure->getCode(), 'sql_error' => $failure->sqlError],
                     );
 
                     return new AuditAccountResult(
-                        true,
-                        'Audit database credentials are already stored.',
+                        false,
+                        'Audit database credentials are stored, but grants could not be applied on this connection. Run bin/console openemr:audit-account-narrow --apply as a privileged database user.',
                     );
                 }
             }
         }
 
+        if (!$reapplied) {
+            return new AuditAccountResult(
+                false,
+                'Audit database credentials are stored, but no matching audit account grants were verified. Run bin/console openemr:audit-account-narrow --apply as a privileged database user.',
+            );
+        }
+
         return new AuditAccountResult(
             true,
-            $reapplied
-                ? 'Audit database credentials are stored and grants were verified.'
-                : 'Audit database credentials are already stored.',
+            'Audit database credentials are stored and grants were verified.',
         );
     }
 
     /**
-     * @return list<string>
+     * Null when mysql.user cannot be read on the current connection.
+     *
+     * @return ?list<string>
      */
-    private static function auditAccountHosts(string $user): array
+    private static function auditAccountHosts(LoggerInterface $logger, string $user): ?array
     {
         try {
             $rows = QueryUtils::fetchRecords('SELECT Host FROM mysql.user WHERE User = ?', [$user], true);
-        } catch (SqlQueryException) {
-            return [];
+        } catch (SqlQueryException $failure) {
+            $logger->warning(
+                'Could not read mysql.user to verify audit database account grants',
+                ['code' => $failure->getCode(), 'sql_error' => $failure->sqlError],
+            );
+
+            return null;
         }
         $hosts = [];
         foreach ($rows as $row) {

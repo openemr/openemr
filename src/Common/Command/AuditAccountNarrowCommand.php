@@ -18,6 +18,7 @@ use Composer\Pcre\Preg;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Logging\Audit\AuditDatabaseCredential;
 use OpenEMR\Common\Logging\Audit\AuditLogGrantPlan;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\Console\Command\Command;
@@ -29,7 +30,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class AuditAccountNarrowCommand extends Command
 {
     /**
-     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, execute: \Closure(string): void, close: \Closure(): void} $connector
+     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, execute: \Closure(string): void, close: \Closure(): void} $connector
      * @param ?\Closure(string): DatabaseConnectionOptions $optionsReader
      */
     public function __construct(
@@ -100,8 +101,9 @@ final class AuditAccountNarrowCommand extends Command
             $rootPassword = $envValue;
         }
 
+        $auditCredential = AuditDatabaseCredential::read($siteDir);
         try {
-            $session = $this->openSession($options, $appHost, $rootUser, $rootPassword);
+            $session = $this->openSession($options, $appHost, $rootUser, $rootPassword, $auditCredential?->user);
         } catch (\RuntimeException | DbalException $failure) {
             $io->error('Unable to connect with privileged database credentials: ' . $failure->getMessage());
 
@@ -125,11 +127,54 @@ final class AuditAccountNarrowCommand extends Command
             );
             $narrowStatements = AuditLogGrantPlan::narrowApplicationStatements($options->dbname, $options->user, $appHost);
             $tableStatements = AuditLogGrantPlan::tablePrivilegeStatements($options->dbname, $options->user, $appHost, $tables);
-            $statements = [...$revokeTableStatements, ...$narrowStatements, ...$tableStatements];
+            $auditGrantStatements = [];
+            if ($auditCredential instanceof AuditDatabaseCredential) {
+                $hasAnchor = in_array('log_chain_anchor', $tables, true);
+                $hasLink = in_array('log_chain_link', $tables, true);
+                $hasEpoch = in_array('log_chain_epoch', $tables, true);
+                $hasPending = in_array('log_chain_pending', $tables, true);
+                foreach ($session['auditHosts'] ?? [] as $auditHost) {
+                    if (!AuditLogGrantPlan::accepts($options->dbname, $auditCredential->user, $auditHost)) {
+                        continue;
+                    }
+                    $auditPlan = new AuditLogGrantPlan(
+                        database: $options->dbname,
+                        applicationUser: $options->user,
+                        applicationHost: $appHost,
+                        auditUser: $auditCredential->user,
+                        auditHost: $auditHost,
+                    );
+                    array_push(
+                        $auditGrantStatements,
+                        ...$auditPlan->grantStatements($hasAnchor, $hasLink, $hasEpoch, $hasPending),
+                    );
+                }
+            }
+            if ($auditCredential instanceof AuditDatabaseCredential && $auditGrantStatements === []) {
+                $io->error(sprintf(
+                    "Audit database credential for '%s' is stored on disk, but no matching account was found in mysql.user. Recreate the audit account before narrowing the application account.",
+                    $auditCredential->user,
+                ));
+
+                return Command::FAILURE;
+            }
+
+            $statements = [...$revokeTableStatements, ...$narrowStatements, ...$tableStatements, ...$auditGrantStatements];
 
             if (!$apply) {
                 foreach ($statements as $statement) {
                     $output->writeln($statement . ';');
+                }
+                $dryGlobal = isset($session['checkGlobalPrivileges'])
+                    ? ($session['checkGlobalPrivileges'])()
+                    : [];
+                if ($dryGlobal !== []) {
+                    $io->warning(sprintf(
+                        "Application account '%s'@'%s' holds server-wide (*.*) privileges that can modify audit tables: %s. Narrowing with --apply will fail until those global grants are narrowed manually.",
+                        $options->user,
+                        $appHost,
+                        implode(', ', $dryGlobal),
+                    ));
                 }
                 $io->note(sprintf('Dry run: %d statements planned (%d non-audit tables). Re-run with --apply to execute.', count($statements), count($tableStatements)));
 
@@ -157,6 +202,20 @@ final class AuditAccountNarrowCommand extends Command
                 if ($index >= count($revokeTableStatements)) {
                     $revoked = true;
                 }
+            }
+
+            $remainingGlobal = isset($session['checkGlobalPrivileges'])
+                ? ($session['checkGlobalPrivileges'])()
+                : [];
+            if ($remainingGlobal !== []) {
+                $io->error(sprintf(
+                    "Application account '%s'@'%s' still holds server-wide (*.*) privileges that can modify audit tables: %s. They were not revoked automatically because other databases may depend on them; narrow or replace those global grants manually.",
+                    $options->user,
+                    $appHost,
+                    implode(', ', $remainingGlobal),
+                ));
+
+                return Command::FAILURE;
             }
 
             $io->success(sprintf(
@@ -188,13 +247,14 @@ final class AuditAccountNarrowCommand extends Command
     }
 
     /**
-     * @return array{tables: list<string>, grantedTables?: list<string>, execute: \Closure(string): void, close: \Closure(): void}
+     * @return array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, execute: \Closure(string): void, close: \Closure(): void}
      */
     private function openSession(
         DatabaseConnectionOptions $options,
         string $appHost,
         string $rootUser,
         #[\SensitiveParameter] string $rootPassword,
+        ?string $auditUser = null,
     ): array {
         if ($this->connector instanceof \Closure) {
             return ($this->connector)($options->dbname, $rootUser, $rootPassword);
@@ -225,14 +285,52 @@ final class AuditAccountNarrowCommand extends Command
                     $grantedTables[] = $tableName;
                 }
             }
+            $auditHosts = [];
+            if ($auditUser !== null && $auditUser !== '') {
+                $hostRows = $conn->fetchFirstColumn(
+                    'SELECT Host FROM mysql.user WHERE User = ?',
+                    [$auditUser],
+                );
+                foreach ($hostRows as $host) {
+                    if (is_string($host) && $host !== '') {
+                        $auditHosts[] = $host;
+                    }
+                }
+            }
         } catch (DbalException $failure) {
             $conn->close();
             throw $failure;
         }
 
+        $grantee = "'" . $options->user . "'@'" . $appHost . "'";
+
         return [
             'tables' => $tables,
             'grantedTables' => $grantedTables,
+            'auditHosts' => $auditHosts,
+            'checkGlobalPrivileges' => static function () use ($conn, $grantee): array {
+                $placeholders = implode(', ', array_fill(0, count(AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES), '?'));
+                $rows = $conn->fetchAllAssociative(
+                    "SELECT PRIVILEGE_TYPE, IS_GRANTABLE FROM information_schema.user_privileges WHERE GRANTEE = ? AND (PRIVILEGE_TYPE IN ({$placeholders}) OR IS_GRANTABLE = 'YES') ORDER BY PRIVILEGE_TYPE ASC",
+                    [$grantee, ...AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES],
+                );
+                $found = [];
+                $hasGrantOption = false;
+                foreach ($rows as $row) {
+                    $priv = $row['PRIVILEGE_TYPE'] ?? null;
+                    if (is_string($priv) && in_array($priv, AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES, true)) {
+                        $found[$priv] = true;
+                    }
+                    if (($row['IS_GRANTABLE'] ?? null) === 'YES') {
+                        $hasGrantOption = true;
+                    }
+                }
+                if ($hasGrantOption) {
+                    $found['GRANT OPTION'] = true;
+                }
+
+                return array_keys($found);
+            },
             'execute' => static function (string $sql) use ($conn): void {
                 $conn->executeStatement($sql);
             },

@@ -204,4 +204,167 @@ final class AuditAccountNarrowCommandTest extends TestCase
             optionsReader: static fn (string $dir): DatabaseConnectionOptions => $options,
         );
     }
+
+    public function testApplyFailsWhenAccountStillHasGlobalWritePrivileges(): void
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-global-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite, 0700, true);
+        $bag = OEGlobalsBag::getInstance();
+        $hadSite = $bag->has('OE_SITE_DIR');
+        $prevSite = $hadSite ? $bag->get('OE_SITE_DIR') : null;
+        $executed = [];
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $command = new AuditAccountNarrowCommand(
+                connector: static function (string $db, string $user, string $pass) use (&$executed): array {
+                    return [
+                        'tables' => ['log', 'users'],
+                        'grantedTables' => [],
+                        'checkGlobalPrivileges' => static fn (): array => ['DELETE', 'UPDATE'],
+                        'execute' => static function (string $sql) use (&$executed): void {
+                            $executed[] = $sql;
+                        },
+                        'close' => static function (): void {
+                        },
+                    ];
+                },
+                optionsReader: static fn (string $siteDir): DatabaseConnectionOptions => new DatabaseConnectionOptions(
+                    dbname: 'openemr',
+                    host: '127.0.0.1',
+                    port: 3306,
+                    user: 'app',
+                    password: 'secret',
+                ),
+            );
+
+            $tester = new CommandTester($command);
+            $status = $tester->execute(['--site' => basename($tmpSite), '--app-host' => 'localhost', '--apply' => true]);
+
+            self::assertSame(Command::FAILURE, $status);
+            $display = $tester->getDisplay();
+            self::assertStringContainsString('DELETE, UPDATE', $display);
+            self::assertStringContainsString('server-wide (*.*)', $display);
+            foreach ($executed as $sql) {
+                self::assertStringNotContainsString('ON *.*', $sql);
+            }
+        } finally {
+            if ($hadSite) {
+                $bag->set('OE_SITE_DIR', $prevSite);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            @rmdir($tmpSite);
+        }
+    }
+
+    public function testApplyReappliesAuditAccountGrantsWhenCredentialExists(): void
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-test-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
+        \OpenEMR\Common\Logging\Audit\AuditDatabaseCredential::create('oe_audit_1234567890ab', 'deadbeef0123456789abcdef0123456789abcdef01234567')->write($tmpSite);
+
+        $bag = OEGlobalsBag::getInstance();
+        $hadSite = $bag->has('OE_SITE_DIR');
+        $prevSite = $hadSite ? $bag->get('OE_SITE_DIR') : null;
+        $executed = [];
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $command = new AuditAccountNarrowCommand(
+                connector: static function (string $db, string $user, string $pass) use (&$executed): array {
+                    return [
+                        'tables' => ['log', 'log_chain_anchor', 'log_chain_link', 'log_chain_pending', 'log_chain_epoch', 'users'],
+                        'grantedTables' => [],
+                        'auditHosts' => ['localhost'],
+                        'checkGlobalPrivileges' => static fn (): array => [],
+                        'execute' => static function (string $sql) use (&$executed): void {
+                            $executed[] = $sql;
+                        },
+                        'close' => static function (): void {
+                        },
+                    ];
+                },
+                optionsReader: static fn (string $siteDir): DatabaseConnectionOptions => new DatabaseConnectionOptions(
+                    dbname: 'openemr',
+                    host: '127.0.0.1',
+                    port: 3306,
+                    user: 'app',
+                    password: 'secret',
+                ),
+            );
+
+            $tester = new CommandTester($command);
+            $status = $tester->execute(['--site' => basename($tmpSite), '--app-host' => 'localhost', '--apply' => true]);
+
+            self::assertSame(Command::SUCCESS, $status);
+            $joined = implode("\n", $executed);
+            self::assertStringContainsString("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_1234567890ab'@'localhost'", $joined);
+            self::assertStringContainsString("GRANT SELECT, INSERT ON `openemr`.`log_chain_link` TO 'oe_audit_1234567890ab'@'localhost'", $joined);
+            self::assertStringContainsString("GRANT SELECT, INSERT, DELETE ON `openemr`.`log_chain_pending` TO 'oe_audit_1234567890ab'@'localhost'", $joined);
+            self::assertStringContainsString("GRANT SELECT ON `openemr`.`log_chain_epoch` TO 'oe_audit_1234567890ab'@'localhost'", $joined);
+        } finally {
+            if ($hadSite) {
+                $bag->set('OE_SITE_DIR', $prevSite);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            @unlink($tmpSite . '/documents/logs_and_misc/audit-db.php');
+            @rmdir($tmpSite . '/documents/logs_and_misc');
+            @rmdir($tmpSite . '/documents');
+            @rmdir($tmpSite);
+        }
+    }
+
+    public function testFailsClosedWhenStoredAuditCredentialHasNoMysqlUserAccount(): void
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-missing-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
+        \OpenEMR\Common\Logging\Audit\AuditDatabaseCredential::create('oe_audit_missing00000', 'deadbeef0123456789abcdef0123456789abcdef01234567')->write($tmpSite);
+
+        $bag = OEGlobalsBag::getInstance();
+        $hadSite = $bag->has('OE_SITE_DIR');
+        $prevSite = $hadSite ? $bag->get('OE_SITE_DIR') : null;
+        $executed = [];
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $command = new AuditAccountNarrowCommand(
+                connector: static function (string $db, string $user, string $pass) use (&$executed): array {
+                    return [
+                        'tables' => ['log', 'users'],
+                        'grantedTables' => [],
+                        'auditHosts' => [],
+                        'checkGlobalPrivileges' => static fn (): array => [],
+                        'execute' => static function (string $sql) use (&$executed): void {
+                            $executed[] = $sql;
+                        },
+                        'close' => static function (): void {
+                        },
+                    ];
+                },
+                optionsReader: static fn (string $siteDir): DatabaseConnectionOptions => new DatabaseConnectionOptions(
+                    dbname: 'openemr',
+                    host: '127.0.0.1',
+                    port: 3306,
+                    user: 'app',
+                    password: 'secret',
+                ),
+            );
+
+            $tester = new CommandTester($command);
+            $status = $tester->execute(['--site' => basename($tmpSite), '--app-host' => 'localhost', '--apply' => true]);
+
+            self::assertSame(Command::FAILURE, $status);
+            self::assertSame([], $executed);
+            self::assertStringContainsString('no matching account was found in mysql.user', $tester->getDisplay());
+        } finally {
+            if ($hadSite) {
+                $bag->set('OE_SITE_DIR', $prevSite);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            @unlink($tmpSite . '/documents/logs_and_misc/audit-db.php');
+            @rmdir($tmpSite . '/documents/logs_and_misc');
+            @rmdir($tmpSite . '/documents');
+            @rmdir($tmpSite);
+        }
+    }
 }
