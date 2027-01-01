@@ -9,10 +9,12 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2011 Cassian LUP <cassi.lup@gmail.com>
  * @copyright Copyright (c) 2016-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -155,7 +157,8 @@ if (!empty($_REQUEST['service_auth'] ?? null)) {
             'pin_required' => $pin_required,
         ]);
         exit;
-    } elseif (!empty($_POST['service_auth'] ?? null)) {
+    }
+    if (!empty($_POST['service_auth'] ?? null)) {
         $token = $_POST['service_auth'];
         $csrfToken = $_POST['csrf_token'] ?? null;
         try {
@@ -274,7 +277,9 @@ if (!empty($_GET['forward_email_verify'])) {
     SessionUtil::portalSessionCookieDestroy();
     header('Location: ' . $landingpage . '&w&u');
     exit();
-} elseif (isset($_GET['forward'])) {
+}
+
+if (isset($_GET['forward'])) {
     if ((!$globalsBag->getBoolean('portal_two_pass_reset') && !$globalsBag->getBoolean('portal_onsite_two_register')) || empty($globalsBag->getString('google_recaptcha_site_key')) || empty($globalsBag->getString('google_recaptcha_secret_key'))) {
         ServiceContainer::getLogger()->debug("reset password and registration not supported, so stopped attempt to use forward token");
         SessionUtil::portalSessionCookieDestroy();

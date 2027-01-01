@@ -27,6 +27,8 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Documents\Storage\CouchDB;
+use OpenEMR\Documents\Thumbnail\Thumbnail;
 use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;

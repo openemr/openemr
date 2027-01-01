@@ -108,19 +108,20 @@ function DateFormatRead($mode = 'legacy'): string
     if (OEGlobalsBag::getInstance()->get('date_display_format') == 0) {
         if ($mode == 'legacy') {
             return "%Y-%m-%d";
-        } elseif ($mode == 'validateJS') {
+        }
+        if ($mode == 'validateJS') {
             return "YYYY-MM-DD";
         }
-
         // $mode=='jquery-datetimepicker'
         return "Y-m-d";
-    } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
+    }
+    if (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
         if ($mode == 'legacy') {
             return "%m/%d/%Y";
-        } elseif ($mode == 'validateJS') {
+        }
+        if ($mode == 'validateJS') {
             return "MM/DD/YYYY";
         }
-
         // $mode=='jquery-datetimepicker'
         return "m/d/Y";
     }

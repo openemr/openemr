@@ -142,37 +142,37 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$body\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$body\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$dbase\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$dbase\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$headers\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$headers\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$host\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$host\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$pass\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$pass\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$port\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$port\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property CouchDB\\:\\:\\$user\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:\\$user\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
@@ -187,7 +187,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property Thumbnail\\:\\:\\$max_size\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail\\:\\:\\$max_size\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];

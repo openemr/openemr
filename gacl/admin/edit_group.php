@@ -1,6 +1,16 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that adds, edits and deletes a group.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -13,7 +23,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -46,7 +56,7 @@ switch ($postAction) {
         $gacl_api->debug_text('Delete');
 
         if (count($_POST['delete_group']) > 0) {
-            //Always reparent children when deleting a group.
+            // Always reparent children when deleting a group.
             $retry = [];
             foreach ($_POST['delete_group'] as $group_id) {
                 $gacl_api->debug_text('Deleting group_id: ' . $group_id);
@@ -62,7 +72,7 @@ switch ($postAction) {
             }
         }
 
-        //Return page.
+        // Return page.
         $gacl_api->return_page($return_page);
         break;
     case 'Submit':
@@ -70,13 +80,13 @@ switch ($postAction) {
 
         $parent_id = empty($_POST['parent_id']) ? 0 : $_POST['parent_id'];
 
-        //Make sure we're not reparenting to ourself.
+        // Make sure we're not reparenting to ourself.
         if (!empty($_POST['group_id']) && $parent_id == $_POST['group_id']) {
             echo "Sorry, can't reparent to self!<br />\n";
             exit;
         }
 
-        //No parent, assume a "root" group, generate a new parent id.
+        // No parent, assume a "root" group, generate a new parent id.
         if (empty($_POST['group_id'])) {
             $gacl_api->debug_text('Insert');
 
@@ -90,7 +100,7 @@ switch ($postAction) {
         $gacl_api->return_page($return_page);
         break;
     default:
-        //Grab specific group data
+        // Grab specific group data
         if (!empty($_GET['group_id'])) {
             $query = '
 				SELECT	id,parent_id,value,name
@@ -98,7 +108,6 @@ switch ($postAction) {
 				WHERE	id=' . (int)$_GET['group_id'];
 
             [$id, $parent_id, $value, $name] = $db->GetRow($query);
-            //showarray($row);
         } else {
             $parent_id = $_GET['parent_id'] ?? null;
             $value = '';

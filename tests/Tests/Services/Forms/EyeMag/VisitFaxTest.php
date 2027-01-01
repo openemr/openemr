@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Forms\EyeMag;
 
-use MyMailer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Forms\EyeMag\VisitFax;
+use OpenEMR\Services\Email\MyMailer;
 use PHPUnit\Framework\TestCase;
 
 final class VisitFaxTest extends TestCase

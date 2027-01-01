@@ -18,7 +18,7 @@
  * @copyright Copyright (c) 2017-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017 Ray Magauran <magauran@medexbank.com>
  * @copyright Copyright (c) 2025 Sherwin Gaddis <sherwingaddis@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc.
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -49,6 +49,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientTrackerService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -188,7 +189,10 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 <html>
 <head>
     <meta name="author" content="OpenEMR: MedExBank" />
-    <?php Header::setupHeader(['datetime-picker', 'opener']); ?>
+    <?php
+    Header::setupHeader(['datetime-picker', 'opener']);
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
+    ?>
     <title><?php echo xlt('Flow Board'); ?></title>
     <script>
         <?php require_once "$srcdir/restoreSession.php"; ?>
@@ -358,7 +362,9 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                         $msgTypeIcons['EXTRA']['html']
                                     );
                                     continue;
-                                } elseif ($row['msg_reply'] == 'CANCELLED') {
+                                }
+
+                                if ($row['msg_reply'] == 'CANCELLED') {
                                     $appointment[$msg_type]['stage'] = "CANCELLED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = '';
                                 } elseif ($row['msg_reply'] == "FAILED") {
@@ -765,7 +771,7 @@ function myLocalJS(SessionInterface $session): void
         // popup for calendar add edit
         function calendarpopup(eid, date_squash) {
             top.restoreSession();
-            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', 775, 500);
+            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 561 : 500);
             return false;
         }
 

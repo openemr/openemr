@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
-use Edih271Codes;
 use OpenEMR\Billing\EdiHistory\Claim277Renderer;
+use OpenEMR\Billing\EdiHistory\Edih271Codes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

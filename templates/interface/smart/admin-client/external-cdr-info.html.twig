@@ -1,3 +1,4 @@
+{# @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 {% extends "interface/smart/admin-client/base.html.twig" %}
 {% block title %}{{ "Clinical Decision Intervention Info"|xlt }}{% endblock %}
 {% block header %}
@@ -16,7 +17,7 @@
         <div class="card-header">
             <h4>{{ "Source Attribute Details"|xlt }}
                 {% if showEditLink %}
-                    <input type="button" class="btn btn-sm btn-primary btn-edit-dsi" data-dsi-id="{{ service.id|attr }}" value="{{ "Edit"|xlt }}" />
+                    <input type="button" class="btn btn-sm btn-primary btn-edit-dsi" data-dsi-id="{{ serviceReference|attr }}" value="{{ "Edit"|xlt }}" />
                 {% endif %}
             </h4>
         </div>

@@ -563,7 +563,7 @@ class AppointmentService extends BaseService
      * @param mixed  $recurrspec the event's pc_recurrspec as stored
      * @param string $date       the date to exclude (Ymd, the format the calendar compares)
      */
-    private static function withExcludedDate(mixed $recurrspec, string $date): string
+    public static function withExcludedDate(mixed $recurrspec, string $date): string
     {
         $spec = is_string($recurrspec) ? unserialize($recurrspec, ['allowed_classes' => false]) : false;
         if (!is_array($spec)) {

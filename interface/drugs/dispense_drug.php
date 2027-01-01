@@ -23,6 +23,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();

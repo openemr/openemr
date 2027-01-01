@@ -18,7 +18,7 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -39,16 +39,14 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
  */
 $table_name = "form_note";
 
-$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
-$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'note');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'note');
 
 $_POST['date_of_signature'] = DateToYYYYMMDD($_POST['date_of_signature']);
 
-if ($_GET["mode"] == "new") {
+if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit($table_name, $_POST, $formId, $userauthorized);
     (new FormService())->addForm($encounter, "Work/School Note", $newid, "note", $pid, $userauthorized);
-} elseif ($_GET["mode"] == "update") {
+} elseif (InputString::of(CurrentRequest::get()->query, "mode") == "update") {
     $success = formUpdate($table_name, $_POST, $formId, $userauthorized);
 }
 

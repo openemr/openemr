@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\DirectMessaging;
 
+use OpenEMR\Services\Email\MyMailer;
 use PHPMailer\PHPMailer\PHPMailer;
 
 final readonly class PhiMailEmailNotifier implements PhiMailNotifier
@@ -33,7 +34,7 @@ final readonly class PhiMailEmailNotifier implements PhiMailNotifier
         private string $address,
         ?\Closure $newMailer = null,
     ) {
-        $this->newMailer = $newMailer ?? static fn(): PHPMailer => new \MyMailer();
+        $this->newMailer = $newMailer ?? static fn(): PHPMailer => new MyMailer();
     }
 
     /**

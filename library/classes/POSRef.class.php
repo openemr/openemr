@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Enum\PlaceOfServiceEnum;
 
@@ -96,3 +98,6 @@ class POSRef
         return $enum?->getDescription();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(POSRef::class, 'POSRef');

@@ -15,6 +15,7 @@
 require_once("gad7.inc.php");  // common strings, require_once(globals.php), other includes etc
 
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Forms\Gad7Labels;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -22,6 +23,8 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'gad7');
 
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $labels = new Gad7Labels();
@@ -36,7 +39,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 </head>
 <body class="body_top">
 <?php // read in the values from the filled in form held in db
-$obj = formFetch("form_gad7", $_GET["id"]); ?>
+$obj = formFetch("form_gad7", $formId); ?>
 <script>
 // get scores from previous saving of the form
 var gad7_score = 0;

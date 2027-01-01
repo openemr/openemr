@@ -225,7 +225,6 @@ if (pnModAvailable($module)) {
 } else {
     $return = false;
 }
-
 // Sort out return of function.  Can be
 // true - finished
 // false - display error msg
@@ -238,7 +237,9 @@ if ((empty($return)) || ($return == false)) {
     $body .= $output->generateEndPage();
     $output->PrintPage($body);
     exit;
-} elseif (strlen((string) $return) > 1) {
+}
+
+if (strlen((string) $return) > 1) {
     // Text
     $output = new pnHTML();
     $output->SetInputMode(_PNH_VERBATIMINPUT);

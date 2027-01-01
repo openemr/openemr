@@ -16,6 +16,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -35,7 +37,9 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-$id = (int) ($_GET['id'] ?? '');
+$id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'functional_cognitive_status');
+// The rows below take the open encounter, so the form they belong to must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'functional_cognitive_status', sessionEncounter: $encounter);
 $code = $_POST["code"];
 $code_text = $_POST["codetext"];
 $code_date = $_POST["code_date"];

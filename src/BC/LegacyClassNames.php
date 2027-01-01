@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\BC;
 
 /**
- * An autoloader for class names that were renamed to PascalCase.
+ * An autoloader for class names that were renamed to PascalCase or moved into a namespace.
  *
  * Each renamed class's own file declares its old name with class_alias(), so
  * type declarations and instanceof checks that use the old name keep working
@@ -33,29 +33,38 @@ final class LegacyClassNames
      * New name => old name. Each old name is deprecated and will be removed.
      */
     private const RENAMED = [
-        'Edih271Codes' => 'edih_271_codes',
-        'Edih835Codes' => 'edih_835_codes',
         'FeeSheetOption' => 'fee_sheet_option',
         'GroupStatuses' => 'Group_Statuses',
-        'HandlerHl7V2' => 'Handler_HL7v2',
-        'LbfValidation' => 'LBF_Validation',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdfImg::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF_IMG',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUb04FormPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04Form_PDF',
+        \OpenEMR\Billing\OFX::class => 'OFX',
+        \OpenEMR\Billing\POSRef::class => 'POSRef',
+        \OpenEMR\Common\Auth\Totp::class => 'Totp',
         \OpenEMR\Common\TreeMenu\TreeMenu::class => 'HTML_TreeMenu',
         \OpenEMR\Common\TreeMenu\TreeMenuDhtml::class => 'HTML_TreeMenu_DHTML',
         \OpenEMR\Common\TreeMenu\TreeMenuListbox::class => 'HTML_TreeMenu_Listbox',
+        \OpenEMR\Common\TreeMenu\TreeMenuPresentation::class => 'HTML_TreeMenu_Presentation',
         \OpenEMR\Common\TreeMenu\TreeNode::class => 'HTML_TreeNode',
+        \OpenEMR\Cqm\PQRIXml::class => 'PQRIXml',
+        \OpenEMR\Cqm\QRDAXml::class => 'QRDAXml',
+        \OpenEMR\Cqm\XmlWriterOemr::class => 'XmlWriterOemr',
+        \OpenEMR\Documents\Storage\CouchDB::class => 'CouchDB',
+        \OpenEMR\Documents\Thumbnail\Thumbnail::class => 'Thumbnail',
+        \OpenEMR\Documents\Thumbnail\ThumbnailGenerator::class => 'ThumbnailGenerator',
+        \OpenEMR\Hl7\HandlerHl7V2::class => 'Handler_HL7v2',
+        \OpenEMR\Hl7\ParserHl7V2::class => 'Parser_HL7v2',
+        \OpenEMR\Installer\Installer::class => 'Installer',
         \OpenEMR\Pdf\ConfigMpdf::class => 'OpenEMR\Pdf\Config_Mpdf',
-        'ParserHl7V2' => 'Parser_HL7v2',
-        'PdfLabel' => 'PDF_Label',
-        'RotatedTextPdf' => 'eFPDF',
+        \OpenEMR\Pdf\PdfLabel::class => 'PDF_Label',
+        \OpenEMR\Pdf\RotatedTextPdf::class => 'eFPDF',
+        \OpenEMR\Rx\Person::class => 'Person',
+        \OpenEMR\Services\Email\MyMailer::class => 'MyMailer',
         'TherapyGroups' => 'Therapy_Groups',
         'TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',
         'TherapyGroupsEncounters' => 'Therapy_Groups_Encounters',
         'TherapyGroupsEvents' => 'Therapy_Groups_Events',
         'TherapyGroupsParticipants' => 'Therapy_groups_participants',
-        'XmlToArrayParserHtmlFix' => 'xmltoarray_parser_htmlfix',
     ];
 
     /**

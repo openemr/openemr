@@ -91,7 +91,8 @@ class PaymentGateway
             // Process response
             if ($response->isSuccessful()) {
                 return $response;
-            } elseif ($response->isRedirect()) {
+            }
+            if ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
             }
@@ -114,7 +115,8 @@ class PaymentGateway
             // Process response
             if ($response->isSuccessful()) {
                 return $response;
-            } elseif ($response->isRedirect()) {
+            }
+            if ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
             }

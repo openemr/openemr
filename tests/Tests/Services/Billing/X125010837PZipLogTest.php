@@ -49,14 +49,6 @@ final class X125010837PZipLogTest extends TestCase
     private int $billingId = 0;
 
     /**
-     * No rows are created here, and nothing is deleted.
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
-    }
-
-    /**
      * Remove only the rows this test inserted.
      */
     protected function tearDown(): void

@@ -11,6 +11,7 @@
  */
 
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Hl7\ParserHl7V2;
 
 class Hl7Controller extends Controller
 {

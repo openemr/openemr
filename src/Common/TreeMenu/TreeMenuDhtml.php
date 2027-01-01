@@ -20,16 +20,20 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\TreeMenu;
 
-class TreeMenuDhtml
+class TreeMenuDhtml extends TreeMenuPresentation
 {
     /** Numbers each menu drawn on the page: objTreeMenu_1, objTreeMenu_2. Templates use these names. */
     private static int $count = 0;
 
-    private readonly string $images;
-    private readonly string $linkTarget;
-    private readonly string $defaultClass;
-    private readonly bool $usePersistence;
-    private readonly bool $noTopLevelImages;
+    /** The folder the icons load from. */
+    public string $images;
+    public string $linkTarget;
+    public string $defaultClass;
+    /** Keeps branches open across page loads. */
+    public bool $usePersistence;
+    public bool $noTopLevelImages;
+    /** Nodes below this depth line up with their parent instead of indenting. 0 means no limit. */
+    public int $maxDepth;
 
     /**
      * @param array{
@@ -38,15 +42,18 @@ class TreeMenuDhtml
      *     defaultClass?: string,
      *     usePersistence?: bool,
      *     noTopLevelImages?: bool,
-     * } $options `images` is the folder the icons load from; `usePersistence` keeps branches open across page loads
+     *     maxDepth?: int,
+     * } $options values for the properties above, by name
      */
-    public function __construct(private readonly TreeMenu $menu, array $options = [], private readonly bool $isDynamic = true)
+    public function __construct(TreeMenu $menu, array $options = [], public bool $isDynamic = true)
     {
+        parent::__construct($menu);
         $this->images = $options['images'] ?? 'public/images';
         $this->linkTarget = $options['linkTarget'] ?? '_self';
         $this->defaultClass = $options['defaultClass'] ?? '';
         $this->usePersistence = $options['usePersistence'] ?? true;
         $this->noTopLevelImages = $options['noTopLevelImages'] ?? false;
+        $this->maxDepth = $options['maxDepth'] ?? 0;
     }
 
     public function toHTML(): string
@@ -88,7 +95,7 @@ class TreeMenuDhtml
      * @param string $parent the JavaScript variable that holds the parent node or menu
      * @param string $variable the JavaScript variable to hold this node
      */
-    private function nodeToHTML(TreeNode $node, string $parent, string $variable): string
+    private function nodeToHTML(TreeNode $node, string $parent, string $variable, int $depth = 0): string
     {
         $expanded = !$this->isDynamic || $node->expanded;
         $isDynamic = $this->isDynamic && $node->isDynamic;
@@ -116,8 +123,9 @@ class TreeMenuDhtml
             );
         }
 
+        $childParent = $this->maxDepth > 0 && $depth >= $this->maxDepth ? $parent : $variable;
         foreach ($node->items as $i => $child) {
-            $html .= $this->nodeToHTML($child, $variable, $variable . '_' . ($i + 1));
+            $html .= $this->nodeToHTML($child, $childParent, $variable . '_' . ($i + 1), $depth + 1);
         }
 
         return $html;

@@ -1,33 +1,21 @@
 <?php
 
+/**
+ * The PostNuke API
+ *
+ * Part of the PostNuke Content Management System.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jim McDonald
+ * @copyright Copyright (c) 2001 by the Post-Nuke Development Team <http://www.postnuke.com/>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
+
 use Doctrine\DBAL\Connection;
 use OpenEMR\BC\Database;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\PostCalendar\RequestInput;
-
-// $Id$
-// ----------------------------------------------------------------------
-// PostNuke Content Management System
-// Copyright (C) 2001 by the Post-Nuke Development Team.
-// http://www.postnuke.com/
-// ----------------------------------------------------------------------
-// LICENSE
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License (GPL)
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// To read the license please visit http://www.gnu.org/copyleft/gpl.html
-// ----------------------------------------------------------------------
-// Original Author of file: Jim McDonald
-// Purpose of file: The PostNuke API
-// ----------------------------------------------------------------------
 
 /*
  *
@@ -38,19 +26,14 @@ use OpenEMR\PostCalendar\RequestInput;
 /*
  * State of modules
  */
-define('_PNMODULE_STATE_UNINITIALISED', 1);
-define('_PNMODULE_STATE_INACTIVE', 2);
 define('_PNMODULE_STATE_ACTIVE', 3);
 define('_PNMODULE_STATE_MISSING', 4);
-define('_PNMODULE_STATE_UPGRADED', 5);
 
 /*
  * Core version informations - should be upgraded on each release for
  * better control on config settings
  */
 define('_PN_VERSION_NUM', "0.7.2.6-Phoenix");
-define('_PN_VERSION_ID', "PostNuke");
-define('_PN_VERSION_SUB', "Phoenix");
 
 /*
  * Fake module for config vars
@@ -166,6 +149,7 @@ function pnConfigGetVar(string $name)
  * <br />
  * Carries out a number of initialisation tasks to get PostNuke up and
  * running.
+ *
  * @returns void
  */
 function pnInit(): bool
@@ -203,6 +187,7 @@ function pnDBGetConn(): Connection
 
 /**
  * get a list of database tables
+ *
  * @returns array
  * @return array of database tables
  */
@@ -237,6 +222,7 @@ function pnVarCleanFromInput(string ...$names): mixed
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -276,9 +262,8 @@ function pnVarPrepForDisplay()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -287,6 +272,7 @@ function pnVarPrepForDisplay()
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected, except for allowed HTML tags which
  * are allowed through
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -345,9 +331,8 @@ function pnVarPrepHTMLDisplay()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -355,6 +340,7 @@ function pnVarPrepHTMLDisplay()
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * stored in a database exactly as expected
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -373,9 +359,8 @@ function pnVarPrepForStore()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -384,6 +369,7 @@ function pnVarPrepForStore()
  * Gets a variable, cleaning it up such that any attempts
  * to access files outside of the scope of the PostNuke
  * system is not allowed
+ *
  * @param mixed $variable to prepare
  * @param mixed ...$args
  * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
@@ -416,9 +402,8 @@ function pnVarPrepForOS()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 
@@ -455,6 +440,7 @@ function pnGetBaseURI(): string
 
 /**
  * get base URL for PostNuke
+ *
  * @returns string
  * @return string base URL for PostNuke
  */

@@ -18,11 +18,7 @@ class Amc304aNumerator implements AmcFilterIF
     {
         // Simply need a prescription within the report dates.
         $check = sqlQuery("SELECT * FROM `prescriptions` WHERE `patient_id`=? AND `date_added`>=? AND `date_added`<=? AND erx_source = 1", [$patient->id,$beginDate,$endDate]);
-        if (!empty($check)) {
-            return true;
-        } else {
-            return false;
-        }
+        return !empty($check);
     }
 }
 

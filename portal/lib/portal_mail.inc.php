@@ -276,16 +276,18 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
                 $result_notifications = getPortalPatientNotifications($owner);
                 $result = array_merge($result_notes, $result_notifications);
             }
-
             return $result;
-        } elseif ($dotype == "sent") {
+        }
+        if ($dotype == "sent") {
             return $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
-        } elseif ($dotype == "all") {
+        }
+        if ($dotype == "all") {
             $result = [];
             $result_notes = getPortalPatientNotes($owner, '', '0', "OR (p.deleted != 1 AND (p.owner = ?)) ");
             $result_notifications = getPortalPatientNotifications($owner);
             return array_merge($result_notes, $result_notifications);
-        } elseif ($dotype == "deleted") {
+        }
+        if ($dotype == "deleted") {
             return getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
         }
     } else {

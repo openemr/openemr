@@ -173,6 +173,9 @@ final class EncounterFormAccessTest extends TestCase
     public function testRequestId(array $query, ?int $expected): void
     {
         $this->assertSame($expected, EncounterFormAccess::requestId((new Request($query))->query, 'id'));
+        if ($expected !== null) {
+            $this->assertSame($expected, EncounterFormAccess::requireRequestId((new Request($query))->query, 'id', 'fixture'));
+        }
     }
 
     /**

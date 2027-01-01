@@ -55,17 +55,15 @@ function verify_translation($constant, $definition, $language, $replace = true, 
             $row['definition'] = iconv('utf-8', 'utf-8', (string) $row['definition']);
             if ($row['definition'] === $definition) {
                 return '[2]' . xl('Definition Exists') . ':' . $infoText;
-            } else {
-                if ($replace) {
-                    $sqlUpdate = " UPDATE lang_definitions SET definition=? WHERE def_id=?";
-                    if (!$preview) {
-                        $result = sqlStatement($sqlUpdate, [$definition,$row['def_id']]);
-                    }
-                    return '[3]' . xl('Update From') . ':' . $row['definition'] . ' => ' . $definition . ' (' . xl('for') . ': ' . $constant . ')';
-                } else {
-                    return '[4]' . xl('Definition Not Updated') . ': ' . xl('Current') . $row['definition'] . '|' . $infoText;
-                }
             }
+            if ($replace) {
+                $sqlUpdate = " UPDATE lang_definitions SET definition=? WHERE def_id=?";
+                if (!$preview) {
+                    $result = sqlStatement($sqlUpdate, [$definition,$row['def_id']]);
+                }
+                return '[3]' . xl('Update From') . ':' . $row['definition'] . ' => ' . $definition . ' (' . xl('for') . ': ' . $constant . ')';
+            }
+            return '[4]' . xl('Definition Not Updated') . ': ' . xl('Current') . $row['definition'] . '|' . $infoText;
         }
         if ($row_count > 1) {
             // Too many definitions, delete then recreate.

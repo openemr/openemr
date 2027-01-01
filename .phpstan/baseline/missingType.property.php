@@ -2227,127 +2227,127 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Viewer.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$ALLOW_COPAYS has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$ALLOW_COPAYS has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$code_is_in_fee_sheet has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$code_is_in_fee_sheet has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$contraception_code has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$contraception_code has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$contraception_cyp has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$contraception_cyp has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$default_warehouse has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$default_warehouse has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$encounter has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$encounter has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$got_warehouses has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$got_warehouses has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$hasCharges has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$hasCharges has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$line_contra_code has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$line_contra_code has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$line_contra_cyp has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$line_contra_cyp has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$line_contra_methtype has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$line_contra_methtype has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$match_services_to_products has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$match_services_to_products has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$ndc_uom_choices has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$ndc_uom_choices has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$patient_age has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$patient_age has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$patient_male has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$patient_male has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$patient_pricelevel has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$patient_pricelevel has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$payer_id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$payer_id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$pid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$pid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$productitems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$productitems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$provider_id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$provider_id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$required_code_count has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$required_code_count has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$serviceitems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$serviceitems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$supervisor_id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$supervisor_id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheet\\:\\:\\$visit_date has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheet\\:\\:\\$visit_date has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheetHtml\\:\\:\\$justinit has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\FeeSheetHtml\\:\\:\\$justinit has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheetHtml.class.php',
 ];
@@ -2427,27 +2427,27 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property RestResponse\\:\\:\\$ErrorMessage has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Reminder\\\\Maviq\\\\RestResponse\\:\\:\\$ErrorMessage has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property RestResponse\\:\\:\\$IsError has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Reminder\\\\Maviq\\\\RestResponse\\:\\:\\$IsError has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property RestResponse\\:\\:\\$QueryString has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Reminder\\\\Maviq\\\\RestResponse\\:\\:\\$QueryString has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property RestResponse\\:\\:\\$ResponseXml has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Reminder\\\\Maviq\\\\RestResponse\\:\\:\\$ResponseXml has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property RestResponse\\:\\:\\$Url has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Reminder\\\\Maviq\\\\RestResponse\\:\\:\\$Url has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
@@ -2792,97 +2792,97 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property OFX\\:\\:\\$config has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\OFX\\:\\:\\$config has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/OFX.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Avery_Labels has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Avery_Labels has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_COUNTX has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_COUNTX has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_COUNTY has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_COUNTY has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Height has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Height has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Line_Height has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Line_Height has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Margin_Left has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Margin_Left has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Margin_Top has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Margin_Top has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Metric_Doc has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Metric_Doc has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Padding has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Padding has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Width has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Width has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_X_Number has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_X_Number has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_X_Space has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_X_Space has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Y_Number has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Y_Number has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PdfLabel\\:\\:\\$_Y_Space has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:\\$_Y_Space has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property POSRef\\:\\:\\$pos_ref has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\POSRef\\:\\:\\$pos_ref has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Person\\:\\:\\$first_name has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\Person\\:\\:\\$first_name has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Person.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Person\\:\\:\\$last_name has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\Person\\:\\:\\$last_name has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Person.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Person\\:\\:\\$user_name has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\Person\\:\\:\\$user_name has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Person.class.php',
 ];
@@ -3002,7 +3002,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Provider.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property QRDAXml\\:\\:\\$unique_id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:\\$unique_id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
@@ -3192,17 +3192,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlWriterOemr\\:\\:\\$stack has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:\\$stack has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlWriterOemr\\:\\:\\$xml has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:\\$xml has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property HandlerHl7V2\\:\\:\\$parser has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Hl7\\\\HandlerHl7V2\\:\\:\\$parser has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
@@ -3532,47 +3532,47 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Thumbnail\\:\\:\\$thumbnail_type has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail\\:\\:\\$thumbnail_type has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ThumbnailGenerator\\:\\:\\$couch_obj has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Thumbnail\\\\ThumbnailGenerator\\:\\:\\$couch_obj has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ThumbnailGenerator\\:\\:\\$types_support has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Thumbnail\\\\ThumbnailGenerator\\:\\:\\$types_support has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Edih271Codes\\:\\:\\$code271 has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih271Codes\\:\\:\\$code271 has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Edih835Codes\\:\\:\\$code835 has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih835Codes\\:\\:\\$code835 has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlToArrayParserHtmlFix\\:\\:\\$index has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:\\$index has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlToArrayParserHtmlFix\\:\\:\\$parser has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:\\$parser has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlToArrayParserHtmlFix\\:\\:\\$thearray has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:\\$thearray has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property XmlToArrayParserHtmlFix\\:\\:\\$values has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:\\$values has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -10000,11 +10000,6 @@ $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:\\$templatePath has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Services\\\\Qrda\\\\Cat3\\:\\:\\$_measures has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qrda/Cat3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Services\\\\Qrda\\\\Cat3\\:\\:\\$_performance_period_end has no type specified\\.$#',

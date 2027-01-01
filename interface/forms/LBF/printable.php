@@ -21,9 +21,12 @@ require_once("$srcdir/options.inc.php");
 
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,7 +39,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
-$formname = $_GET['formname'] ?? '';
+$formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
 
 // Use session patient/encounter for authorization — never trust request parameters for these.
 $patientid = (int) $pid;
@@ -607,7 +610,7 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
 <?php
 if ($PDF_OUTPUT) {
     $content = ob_get_clean();
-    if (isset($_GET['return_content'])) {
+    if (CurrentRequest::get()->query->has('return_content')) {
         echo js_escape($content);
         exit();
     }

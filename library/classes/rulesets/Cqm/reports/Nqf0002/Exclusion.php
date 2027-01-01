@@ -70,11 +70,8 @@ class Nqf0002Exclusion implements CqmFilterIF
                  " AND DATEDIFF(l.date,p.date_added) between 0 and 30 AND p.active = 1";
 
         $check = sqlQuery($query, [$patient->id, $beginDate, $endDate]);
-        if ($check['cnt'] >= 1) {//more than one medication it will exclude
-            return true;
-        } else {
-            return false;
-        }
+        //more than one medication it will exclude
+        return $check['cnt'] >= 1;
     }
 }
 

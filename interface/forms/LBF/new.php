@@ -14,6 +14,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\FeeSheet;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
@@ -22,6 +24,8 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -34,7 +38,7 @@ use OpenEMR\Services\FormService;
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once __DIR__ . "/../../../vendor/autoload.php";
-$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getPortalSession();
     $ignoreAuth_onsite_portal = true;
@@ -113,16 +117,16 @@ function lbf_new_end_row(): void
 $from_trend_form = !empty($is_lbf);
 // Yet another invocation from somewhere other than encounter.
 // don't show any action buttons.
-$from_lbf_edit = isset($_GET['isShow']) ? 1 : 0;
+$from_lbf_edit = CurrentRequest::get()->query->has('isShow') ? 1 : 0;
 $patient_portal = $ignoreAuth_onsite_portal ? 1 : 0;
 $from_lbf_edit = $patient_portal ? 1 : $from_lbf_edit;
 // This is true if the page is loaded into an iframe in add_edit_issue.php.
 $from_issue_form = !empty($_REQUEST['from_issue_form']);
 
-$formname = $_GET['formname'] ?? '';
-$formid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
+$formid = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', $formname);
 // know LBF origin
-$form_origin = isset($_GET['formOrigin']) ? (int)$_GET['formOrigin'] : null;
+$form_origin = CurrentRequest::get()->query->has('formOrigin') ? (int)InputString::of(CurrentRequest::get()->query, 'formOrigin') : null;
 $is_portal_module = $form_origin === 2;
 $is_portal_dashboard = $form_origin === 1; // 0 is portal
 // can be used to assign to existing encounter
@@ -144,10 +148,10 @@ if ($patientPortalSession && !empty($formid)) {
     }
 }
 
-$visitid = (int)(empty($_GET['visitid']) ? $encounter : $_GET['visitid']);
+$visitid = (int)(InputString::isBlank(CurrentRequest::get()->query, 'visitid') ? $encounter : InputString::of(CurrentRequest::get()->query, 'visitid'));
 
 if ($is_core) {
-    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, is_string($formname) ? $formname : '');
+    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, $formname);
 }
 
 // If necessary get the encounter from the forms table entry for this form.
@@ -333,9 +337,9 @@ if (
                 $newPatientData[$field_id] = $value;
                 sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
             }
-
             continue;
-        } elseif ($source == 'E') {
+        }
+        if ($source == 'E') {
             // Save to shared_attributes. Can't delete entries for empty fields because with the P option
             // it's important to know when a current empty value overrides a previous value.
             sqlStatement(
@@ -345,7 +349,8 @@ if (
                 [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
             );
             continue;
-        } elseif ($source == 'V') {
+        }
+        if ($source == 'V') {
             // Save to form_encounter.
             if (!is_string($field_id)) {
                 throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');

@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,8 +38,7 @@ if (! $encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-$id = (int) ($_GET['id'] ?? '');
-EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'aftercare_plan');
+$id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'aftercare_plan');
 
 $sets = "pid = ?,
     groupname = ?,
@@ -66,17 +67,17 @@ if (empty($id)) {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["provider"],
-            $_POST["client_name"],
-            $_POST["admit_date"],
-            $_POST["discharged"],
-            $_POST["goal_a_acute_intoxication"],
-            $_POST["goal_a_acute_intoxication_I"],
-            $_POST["goal_a_acute_intoxication_II"],
-            $_POST["goal_b_emotional_behavioral_conditions"],
-            $_POST["goal_b_emotional_behavioral_conditions_I"],
-            $_POST["goal_c_relapse_potential"],
-            $_POST["goal_c_relapse_potential_I"]
+            InputString::of(CurrentRequest::get()->request, "provider"),
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "admit_date"),
+            InputString::of(CurrentRequest::get()->request, "discharged"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication_I"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication_II"),
+            InputString::of(CurrentRequest::get()->request, "goal_b_emotional_behavioral_conditions"),
+            InputString::of(CurrentRequest::get()->request, "goal_b_emotional_behavioral_conditions_I"),
+            InputString::of(CurrentRequest::get()->request, "goal_c_relapse_potential"),
+            InputString::of(CurrentRequest::get()->request, "goal_c_relapse_potential_I")
         ]
     );
 
@@ -89,17 +90,17 @@ if (empty($id)) {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["provider"],
-            $_POST["client_name"],
-            $_POST["admit_date"],
-            $_POST["discharged"],
-            $_POST["goal_a_acute_intoxication"],
-            $_POST["goal_a_acute_intoxication_I"],
-            $_POST["goal_a_acute_intoxication_II"],
-            $_POST["goal_b_emotional_behavioral_conditions"],
-            $_POST["goal_b_emotional_behavioral_conditions_I"],
-            $_POST["goal_c_relapse_potential"],
-            $_POST["goal_c_relapse_potential_I"],
+            InputString::of(CurrentRequest::get()->request, "provider"),
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "admit_date"),
+            InputString::of(CurrentRequest::get()->request, "discharged"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication_I"),
+            InputString::of(CurrentRequest::get()->request, "goal_a_acute_intoxication_II"),
+            InputString::of(CurrentRequest::get()->request, "goal_b_emotional_behavioral_conditions"),
+            InputString::of(CurrentRequest::get()->request, "goal_b_emotional_behavioral_conditions_I"),
+            InputString::of(CurrentRequest::get()->request, "goal_c_relapse_potential"),
+            InputString::of(CurrentRequest::get()->request, "goal_c_relapse_potential_I"),
             $id
         ]
     );

@@ -41,6 +41,21 @@ final class InputStringTest extends TestCase
         $this->assertNull(InputString::of(Request::create('/', 'POST', ['field' => ['value']])->request, 'field'));
     }
 
+    public function testAllOfReadsOnlyTheNamedFields(): void
+    {
+        $bag = Request::create('/', 'POST', ['text' => 'value', 'empty' => '', 'array' => ['value'], 'other' => 'x'])->request;
+        $keys = ['text', 'empty', 'array', 'absent'];
+
+        $this->assertSame(
+            ['text' => 'value', 'empty' => '', 'array' => null, 'absent' => null],
+            InputString::allOf($bag, $keys)
+        );
+        $this->assertSame(
+            ['text' => 'value', 'empty' => '', 'array' => 'none', 'absent' => 'none'],
+            InputString::allOf($bag, $keys, 'none')
+        );
+    }
+
     /**
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      *

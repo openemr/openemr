@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -58,7 +59,7 @@ EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'track_anything'
 
 // get $_POSTed vars
 //----------------------
-$ASC_DESC = $_POST['ASC_DESC'] ?? null;
+$ASC_DESC = InputString::of(CurrentRequest::get()->request, 'ASC_DESC');
 
 if (!$ASC_DESC) {
     $ASC_DESC = "DESC"; # order DESC by default
@@ -171,13 +172,13 @@ echo "<div id='track_anything'>";
 echo "<form method='post' action='history.php' onsubmit='return top.restoreSession()'>";
 echo "<table><tr>";
 echo "<td class='menu'><input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC == 'ASC') {
+if ($ASC_DESC === 'ASC') {
     echo "checked='checked' ";
 }
 
 echo " value='ASC'> " . xlt('ASC') . " &nbsp;";
 echo "<input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC != 'ASC') {
+if ($ASC_DESC !== 'ASC') {
     echo "checked='checked' ";
 }
 
@@ -426,13 +427,13 @@ echo "<hr>";
 echo "<form method='post' action='history.php' onsubmit='return top.restoreSession()'>";
 echo "<table><tr>";
 echo "<td class='menu'><input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC == 'ASC') {
+if ($ASC_DESC === 'ASC') {
     echo "checked='checked' ";
 }
 
 echo " value='ASC'> " . xlt('ASC') . " &nbsp;";
 echo "<input type='radio' name='ASC_DESC' ";
-if ($ASC_DESC != 'ASC') {
+if ($ASC_DESC !== 'ASC') {
     echo "checked='checked' ";
 }
 

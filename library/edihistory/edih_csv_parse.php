@@ -1191,24 +1191,23 @@ function edih_997_csv_data($obj997): array
                     $sar = explode($de, (string) $seg);
                     if ($sar[1] == 'A') {
                         continue;
-                    } else {
-                        $rej_ct++;
-                        //
-                        $cdx = count($ret_ar[$icn]['claim']);
-                        //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
-                        $ret_ar[$icn]['claim'][$cdx]['PtName'] = $ptname;
-                        $ret_ar[$icn]['claim'][$cdx]['RspDate'] = $svcdate;
-                        //
-                        $ret_ar[$icn]['claim'][$cdx]['Trace'] = $bht03syn;
-                        $ret_ar[$icn]['claim'][$cdx]['Status'] = $sar[1];
-                        $ret_ar[$icn]['claim'][$cdx]['Control'] = $icn;
-                        $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
-                        $ret_ar[$icn]['claim'][$cdx]['RspType'] = $rspsttype;
-                        //
-                        $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg;
-                        //
-                        // AK502 = Code indicating implementation error found based on the syntax editing of a transaction set
                     }
+                    $rej_ct++;
+                    //
+                    $cdx = count($ret_ar[$icn]['claim']);
+                    //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
+                    $ret_ar[$icn]['claim'][$cdx]['PtName'] = $ptname;
+                    $ret_ar[$icn]['claim'][$cdx]['RspDate'] = $svcdate;
+                    //
+                    $ret_ar[$icn]['claim'][$cdx]['Trace'] = $bht03syn;
+                    $ret_ar[$icn]['claim'][$cdx]['Status'] = $sar[1];
+                    $ret_ar[$icn]['claim'][$cdx]['Control'] = $icn;
+                    $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
+                    $ret_ar[$icn]['claim'][$cdx]['RspType'] = $rspsttype;
+                    //
+                    $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg;
+                    //
+                    // AK502 = Code indicating implementation error found based on the syntax editing of a transaction set
                 }
 
                 //

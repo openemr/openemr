@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
@@ -137,41 +138,55 @@ if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
     }
 
     $post = CurrentRequest::get()->request;
+    $insuranceNotice = '';
     foreach ($insuranceTypes as $n => $insuranceType) {
         // The form names each insurance field i<n><field>, and its select lists form_i<n><field>.
         $field = static fn(string $name): ?string => InputString::of($post, "i{$n}{$name}");
         $select = static fn(string $name): ?string => InputString::of($post, "form_i{$n}{$name}");
 
-        newInsuranceData(
-            $pid,
-            $insuranceType,
-            $field('provider'),
-            $field('policy_number'),
-            $field('group_number'),
-            $field('plan_name'),
-            $field('subscriber_lname'),
-            $field('subscriber_mname'),
-            $field('subscriber_fname'),
-            $select('subscriber_relationship'),
-            $field('subscriber_ss'),
-            DateToYYYYMMDD($field('subscriber_DOB')),
-            $field('subscriber_street'),
-            $field('subscriber_postal_code'),
-            $field('subscriber_city'),
-            $select('subscriber_state'),
-            $select('subscriber_country'),
-            $field('subscriber_phone'),
-            $field('subscriber_employer'),
-            $field('subscriber_employer_street'),
-            $field('subscriber_employer_city'),
-            $field('subscriber_employer_postal_code'),
-            $select('subscriber_employer_state'),
-            $select('subscriber_employer_country'),
-            $field('copay'),
-            $select('subscriber_sex'),
-            DateToYYYYMMDD($field('effective_date')),
-            $field('accept_assignment')
-        );
+        try {
+            newInsuranceData(
+                $pid,
+                $insuranceType,
+                $field('provider'),
+                $field('policy_number'),
+                $field('group_number'),
+                $field('plan_name'),
+                $field('subscriber_lname'),
+                $field('subscriber_mname'),
+                $field('subscriber_fname'),
+                $select('subscriber_relationship'),
+                $field('subscriber_ss'),
+                DateToYYYYMMDD($field('subscriber_DOB')),
+                $field('subscriber_street'),
+                $field('subscriber_postal_code'),
+                $field('subscriber_city'),
+                $select('subscriber_state'),
+                $select('subscriber_country'),
+                $field('subscriber_phone'),
+                $field('subscriber_employer'),
+                $field('subscriber_employer_street'),
+                $field('subscriber_employer_city'),
+                $field('subscriber_employer_postal_code'),
+                $select('subscriber_employer_state'),
+                $select('subscriber_employer_country'),
+                $field('copay'),
+                $select('subscriber_sex'),
+                DateToYYYYMMDD($field('effective_date')),
+                $field('accept_assignment')
+            );
+        } catch (SqlQueryException $e) {
+            // As with the addresses: the patient exists, so say what is missing instead of failing.
+            ServiceContainer::getLogger()->error('Could not save the insurance of a new patient', [
+                'pid' => $pid,
+                'insurance_type' => $insuranceType,
+                'exception' => $e,
+            ]);
+            $insuranceNotice = xl('Not all of the insurance information was saved. Please check it.');
+        }
+    }
+    if ($insuranceNotice !== '') {
+        $alertmsg = $alertmsg === '' ? $insuranceNotice : $alertmsg . PHP_EOL . $insuranceNotice;
     }
 }
 ?>

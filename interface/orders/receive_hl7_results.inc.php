@@ -123,7 +123,8 @@ function rhl7FlushMain(&$amain, $commentdelim = "\n"): void
         if (!isset($amain[0]['rep']['procedure_order_id'])) {
             if (!isset($arr['rep']['procedure_order_id'])) {
                 continue;
-            } elseif (isset($amain[0]['rep']['report_notes'])) {
+            }
+            if (isset($amain[0]['rep']['report_notes'])) {
                 $arr['rep']['report_notes'] .= $amain[0]['rep']['report_notes'];
                 unset($amain[0]);
             }

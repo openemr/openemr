@@ -26,6 +26,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
 use OpenEMR\Billing\FeeSheetCsrfGate;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Billing\FeeSheetPostedLine;
 use OpenEMR\Billing\FeeSheetRefreshPrice;
 use OpenEMR\Billing\FeeSheetSections;
@@ -36,6 +37,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -71,14 +73,14 @@ $liprovstyle = (OEGlobalsBag::getInstance()->has('support_fee_sheet_line_item_pr
   !OEGlobalsBag::getInstance()->getBoolean('support_fee_sheet_line_item_provider')) ? " style='display:none'" : "";
 
 // This flag comes from the LBFmsivd form and perhaps later others.
-$rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
+$rapid_data_entry = InputString::isBlank(CurrentRequest::get()->query, 'rde') ? 0 : 1;
 
 // IPPF sites offer checkout, and send users to it, only when they may check out.
 $ippf_specific = OEGlobalsBag::getInstance()->getBoolean('ippf_specific');
 $ippf_can_checkout = $ippf_specific && (new IppfCheckoutPermission(AclMain::aclCheckCore(...)))->canCheckout();
 
 // This comes from the Add More Items button, or is preserved from its previous value.
-$add_more_items = (empty($_GET['addmore']) && empty($_POST['bn_addmore'])) ? 0 : 1;
+$add_more_items = (InputString::isBlank(CurrentRequest::get()->query, 'addmore') && empty($_POST['bn_addmore'])) ? 0 : 1;
 
 $alertmsg = '';
 

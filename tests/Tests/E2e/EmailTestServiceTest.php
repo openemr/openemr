@@ -17,11 +17,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Email\EmailSendMethod;
 use OpenEMR\Services\Email\EmailTestService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Tests\E2e\Email\EmailTestData;
 use OpenEMR\Tests\E2e\Email\EmailTestingTrait;
 use PHPUnit\Framework\Attributes\Test;

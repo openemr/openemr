@@ -16,11 +16,11 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services\Email\Smtp;
 
 use GuzzleHttp\Psr7\Response;
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\Email\Smtp\MicrosoftOAuthTokenProvider;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPUnit\Framework\Attributes\BackupGlobals;

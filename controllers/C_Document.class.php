@@ -38,10 +38,12 @@ use OpenEMR\Common\TreeMenu\TreeMenuListbox;
 use OpenEMR\Common\TreeMenu\TreeNode;
 use OpenEMR\Common\Zip\DicomZip;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Storage\CouchDB;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
@@ -788,12 +790,12 @@ class DocumentController extends Controller
                         $document = base64_encode(file_get_contents($to_file_tmp_name));
                     }
                     $couchI->save_doc(['_id' => "converted_" . $couch_docid, 'data' => $document]);
-                    // remove to tmp files
-                    unlink($to_file_tmp);
                     unlink($to_file_tmp_name);
                 } else {
                     error_log("ERROR: Document '" . errorLogEscape($d->get_name()) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
                 // now collect the newly created converted jpg
                 $couchF = new CouchDB();
                 $respF = $couchF->retrieve_doc("converted_" . $couch_docid);
@@ -952,10 +954,11 @@ class DocumentController extends Controller
                     // concurrent reader never picks up a short or half-written
                     // preview and a failed write never replaces a good one
                     $this->imageService->publishBytesAtomically($url, $to_file_encrypted);
-                    // remove unencrypted tmp files
-                    unlink($to_file_tmp);
+                    // remove the unencrypted preview
                     unlink($to_file_tmp_name);
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
             } else {
                 // convert file to jpg, publishing into the shared cache
                 // path only once the preview has been produced in full
@@ -1491,13 +1494,6 @@ class DocumentController extends Controller
             $retstatus =  "email_fail";
         }
     }
-
-// place to hold optional code
-// $first_node = array_keys($t->tree);
-        // $first_node = $first_node[0];
-        // $node1 = new TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
-
-        // $this->_last_node = &$node1;
 
 // public function to tag a document to an encounter.
     public function tag_action_process(?string $patient_id, $document_id)

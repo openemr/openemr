@@ -20,18 +20,24 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\TreeMenu;
 
-class TreeMenuListbox
+class TreeMenuListbox extends TreeMenuPresentation
 {
-    private const INDENT = '&nbsp;&nbsp;';
-
-    private readonly ?string $promoText;
+    /** The text of an empty first option. */
+    public ?string $promoText;
+    /** HTML, not escaped. */
+    public string $indentChar;
+    /** How many of `$indentChar` to draw per level. */
+    public int $indentNum;
 
     /**
-     * @param array{promoText?: ?string} $options `promoText` is the text of an empty first option
+     * @param array{promoText?: ?string, indentChar?: string, indentNum?: int} $options values for the properties above, by name
      */
-    public function __construct(private readonly TreeMenu $menu, array $options = [])
+    public function __construct(TreeMenu $menu, array $options = [])
     {
+        parent::__construct($menu);
         $this->promoText = $options['promoText'] ?? null;
+        $this->indentChar = $options['indentChar'] ?? '&nbsp;';
+        $this->indentNum = $options['indentNum'] ?? 2;
     }
 
     public function toHTML(): string
@@ -52,7 +58,7 @@ class TreeMenuListbox
         $html = sprintf('<option value="%s">%s%s</option>', attr((string) $node->id), $indent, text($node->text));
 
         foreach ($node->items as $child) {
-            $html .= $this->nodeToHTML($child, $indent . self::INDENT);
+            $html .= $this->nodeToHTML($child, $indent . str_repeat($this->indentChar, $this->indentNum));
         }
 
         return $html;

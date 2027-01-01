@@ -63,9 +63,8 @@ class Helper
             }
 
             return $typeObj->doPatientCheck($patient, $beginDate, $endDate, $options);
-        } else {
-            throw new Exception("Type must be a subclass of AbstractClinicalType");
         }
+        throw new Exception("Type must be a subclass of AbstractClinicalType");
     }
 
     public static function fetchEncounterDates($encounterType, RsPatient $patient, $beginDate = null, $endDate = null)

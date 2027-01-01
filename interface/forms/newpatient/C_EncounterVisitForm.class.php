@@ -26,6 +26,7 @@ namespace OpenEMR\Forms\NewPatient;
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Billing\MiscBillingOptions;
+use OpenEMR\Billing\POSRef;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
@@ -204,7 +205,7 @@ class EncounterVisitFormController
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override): array {
+        $facilities = array_map(function (array $facility) use ($default_fac_override): array {
             return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
@@ -539,7 +540,7 @@ class EncounterVisitFormController
 
     public function getPosOptionsForTemplate($facilityPosCode = null): array
     {
-        $pc = new \POSRef();
+        $pc = new POSRef();
         $options = [];
         foreach ($pc->get_pos_ref() as $pos) {
             $options[] = [
@@ -752,7 +753,7 @@ class EncounterVisitFormController
             return $provider;
         }, $MBO->getReferringProviders());
 
-        $orderingProviders = array_map(function ($provider) use ($encounter) {
+        $orderingProviders = array_map(function (array $provider) use ($encounter): array {
             $provider['selected'] = $provider['id'] == ($encounter['ordering_provider_id'] ?? 0);
             return $provider;
         }, $MBO->getOrderingProviders());

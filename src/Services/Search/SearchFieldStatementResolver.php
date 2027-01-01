@@ -41,13 +41,17 @@ class SearchFieldStatementResolver
         }
         if ($field instanceof StringSearchField) {
             return self::resolveStringSearchField($field);
-        } elseif ($field instanceof DateSearchField) {
+        }
+        if ($field instanceof DateSearchField) {
             return self::resolveDateField($field);
-        } elseif ($field instanceof TokenSearchField) {
+        }
+        if ($field instanceof TokenSearchField) {
             return self::resolveTokenField($field);
-        } elseif ($field instanceof ReferenceSearchField) {
+        }
+        if ($field instanceof ReferenceSearchField) {
             return self::resolveReferenceField($field);
-        } elseif ($field instanceof CompositeSearchField) {
+        }
+        if ($field instanceof CompositeSearchField) {
             return self::resolveCompositeSearchField($field, $count);
         }
 

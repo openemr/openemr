@@ -45,21 +45,29 @@ function hl7Race($s)
     $tmp = strtolower((string) $s);
     if ($tmp == '') {
         return 'X';
-    } elseif ($tmp === 'asian') {
+    }
+    if ($tmp === 'asian') {
         return 'A';
-    } elseif ($tmp === 'black_or_afri_amer') {
+    }
+    if ($tmp === 'black_or_afri_amer') {
         return 'B';
-    } elseif ($tmp === 'white') {
+    }
+    if ($tmp === 'white') {
         return 'C';
-    } elseif ($tmp === 'hispanic') {
+    }
+    if ($tmp === 'hispanic') {
         return 'H';
-    } elseif ($tmp === 'amer_ind_or_alaska_native') {
+    }
+    if ($tmp === 'amer_ind_or_alaska_native') {
         return 'I';
-    } elseif ($tmp === 'other') {
+    }
+    if ($tmp === 'other') {
         return 'O';
-    } elseif ($tmp === 'ashkenazi_jewish') {
+    }
+    if ($tmp === 'ashkenazi_jewish') {
         return 'J';
-    } elseif ($tmp === 'sephardic_jewish') {
+    }
+    if ($tmp === 'sephardic_jewish') {
         return 'S';
     }
     // Should not get here so this will probably get noticed if we do.
@@ -677,7 +685,6 @@ function labcorp_send_hl7_order($ppid, $out): string
     if (empty($msgid)) {
         return xl('Internal error: Cannot find MSH-10');
     }
-
     if ($protocol == 'DL' || $pprow['orders_path'] === '') {
         header("Pragma: public");
         header("Expires: 0");
@@ -687,19 +694,19 @@ function labcorp_send_hl7_order($ppid, $out): string
         header("Content-Description: File Transfer");
         echo $out;
         exit;
-    } elseif ($protocol == 'SFTP') {
+    }
+
+    if ($protocol == 'SFTP') {
         // Compute the target path/file name.
         $filename = $msgid . '.hl7';
         if ($pprow['orders_path']) {
             $filename = $pprow['orders_path'] . '/' . $filename;
         }
-
         // Connect to the server and write the file.
         $sftp = new \phpseclib3\Net\SFTP($remote_host);
         if (!$sftp->login($pprow['login'], $pprow['password'])) {
             return xl('Login to this remote host failed') . ": '$remote_host'";
         }
-
         if (!$sftp->put($filename, $out)) {
             return xl('Creating this file on remote host failed') . ": '$filename'";
         }

@@ -192,8 +192,11 @@ class SmartLaunchController
         );
 
         $serializedCode = $launchCode->serialize();
-        $launchParams = "?" . QueryString::build(['launch' => $serializedCode, 'iss' => $issuer, 'aud' => $issuer]);
-        $redirectUrl = $client->getLaunchUri($launchParams);
+        $redirectUrl = QueryString::append($client->getLaunchUri(), [
+            'launch' => $serializedCode,
+            'iss' => $issuer,
+            'aud' => $issuer,
+        ]);
         header("Location: " . $redirectUrl);
         exit;
     }

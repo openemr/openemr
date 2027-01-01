@@ -32,6 +32,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Viewer.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Variable property access on \\$this\\(OpenEMR\\\\Common\\\\TreeMenu\\\\TreeMenuPresentation\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Variable property access on OpenEMR\\\\Billing\\\\Claim\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/X125010837I.php',

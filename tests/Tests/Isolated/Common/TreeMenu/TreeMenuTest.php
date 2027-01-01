@@ -81,6 +81,43 @@ final class TreeMenuTest extends TestCase
         );
     }
 
+    public function testMaxDepthAttachesDeeperNodesToTheSameParent(): void
+    {
+        $root = new TreeNode(['text' => 'root']);
+        $child = $root->addItem(new TreeNode(['text' => 'child']));
+        $grandchild = $child->addItem(new TreeNode(['text' => 'grandchild']));
+        $grandchild->addItem(new TreeNode(['text' => 'leaf']));
+
+        $html = (new TreeMenuDhtml($this->menu($root), ['maxDepth' => 1]))->toHTML();
+
+        self::assertStringContainsString(' newNode_1 = newNode.addItem(', $html);
+        self::assertStringContainsString(' newNode_1_1 = newNode.addItem(', $html);
+        self::assertStringContainsString(' newNode_1_1_1 = newNode.addItem(', $html);
+    }
+
+    public function testListboxIndentCanChange(): void
+    {
+        $root = new TreeNode(['id' => 1, 'text' => 'a']);
+        $root->addItem(new TreeNode(['id' => 2, 'text' => 'b']));
+
+        self::assertSame(
+            '<option value="1">a</option><option value="2">---b</option>',
+            (new TreeMenuListbox($this->menu($root), ['indentChar' => '-', 'indentNum' => 3]))->toHTML()
+        );
+    }
+
+    /** @deprecated since 8.7.0; delete this test with TreeMenuPresentation::printMenu(). */
+    public function testPrintMenuPrintsWithItsOptionsBeforeItReportsTheDeprecation(): void
+    {
+        $listbox = new TreeMenuListbox($this->menu(new TreeNode(['id' => 1, 'text' => 'a'])));
+
+        // The test bootstrap makes deprecations throw.
+        $this->expectException(\ErrorException::class);
+        $this->expectExceptionMessage('printMenu() is deprecated');
+        $this->expectOutputString('<option value="">Pick</option><option value="1">a</option>');
+        $listbox->printMenu(['promoText' => 'Pick']);
+    }
+
     public function testListboxWithoutPromoTextOrNodesIsEmpty(): void
     {
         self::assertSame('', (new TreeMenuListbox($this->menu()))->toHTML());
@@ -129,6 +166,7 @@ final class TreeMenuTest extends TestCase
             'node' => ['TreeNode', TreeNode::class],
             'dhtml' => ['TreeMenu_DHTML', TreeMenuDhtml::class],
             'listbox' => ['TreeMenu_Listbox', TreeMenuListbox::class],
+            'base class' => ['TreeMenu_Presentation', TreeMenuListbox::class],
         ];
     }
 

@@ -7,6 +7,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Reminder\Maviq;
+
+use Exception;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once __DIR__ . '/RestResponse.php';
@@ -113,3 +116,6 @@ class MaviqClient
         return new RestResponse($url, $result, $responseCode);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(MaviqClient::class, 'MaviqClient');

@@ -14,7 +14,6 @@
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\OEGlobalsBag;
@@ -22,6 +21,7 @@ use OpenEMR\Modules\FaxSMS\Contracts\EmailChannelInterface;
 use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
 use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
+use OpenEMR\Services\Email\MyMailer;
 use PHPMailer\PHPMailer\Exception;
 use Symfony\Component\HttpFoundation\Request;
 

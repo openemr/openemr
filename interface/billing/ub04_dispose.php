@@ -74,7 +74,8 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $decoded, $action);
             exit();
-        } elseif ($dispose === "payer_save") {
+        }
+        if ($dispose === "payer_save") {
             $ub04id = $request->getString('ub04id');
             $payerid = $request->getInt('payerid');
             if ($ub04id === '' || $payerid <= 0) {
@@ -82,7 +83,8 @@ function ub04_dispose(): void
             }
             savePayerTemplate($payerid, $ub04id);
             exit("done");
-        } elseif ($dispose === "batch_save") {
+        }
+        if ($dispose === "batch_save") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             $ub04id = $request->getString('ub04id');
@@ -105,7 +107,8 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $ub04id, $dispose);
             exit("done");
-        } elseif ($dispose === "reset_claim") {
+        }
+        if ($dispose === "reset_claim") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             if ($pid <= 0 || $encounter <= 0) {
@@ -123,7 +126,6 @@ function ub04_dispose(): void
             }
             $ub04id = get_ub04_array($pid, $encounter);
             $ub04id = json_encode($ub04id);
-
             echo $ub04id;
             exit();
         }
