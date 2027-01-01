@@ -244,22 +244,17 @@ function checkBackgroundServices(): void
             }
         }
 
-        $userMismatchAlert = (!$userTruncated && $userSkippedMismatches > 0)
-            ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
-            : "";
-        echo "<script>" . ($userTruncated ? "alert(" . xlj("The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).") . ");" : $userMismatchAlert);
-        if (!$userTruncated) {
-            echo "if (parent.left_nav.location) {";
-            echo "  parent.left_nav.location.reload();";
-            echo "  parent.Title.location.reload();";
-            echo "  if(self.name=='RTop'){";
-            echo "  parent.RBot.location.reload();";
-            echo "  }else{";
-            echo "  parent.RTop.location.reload();";
-            echo "  }";
-            echo "}";
+        $userAlertText = '';
+        if ($userTruncated) {
+            $userAlertText = xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).');
+        } elseif ($userSkippedMismatches > 0) {
+            $userAlertText = xl('Some settings were not saved because they no longer matched the form. Enter those settings again.');
         }
-        echo "self.location.href='edit_globals.php?mode=user&unique=yes';</script>";
+        echo ServiceContainer::getTwig()->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => $userAlertText,
+            'redirectUrl' => 'edit_globals.php?mode=user&unique=yes',
+            'reloadFrames' => !$userTruncated,
+        ]);
     }
     ?>
 
@@ -385,22 +380,17 @@ function checkBackgroundServices(): void
             }
         }
 
-        $mismatchAlert = (!$globalsTruncated && $skippedMismatches > 0)
-            ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
-            : "";
-        echo "<script>" . ($globalsTruncated ? "alert(" . xlj("The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).") . ");" : $mismatchAlert);
-        if (!$globalsTruncated) {
-            echo "if (parent.left_nav.location) {";
-            echo "  parent.left_nav.location.reload();";
-            echo "  parent.Title.location.reload();";
-            echo "  if(self.name=='RTop'){";
-            echo "  parent.RBot.location.reload();";
-            echo "  }else{";
-            echo "  parent.RTop.location.reload();";
-            echo "  }";
-            echo "}";
+        $mainAlertText = '';
+        if ($globalsTruncated) {
+            $mainAlertText = xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).');
+        } elseif ($skippedMismatches > 0) {
+            $mainAlertText = xl('Some settings were not saved because they no longer matched the form. Enter those settings again.');
         }
-        echo "self.location.href='edit_globals.php?unique=yes';</script>";
+        echo ServiceContainer::getTwig()->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => $mainAlertText,
+            'redirectUrl' => 'edit_globals.php?unique=yes',
+            'reloadFrames' => !$globalsTruncated,
+        ]);
     }
 
     $currentRequest = CurrentRequest::get();
@@ -551,7 +541,7 @@ function checkBackgroundServices(): void
                     <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php' onsubmit='return top.restoreSession()'>
                 <?php } ?>
                         <?php $renderedGlobalIds = []; ?>
-                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" /><input type="hidden" name="global_id_map_expected" value="1" />
+                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" /><?php echo ServiceContainer::getTwig()->render('super/edit_globals_expected_input.html.twig'); ?>
                         <div class="clearfix">
                             <div class="btn-group oe-margin-b-10">
                                 <button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save' value='<?php echo xla('Save'); ?>'><?php echo xlt('Save'); ?></button>
