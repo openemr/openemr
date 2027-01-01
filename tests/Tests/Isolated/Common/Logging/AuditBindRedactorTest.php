@@ -20,6 +20,7 @@ use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Logging\AuditBindRedactor;
 use OpenEMR\Common\Logging\AuditCrypto;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\PatientReview\ReviewRequestMapper;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -409,6 +410,33 @@ final class AuditBindRedactorTest extends TestCase
         self::assertSame($uuid, AuditBindRedactor::comment($uuid, [], $crypto));
         $alias = 'SELECT ss AS `0xface` FROM patient_data';
         self::assertSame($alias, AuditBindRedactor::comment($alias, [], $crypto));
+    }
+
+    public function testJsonEscapedSeparatorsAreProtected(): void
+    {
+        $crypto = $this->fakeCrypto();
+        $mapper = new ReviewRequestMapper();
+        $insert = 'INSERT INTO patient_review_request (payload) VALUES (?)';
+        $update = 'UPDATE patient_data SET ss = ss, note = ? WHERE pid = 5';
+
+        foreach (["\u{2010}", "\u{2011}", "\u{2013}", "\u{a0}", "\u{1f600}", "\t"] as $separator) {
+            $number = implode($separator, ['123', '45', '6789']);
+            foreach ([$number, $separator . '123-45-6789' . $separator] as $value) {
+                $payload = $mapper->encodePayload(['ss' => $value, 'city' => 'Zürich']);
+                foreach ([$insert, $update] as $sql) {
+                    $write = AuditBindRedactor::comment($sql, [$payload], $crypto);
+                    self::assertStringContainsString('{ssn}enc:', $write);
+                    self::assertStringNotContainsString('6789', $write);
+                    self::assertStringNotContainsString('6789', AuditBindRedactor::reveal($write, $crypto, false));
+                    self::assertStringContainsString($value, AuditBindRedactor::reveal($write, $crypto, true));
+                    self::assertStringNotContainsString('6789', AuditBindRedactor::comment($sql, [$payload]));
+                }
+            }
+        }
+
+        // Escaped quotes, backslashes, newlines, and lone surrogates stay as written.
+        $payload = '{"ss":"","note":"a\\\\u2010b \\u0022c\\" \\u005c \\n \\u000a \\ud800"}';
+        self::assertSame("$insert ('$payload')", AuditBindRedactor::comment($insert, [$payload], $crypto));
     }
 
     private function fakeCrypto(): CryptoInterface

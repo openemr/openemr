@@ -27,6 +27,7 @@ namespace OpenEMR\Common\Logging;
 use Composer\Pcre\Preg;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use Psr\Log\LoggerInterface;
 
 final class AuditBindRedactor
@@ -86,7 +87,7 @@ final class AuditBindRedactor
             $statement,
             $binds,
             static function (mixed $value) use ($sqlSensitive, $write, $crypto, $logger): string {
-                $text = self::asText($value);
+                $text = self::decodeJsonEscapes(self::asText($value));
                 if (!$sqlSensitive) {
                     if ($text === null || !self::hasSensitiveStructuredKey($text)) {
                         return self::quote($value);
@@ -441,6 +442,30 @@ final class AuditBindRedactor
         $redacted = Preg::replace(self::UNQUOTED_HEX_PATTERN, '[redacted]', $codeBuf);
 
         return Preg::replace(self::nineDigitPatternFor($redacted), '[redacted]', $redacted);
+    }
+
+    /**
+     * Decode tabs and \uXXXX escapes in JSON with a sensitive key, for the log copy
+     * only, so an escaped dash or space still counts as a separator. Escaped quotes,
+     * backslashes, and other control characters stay escaped.
+     */
+    private static function decodeJsonEscapes(?string $text): ?string
+    {
+        if ($text === null || !Preg::isMatch('/"(?:ss|ssn|subscriber_ss)"\s*:/i', $text)) {
+            return $text;
+        }
+
+        // The last branch steps over every other escape, so the u in \\u2010 is left alone.
+        return Preg::replaceCallback(
+            '/\x5c(?:t|u[Dd][89ABab][0-9A-Fa-f]{2}\x5cu[Dd][C-Fc-f][0-9A-Fa-f]{2}|u(?![Dd][89A-Fa-f])[0-9A-Fa-f]{4}|.(*SKIP)(*FAIL))/s',
+            static function (array $match): string {
+                $escape = $match[0] ?? '';
+                $decoded = Json::decode('"' . $escape . '"');
+
+                return is_string($decoded) && !Preg::isMatch('/[\x00-\x08\x0A-\x1F"\x5c]/', $decoded) ? $decoded : $escape;
+            },
+            $text,
+        );
     }
 
     private static function encryptNineDigitRuns(
