@@ -127,10 +127,53 @@ final class EncounterFormPageAccessTest extends TestCase
 
     private function dictationId(Client $admin): string
     {
+        return $this->formId($admin, 'dictation');
+    }
+
+    /**
+     * Reads the id of admin's session encounter's form of this kind from the encounter page.
+     */
+    private function formId(Client $admin, string $form): string
+    {
         $summary = (string)$admin->get($this->baseUrl . self::SUMMARY)->getBody();
-        $id = u($summary)->match('/id="dictation~(\d+)"/')[1] ?? null;
-        $this->assertIsString($id, 'the encounter lists the dictation');
+        $id = u($summary)->match('/id="' . $form . '~(\d+)"/')[1] ?? null;
+        $this->assertIsString($id, 'the encounter lists the ' . $form . ' form');
         return $id;
+    }
+
+    /**
+     * Saves one functional status row: on a new form when the id is '', else on that one.
+     */
+    private function saveFunctionalStatus(Client $http, string $token, string $id, string $text): ResponseInterface
+    {
+        return $http->post($this->baseUrl . self::FORMS . 'functional_cognitive_status/save.php', [
+            'query' => $id === '' ? [] : ['id' => $id],
+            'form_params' => [
+                'csrf_token_form' => $token,
+                'code' => [''],
+                'codetext' => [$text],
+                'code_date' => ['2026-12-01'],
+                'description' => [$text],
+                'activity1' => ['1'],
+            ],
+        ]);
+    }
+
+    private function changeNote(Client $http, string $token, string $id, string $text): ResponseInterface
+    {
+        return $http->post($this->baseUrl . self::FORMS . 'clinical_notes/save.php', [
+            'query' => ['id' => $id],
+            'form_params' => [
+                'csrf_token_form' => $token,
+                'count' => ['1'],
+                'code' => [''],
+                'codetext' => [''],
+                'code_date' => ['2026-12-01'],
+                'description' => [$text],
+                'clinical_notes_type' => [''],
+                'clinical_notes_category' => [''],
+            ],
+        ]);
     }
 
     /**
@@ -233,5 +276,35 @@ final class EncounterFormPageAccessTest extends TestCase
         $text = 'Fixture dictation ' . self::letters();
         $this->assertSame(200, $this->saveDictation($http, $userToken, $dictation, $text)->getStatusCode(), 'a clinician changes it');
         $this->assertShows($http->get($this->baseUrl . self::FORMS . 'dictation/view.php', ['query' => ['id' => $dictation]]), $text, 'the change is saved');
+    }
+
+    /**
+     * These two forms store rows under the open encounter, so a save has to name a form in it.
+     */
+    #[Test]
+    public function aFormWithRowsSavesOnlyInItsOwnEncounter(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $pid = $this->addPatient($admin, $token);
+        $other = $this->addEncounter($admin, $token, 'normal');
+        $own = $this->addEncounter($admin, $token, 'normal');
+        $text = 'Fixture status ' . self::letters();
+        $this->assertSame(200, $this->saveFunctionalStatus($admin, $token, '', $text)->getStatusCode(), 'functional status added');
+        $note = $this->addNote($admin, $token);
+        $status = $this->formId($admin, 'functional_cognitive_status');
+        $notes = $this->formId($admin, 'clinical_notes');
+
+        [$http, $userToken] = $this->signIn($this->addClinician($admin, $token), self::CLINICIAN_PASSWORD);
+        $this->assertSame(200, $this->openEncounter($http, $userToken, $pid, $other)->getStatusCode(), 'the other encounter opens');
+        $this->assertRefused($this->saveFunctionalStatus($http, $userToken, $status, 'Fixture stray'), 404, $text, 'functional_cognitive_status/save.php');
+        $this->assertRefused($this->changeNote($http, $userToken, $notes, 'Fixture stray'), 404, $note, 'clinical_notes/save.php');
+
+        $this->assertSame(200, $this->openEncounter($http, $userToken, $pid, $own)->getStatusCode(), 'their own encounter opens');
+        $changed = 'Fixture change ' . self::letters();
+        $this->assertSame(200, $this->saveFunctionalStatus($http, $userToken, $status, $changed)->getStatusCode(), 'functional status changed');
+        $this->assertSame(200, $this->changeNote($http, $userToken, $notes, $changed)->getStatusCode(), 'clinical note changed');
+        foreach (['functional_cognitive_status' => $status, 'clinical_notes' => $notes] as $form => $id) {
+            $this->assertShows($http->get($this->baseUrl . self::FORMS . $form . '/new.php', ['query' => ['id' => $id]]), $changed, $form . ' shows the change');
+        }
     }
 }

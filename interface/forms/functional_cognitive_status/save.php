@@ -38,6 +38,8 @@ if (!$encounter) { // comes from globals.php
 }
 
 $id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'functional_cognitive_status');
+// The rows below take the open encounter, so the form they belong to must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'functional_cognitive_status', sessionEncounter: $encounter);
 $code = $_POST["code"];
 $code_text = $_POST["codetext"];
 $code_date = $_POST["code_date"];

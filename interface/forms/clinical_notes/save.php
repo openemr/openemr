@@ -42,6 +42,8 @@ if (!$encounter) { // comes from globals.php
 }
 
 $form_id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'clinical_notes');
+// The notes below take the open encounter, so the form they belong to must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($form_id, 'clinical_notes', sessionEncounter: $encounter);
 
 // TODO: This should all be rolled into a transaction
 
