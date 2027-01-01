@@ -243,36 +243,63 @@ final class PatientMatchTokenStoreTest extends TestCase
     public function testRegisterStartsUnstartedWriteThroughSessionBeforeReopening(): void
     {
         $events = [];
-        $storage = new class ($events) extends \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage {
-            private bool $readAndClosed = false;
+        $disk = [];
+        $storage = new class ($events, $disk) extends ReadAndCloseNativeSessionStorage {
+            private bool $closedByReadAndClose = false;
+            /** @var array<mixed> */
+            private array $mem = [];
 
-            /** @param list<string> $events */
-            public function __construct(private array &$events)
+            /**
+             * @param list<string> $events
+             * @param array<mixed> $disk
+             */
+            public function __construct(private array &$events, private array &$disk)
             {
-                parent::__construct();
+                parent::__construct(new SessionConfiguration(name: 'OpenEMR', cookiePath: '/', readAndClose: true));
             }
 
             public function start(): bool
             {
                 $this->events[] = 'start';
-                $ok = parent::start();
-                $this->readAndClosed = true;
-                return $ok;
+                $this->load();
+                $this->closedByReadAndClose = true;
+                return true;
             }
 
-            public function isReadAndClosed(): bool
+            public function isClosedByReadAndClose(): bool
             {
-                return $this->readAndClosed;
+                return $this->closedByReadAndClose;
+            }
+
+            public function reopenForWriting(): void
+            {
+                $this->events[] = 'reopen';
+                $this->load();
+                $this->closedByReadAndClose = false;
+            }
+
+            public function finishWriting(): void
+            {
+                $this->events[] = 'finish';
+                $this->disk = $this->mem;
+                $this->closedByReadAndClose = true;
+            }
+
+            private function load(): void
+            {
+                $this->started = true;
+                $this->mem = $this->disk;
+                $this->getBag('attributes')->initialize($this->mem);
             }
         };
 
-        $session = new \OpenEMR\Common\Session\WriteThroughSession($storage);
+        $session = new WriteThroughSession($storage);
         self::assertFalse($session->isStarted());
 
         $token = PatientMatchTokenStore::register($session, 'Doe^Jane^1980-01-01');
 
         self::assertTrue($session->isStarted());
-        self::assertSame(['start'], $events);
-        self::assertSame('Doe^Jane^1980-01-01', PatientMatchTokenStore::resolve($session, $token));
+        self::assertSame(['start', 'reopen', 'finish'], $events);
+        self::assertSame(['procedure_patient_match_tokens' => [$token => 'Doe^Jane^1980-01-01']], $disk);
     }
 }
