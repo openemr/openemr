@@ -14,7 +14,7 @@
  * @copyright Copyright (c) 2011 Medical Information Integration, LLC
  * @copyright Copyright (c) 2011 Ensofttek, LLC
  * @copyright Copyright (c) 2026 OpenEMR Foundation Inc
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -1738,9 +1738,10 @@ function test_filter($patient_id, $rule, $dateTarget)
         if ($dc === false) {
             return false;
         }
-        // $dc === true
-        // need to check if other required filters in other categories also pass
-        $anySuccess = true;
+        if ($dc === true) {
+            // need to check if other required filters in other categories also pass
+            $anySuccess = true;
+        }
     }
 
     // -------- Lists Filter (inclusion) ----
@@ -1759,9 +1760,10 @@ function test_filter($patient_id, $rule, $dateTarget)
         if ($lc === false) {
             return false;
         }
-        // $lc === true
-        // need to check if other required filters in other categories also pass
-        $anySuccess = true;
+        if ($lc === true) {
+            // need to check if other required filters in other categories also pass
+            $anySuccess = true;
+        }
     }
 
     // -------- Procedure (labs,imaging,test,procedures,etc) Filter (inclusion) ----
@@ -1844,7 +1846,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         return "EXCLUDED";
     }
 
-    // inclusions succeeded. exclusions found, were optional, and did not succeed
+    // inclusions succeeded, and either no exclusions were found or all were optional and none succeeded
     return true;
 }
 
@@ -1919,9 +1921,10 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         if ($dc === false) {
             return false;
         }
-        // $dc === true
-        // need to check if other required targets in other categories also pass
-        $anySuccess = true;
+        if ($dc === true) {
+            // need to check if other required targets in other categories also pass
+            $anySuccess = true;
+        }
     }
 
     // -------- Procedure (labs,imaging,test,procedures,etc) Target ----
@@ -1935,8 +1938,9 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         if ($pc === false) {
             return false;
         }
-        // $pc === true
-        $anySuccess = true;
+        if ($pc === true) {
+            $anySuccess = true;
+        }
     }
 
     // -------- Appointment Target ----
@@ -2385,7 +2389,7 @@ function resolve_action_sql($rule, $group_id = ''): array
  * @param  array   $interval    array containing interval elements
  * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
  * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
- * @return bool true if check passed, otherwise false
+ * @return bool|'continue' true if check passed, false if a required criterion failed, 'continue' if all criteria are optional and none passed
  */
 function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2473,7 +2477,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
  * @param  array   $interval    array containing interval elements
  * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
  * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
- * @return bool true if check passed, otherwise false
+ * @return bool|'continue' true if check passed, false if a required criterion failed, 'continue' if all criteria are optional and none passed
  */
 function procedure_check($patient_id, $filter, $interval = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2572,7 +2576,7 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
  * @param  string  $patient_id  pid of selected patient.
  * @param  array   $filter      array containing lists filter/target elements
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
- * @return bool true if check passed, otherwise false
+ * @return bool|'continue' true if check passed, false if a required criterion failed, 'continue' if all criteria are optional and none passed
  */
 function lists_check($patient_id, $filter, $dateTarget)
 {

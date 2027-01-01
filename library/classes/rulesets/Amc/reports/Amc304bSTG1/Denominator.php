@@ -5,8 +5,10 @@
  *
  * @package OpenEMR
  * @author  Ensoftek
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
  * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 // Denominator:
@@ -25,8 +27,7 @@ class Amc304bStg1Denominator implements AmcFilterIF
         // Check if prescription is for a controlled substance
         $controlledSubstanceCheck = amcCollect('e_prescribe_cont_subst_amc', $patient->id, 'prescriptions', $patient->object['id']);
         // Exclude controlled substances
-        // Is a controlled substance, so exclude from denominator.
-        // Not a controlled substance, so include in denominator.
+        // Include the prescription in the denominator only when it is not a controlled substance.
         return empty($controlledSubstanceCheck);
     }
 }
