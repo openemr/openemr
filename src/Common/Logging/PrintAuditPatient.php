@@ -43,7 +43,7 @@ final class PrintAuditPatient
     public static function postedId(mixed $value): int
     {
         if (is_int($value)) {
-            return $value > 0 ? $value : 0;
+            return max($value, 0);
         }
         if (is_string($value) && ctype_digit($value)) {
             $canonical = ltrim($value, '0');
