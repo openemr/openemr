@@ -33,15 +33,18 @@ function appointmentReasonsSplit(text) {
 }
 
 /**
- * Builds the field in root and returns {value, set, focus, destroy}. Call destroy before taking the
- * field off a page that stays open: Sortable keeps what it isn't told to let go of.
+ * Builds the field in root and returns {value, set, focus, close, destroy}. Call destroy before
+ * taking the field off a page that stays open: Sortable keeps what it isn't told to let go of.
  *
  * @param {HTMLElement} root    an empty element
  * @param {Object}      options value: the reasons, as saved; choices: the list's active options,
  *                              [{title, code, group}]; maxLength; inputId; label: the text box's
  *                              accessible name when no <label> names it; disabled; text: the
  *                              translated wording; onChange(value): called when the value changes,
- *                              text still in the box included; onEnter(): Enter in an empty box
+ *                              text still in the box included; onEnter(): Enter in an empty box;
+ *                              onMenu(open): called before the menu opens and after it closes.
+ *                              With it a click outside the field leaves the menu open: the
+ *                              caller calls close()
  */
 function setUpAppointmentReasons(root, options) {
     var doc = root.ownerDocument;
@@ -281,11 +284,20 @@ function setUpAppointmentReasons(root, options) {
         }
     };
     var open = function (shown) {
+        var turned = menu.hidden === shown;
+        if (turned && shown && options.onMenu) {
+            options.onMenu(true);
+        }
         menu.hidden = !shown;
         toggle.setAttribute('aria-expanded', shown ? 'true' : 'false');
         doc.removeEventListener('mousedown', outside);
+        if (turned && !shown && options.onMenu) {
+            options.onMenu(false);
+        }
         if (shown) {
-            doc.addEventListener('mousedown', outside);
+            if (!options.onMenu) {
+                doc.addEventListener('mousedown', outside);
+            }
             if (search) {
                 search.value = '';
             }
@@ -422,6 +434,12 @@ function setUpAppointmentReasons(root, options) {
         },
         focus: function () {
             input.focus();
+        },
+        close: function () {
+            if (menu && !menu.hidden) {
+                open(false);
+                input.focus();
+            }
         },
         destroy: function () {
             if (sortable) {

@@ -77,9 +77,10 @@ function pcHoverTypedValue(value) {
  * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box with
  * an arrow beside it that opens config.followupChoices (the Appointment Follow-ups list): a
  * choice fills the box, and any other text can still be typed. The reason is the field the
- * appointment dialog has (appointmentReasons.js), with config.reasonChoices to pick from.
+ * appointment dialog has (appointmentReasons.js), with config.reasonChoices to pick from;
+ * choosing(open) is called when its list opens or closes.
  */
-function pcBuildInlineEditor(detail, inline, label, config) {
+function pcBuildInlineEditor(detail, inline, label, config, choosing) {
     var doc = detail.ownerDocument;
     var text = config.text || {};
     var input;
@@ -95,6 +96,7 @@ function pcBuildInlineEditor(detail, inline, label, config) {
             label: label,
             disabled: inline.view === 'saving',
             text: config.reasonText,
+            onMenu: choosing,
             onEnter: function () {
                 save.click();
             }
@@ -312,7 +314,7 @@ function pcBuildHoverCard(card, data, config, state) {
         var detail = doc.createElement('dd');
         if (changeable && state && state.inline && state.inline.field === key) {
             row.classList.add('pc-hover-editing');
-            pcBuildInlineEditor(detail, state.inline, labels[key], config);
+            pcBuildInlineEditor(detail, state.inline, labels[key], config, state.choosing);
         } else if (changeable) {
             row.classList.add('pc-hover-changeable');
             var change = pcHoverButton(doc, 'change', value || '—', 'pc-hover-value', '');
@@ -352,16 +354,9 @@ function pcBuildHoverCard(card, data, config, state) {
     }
 }
 
-/**
- * Puts a list or picker in the box's place: a back arrow and a title above it. Returns the
- * element to fill.
- */
-function pcBuildHoverPanel(card, title, config) {
-    var doc = card.ownerDocument;
+// The back arrow and title above what takes the box's place.
+function pcHoverPanelHeader(doc, title, config) {
     var text = config.text || {};
-    pcHoverEmpty(card);
-    card.setAttribute('aria-label', title);
-
     var header = doc.createElement('div');
     header.className = 'pc-hover-header pc-hover-panel-header';
     header.appendChild(pcHoverIconButton(doc, 'back', text.back || 'Back', 'chevron-left'));
@@ -369,7 +364,18 @@ function pcBuildHoverPanel(card, title, config) {
     heading.className = 'pc-hover-panel-title';
     heading.textContent = title;
     header.appendChild(heading);
-    card.appendChild(header);
+    return header;
+}
+
+/**
+ * Puts a list or picker in the box's place: a back arrow and a title above it. Returns the
+ * element to fill.
+ */
+function pcBuildHoverPanel(card, title, config) {
+    var doc = card.ownerDocument;
+    pcHoverEmpty(card);
+    card.setAttribute('aria-label', title);
+    card.appendChild(pcHoverPanelHeader(doc, title, config));
 
     var body = doc.createElement('div');
     body.className = 'pc-hover-panel';
@@ -753,17 +759,52 @@ function pcSetUpHoverCards(root, config) {
 
     var releaseSize = function () {
         lockedHeight = 0;
-        card.classList.remove('pc-hover-holding');
+        card.classList.remove('pc-hover-holding', 'pc-hover-choosing');
         card.style.width = '';
         card.style.height = '';
         card.style.minHeight = '';
+    };
+
+    // The title of a list or picker that changes a line.
+    var changeTitle = function (field) {
+        return (text.changeTitle || 'Change %s').replace('%s', labels[field] || field);
+    };
+
+    // Scrolls a box held at its size to the line being changed.
+    var showEditor = function () {
+        var row = card.querySelector('.pc-hover-editing');
+        if (row && row.scrollIntoView) {
+            row.scrollIntoView({block: 'nearest'});
+        }
+    };
+
+    // The reason's list takes the whole box, as the date picker does, with the reasons above it
+    // and Save and Cancel below. Only the style changes, so what was typed stays.
+    var choosing = function (open) {
+        card.classList.toggle('pc-hover-choosing', open);
+        if (open) {
+            card.insertBefore(pcHoverPanelHeader(doc, changeTitle('reason'), config), card.firstChild);
+        } else {
+            card.removeChild(card.querySelector('.pc-hover-panel-header'));
+            showEditor();
+        }
+    };
+
+    // Closes the reason's list; false when it isn't open.
+    var closeReasonList = function () {
+        if (!card.classList.contains('pc-hover-choosing')) {
+            return false;
+        }
+        card.querySelector('.pc-hover-reasons').pcReasons.close();
+        return true;
     };
 
     var renderCard = function () {
         pcBuildHoverCard(card, shown, config, {
             canUndo: !!lastChange && lastChange.eid === pcHoverCardEventId(shown),
             undoClearsStatus: !!lastChange && lastChange.clearsStatus === true,
-            inline: panel && panel.kind === 'inline' ? panel : null
+            inline: panel && panel.kind === 'inline' ? panel : null,
+            choosing: choosing
         });
     };
 
@@ -1030,6 +1071,9 @@ function pcSetUpHoverCards(root, config) {
             // typed text is one line).
             if (e.key === 'Escape') {
                 e.preventDefault();
+                if (closeReasonList()) {
+                    return;
+                }
                 if (showChoices(false)) {
                     var typed = card.querySelector('.pc-hover-inline-input');
                     if (typed) {
@@ -1189,7 +1233,7 @@ function pcSetUpHoverCards(root, config) {
         panel = withBaseline(next);
         var title = next.kind === 'reschedule'
             ? (text.rescheduleTitle || 'Reschedule Appointment')
-            : (text.changeTitle || 'Change %s').replace('%s', labels[next.field] || next.field);
+            : changeTitle(next.field);
         var body = pcBuildHoverPanel(card, title, config);
         if (next.kind === 'reschedule') {
             pcBuildReschedule(body, shown.reschedule, next.step, config, function (date, dateText) {
@@ -1442,8 +1486,16 @@ function pcSetUpHoverCards(root, config) {
         view.clearTimeout(hideTimer);
         hideTimer = null;
         panel = withBaseline(next);
+        if (next.field === 'reason') {
+            // Its field is taller than its line: the lines scroll, and the box keeps its size.
+            holdSize(false);
+            card.classList.remove('pc-hover-choosing');
+        } else {
+            releaseSize();
+        }
         renderCard();
         keepOnScreen();
+        showEditor();
         var input = card.querySelector('[data-inline-field]');
         if (input && focusEditor) {
             input.focus();
@@ -1604,6 +1656,9 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         if (action === 'back') {
+            if (closeReasonList()) {
+                return;
+            }
             if (panel && panel.kind === 'reschedule' && panel.step.view !== 'menu') {
                 showPanel({kind: 'reschedule', step: {view: 'menu'}});
             } else if (panel) {

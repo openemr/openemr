@@ -1134,6 +1134,66 @@ $side-calendar-date-padding: 0.3rem !default;
       max-height: none;
       overflow: visible;
     }
+
+    // The reason being changed: the lines scroll, with its Save and Cancel in view.
+    .pc-hover-fields {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden auto;
+    }
+
+    .pc-hover-editing {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+    }
+
+    .pc-hover-inline-actions {
+      position: sticky;
+      bottom: 0;
+      background-color: var(--white);
+    }
+  }
+
+  // The reason's list fills the box: the reasons stay above it, Save and Cancel below, and the
+  // rest of the box waits. In a small box the reasons scroll with it.
+  &.pc-hover-choosing {
+    .pc-hover-header:not(.pc-hover-panel-header),
+    .pc-hover-actions,
+    .pc-hover-fields > :not(.pc-hover-editing),
+    .pc-hover-editing > dt {
+      display: none;
+    }
+
+    .pc-hover-fields,
+    .pc-hover-editing,
+    .pc-hover-editing > dd {
+      display: contents;
+    }
+
+    .pc-hover-reasons {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .appt-reasons-menu {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 6rem;
+    }
+
+    .appt-reasons-box,
+    .appt-reasons-search {
+      flex: none;
+    }
+
+    .appt-reasons-list {
+      flex: 1 1 auto;
+      max-height: none;
+      min-height: 0;
+    }
   }
 
   .pc-hover-panel-header {

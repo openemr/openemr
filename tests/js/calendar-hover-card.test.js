@@ -1035,6 +1035,51 @@ describe('Editing the follow-up interval in place', () => {
         expect(line(card, 'reason').textContent).toBe('Fever; Cough');
     });
 
+    test("the reason's list takes the box until Back or Escape, which keep what was picked and typed", async () => {
+        const choices = [{ title: 'Fever', code: '', group: '' }, { title: 'Cough', code: '', group: '' }];
+        const { api, card, calls } = setUpEditing(null, { reasonChoices: choices });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.fields.reason = 'Cold';
+        data.change.reason = 'Cold';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        const fills = () => card.classList.contains('pc-hover-choosing') && card.firstChild.classList.contains('pc-hover-panel-header');
+        const openList = () => card.querySelector('.appt-reasons-toggle').click();
+
+        Object.defineProperty(card, 'offsetHeight', { configurable: true, get: () => (card.querySelector('.pc-hover-editing') ? 400 : 300) });
+        line(card, 'reason').click();
+        expect(fills()).toBe(false);
+        expect(card.style.height).toBe('300px');
+        openList();
+        expect(card.style.height).toBe('300px');
+        expect(fills()).toBe(true);
+        card.querySelectorAll('.appt-reasons-choice')[0].click();
+        mouse('mousedown', button(card, 'inline-save')); // the list stays, so Save doesn't move away
+        mouse('mousedown', document.getElementById('outside'));
+        expect(fills()).toBe(true);
+        button(card, 'back').click();
+        expect(fills()).toBe(false);
+        expect(button(card, 'back')).toBeNull();
+        expect(card.style.height).toBe('300px');
+        const input = card.querySelector('.appt-reasons-input');
+        expect(document.activeElement).toBe(input);
+        input.value = 'typed';
+
+        openList();
+        key(button(card, 'back'), 'Escape');
+        expect(fills()).toBe(false);
+        expect(card.querySelector('.appt-reasons-input')).toBe(input);
+
+        openList();
+        button(card, 'inline-save').click();
+        expect(card.classList.contains('pc-hover-choosing')).toBe(false);
+        await settle();
+        expect(calls.changes.map((change) => change.value)).toEqual(['Cold; Fever; typed']);
+        expect(card.style.height).toBe('');
+    });
+
     test('its arrow opens the Appointment Follow-ups list; a choice fills the box, which still takes any text', async () => {
         const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
         const element = document.getElementById('appt');
