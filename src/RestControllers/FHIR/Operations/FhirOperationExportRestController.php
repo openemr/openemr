@@ -442,19 +442,23 @@ class FhirOperationExportRestController
         // don't allow the export to take longer than 2 minutes
         $shutdownTime->add(new \DateInterval("PT2M"));
 
-        $shutdownImminent = false;
+        $timeoutError = null;
 
         foreach ($job->getResources() as $resource) {
             // since we send job into a bunch of services that we have no control over, we copy it in order to make sure
             // one service doesn't mess with the export object.
             $jobForResource = clone $job;
             if (!$this->isValidResource($resource, $jobForResource->getExportType())) {
-                $errorResult[] = $this->createOperationOutcomeError("Resource does not support this export operation");
+                $errorResult[] = $this->createErrorResultForOutcomeOperation(
+                    $job,
+                    $this->createOperationOutcomeError("Resource does not support this export operation")
+                );
                 continue;
             }
             // if we've reached our shutdown point, every subsequent resource we just fail immediately
-            if ($shutdownImminent) {
-                $errorResult[] = $this->getExportTimeoutExportError();
+            if ($timeoutError !== null) {
+                // Every skipped resource points at the timeout file that is already written.
+                $errorResult[] = $timeoutError;
                 continue;
             }
 
@@ -484,9 +488,9 @@ class FhirOperationExportRestController
                 ]);
             } catch (ExportWillShutdownException $exception) {
                 // we ran out of time and need to mark everything as failed
-                $shutdownImminent = true;
                 $errorOutcome = $this->getExportTimeoutExportError();
                 $error = $this->createErrorResultForOutcomeOperation($job, $errorOutcome);
+                $timeoutError = $error;
                 $this->logger->error("FhirExportRestController->processResourceExportForJob() Export reached "
                     . "maximum execution time.", [
                     'exception' => $exception->getMessage(),
