@@ -173,13 +173,13 @@ class AuthUtils
         if (!$returnArray['pass']) {
             $this->incrementIpLoginFailedCounter($ip['ip']);
             if ($returnArray['force_block']) {
-                EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address has been manually blocked");
+                EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". IP address has been manually blocked");
             } else {
-                EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address exceeded maximum number of failed logins");
+                EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". IP address exceeded maximum number of failed logins");
             }
             $this->clearFromMemory($password);
             if ($returnArray['email_notification']) {
-                $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+                $this->notifyIpBlock($ip['ip']);
             }
             if (!$returnArray['skip_timing_attack']) {
                 $this->preventTimingAttack();
@@ -190,7 +190,7 @@ class AuthUtils
         // Check to ensure username and password are not empty
         if (empty($username) || empty($password)) {
             $this->incrementIpLoginFailedCounter($ip['ip']);
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". empty username or password");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". empty username or password");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -204,7 +204,7 @@ class AuthUtils
         // counter here so a lockout on account B persists across the
         // attacker's own successful logins on account A.
         if ($this->isPortalAccountBlocked($username)) {
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". portal account exceeded maximum number of failed logins");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". portal account exceeded maximum number of failed logins");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -226,7 +226,7 @@ class AuthUtils
                 $username,
                 '',
                 0,
-                $beginLog . ": " . $ip['ip_string'] . ". " . $reason,
+                $beginLog . ": " . $ip['ip'] . ". " . $reason,
                 $normalizedPid
             );
             $this->clearFromMemory($password);
@@ -341,13 +341,13 @@ class AuthUtils
             if (!$returnArray['pass']) {
                 $this->incrementIpLoginFailedCounter($ip['ip']);
                 if ($returnArray['force_block']) {
-                    EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address has been manually blocked");
+                    EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". IP address has been manually blocked");
                 } else {
-                    EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address exceeded maximum number of failed logins");
+                    EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". IP address exceeded maximum number of failed logins");
                 }
                 $this->clearFromMemory($password);
                 if ($returnArray['email_notification']) {
-                    $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+                    $this->notifyIpBlock($ip['ip']);
                 }
                 if (!$returnArray['skip_timing_attack']) {
                     $this->preventTimingAttack();
@@ -362,7 +362,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". empty username or password");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". empty username or password");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -376,7 +376,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not found");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". user not found");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -386,7 +386,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not active");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". user not active");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -400,7 +400,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not found in a group");
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip'] . ". user not found in a group");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -412,7 +412,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user not in any phpGACL groups");
+            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user not in any phpGACL groups");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -428,7 +428,7 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user credentials not found");
+            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user credentials not found");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
@@ -441,7 +441,7 @@ class AuthUtils
             if (!$checkArray['pass']) {
                 $this->incrementLoginFailedCounter($username);
                 $this->incrementIpLoginFailedCounter($ip['ip']);
-                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user exceeded maximum number of failed logins");
+                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user exceeded maximum number of failed logins");
                 $this->clearFromMemory($password);
                 if ($checkArray['email_notification']) {
                     $this->notifyUserBlock($username);
@@ -460,7 +460,7 @@ class AuthUtils
                     $this->incrementLoginFailedCounter($username);
                     $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
-                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user failed ldap authentication");
+                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user failed ldap authentication");
                 $this->clearFromMemory($password);
                 return false;
             }
@@ -472,7 +472,7 @@ class AuthUtils
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
                     $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
-                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user stored password hash is invalid");
+                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user stored password hash is invalid");
                 $this->clearFromMemory($password);
                 $this->preventTimingAttack();
                 return false;
@@ -485,7 +485,7 @@ class AuthUtils
                     $this->incrementLoginFailedCounter($username);
                     $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
-                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password incorrect");
+                EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user password incorrect");
                 $this->clearFromMemory($password);
                 return false;
             }
@@ -503,7 +503,7 @@ class AuthUtils
                 QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
                 if (QueryUtils::affectedRows() !== 1) {
                     // The password changed after it was verified, so this sign-in used a superseded one.
-                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . '. user password changed during sign-in');
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip'] . '. user password changed during sign-in');
                     $this->clearFromMemory($password);
                     $this->clearFromMemory($newHash);
                     return false;
@@ -518,8 +518,8 @@ class AuthUtils
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
             }
-            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password is expired");
-            error_log($username . ": " . $ip['ip_string'] . ". user password is expired");
+            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip'] . ". user password is expired");
+            error_log($username . ": " . $ip['ip'] . ". user password is expired");
             $this->clearFromMemory($password);
             return false;
         }
@@ -548,14 +548,14 @@ class AuthUtils
             }
             MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
             self::setUserSessionVariables($username, $hash, $userInfo, $authGroup);
-            EventAuditLogger::getInstance()->newEvent('login', $username, $authGroup, 1, "success: " . $ip['ip_string']);
+            EventAuditLogger::getInstance()->newEvent('login', $username, $authGroup, 1, "success: " . $ip['ip']);
         } elseif ($this->apiAuth) {
             // Set up class variables that the api will need to collect (log for API is done outside)
             $this->userId = $userInfo['id'];
             $this->userGroup = $authGroup;
         } else {
             // Log for authentication that are done, which are not api auth or login auth
-            EventAuditLogger::getInstance()->newEvent('auth', $username, $authGroup, 1, "Auth success: " . $ip['ip_string']);
+            EventAuditLogger::getInstance()->newEvent('auth', $username, $authGroup, 1, "Auth success: " . $ip['ip']);
         }
         return true;
     }
@@ -594,7 +594,7 @@ class AuthUtils
             $this->errorMessage = xl("Password update error! Empty username or password.");
             $this->clearFromMemory($currentPwd);
             $this->clearFromMemory($newPwd);
-            EventAuditLogger::getInstance()->newEvent('password', $session->get('authUser'), $session->get('authProvider'), 0, "Password change Failure: " . $ip['ip_string'] . ' empty username or password');
+            EventAuditLogger::getInstance()->newEvent('password', $session->get('authUser'), $session->get('authProvider'), 0, "Password change Failure: " . $ip['ip'] . ' empty username or password');
             return false;
         }
 
@@ -617,17 +617,17 @@ class AuthUtils
         // Set variables for log
         if ($create) {
             $event = 'password-create';
-            $beginLogFail = 'Password create Failure for new user "' . $new_username . '": ' . $ip['ip_string'];
-            $beginLogSuccess = 'Password create Success for new user "' . $new_username . '": ' . $ip['ip_string'];
+            $beginLogFail = 'Password create Failure for new user "' . $new_username . '": ' . $ip['ip'];
+            $beginLogSuccess = 'Password create Success for new user "' . $new_username . '": ' . $ip['ip'];
         } else {
             if ($changingOwnPassword) {
                 $event = 'password-change';
-                $beginLogFail = 'Password change Failure for self: ' . $ip['ip_string'];
-                $beginLogSuccess = 'Password change Success for self: ' . $ip['ip_string'];
+                $beginLogFail = 'Password change Failure for self: ' . $ip['ip'];
+                $beginLogSuccess = 'Password change Success for self: ' . $ip['ip'];
             } else {
                 $event = 'password-change';
-                $beginLogFail = 'Password change Failure for user id "' . $targetUser . '": ' . $ip['ip_string'];
-                $beginLogSuccess = 'Password change Success for user id "' . $targetUser . '": ' . $ip['ip_string'];
+                $beginLogFail = 'Password change Failure for user id "' . $targetUser . '": ' . $ip['ip'];
+                $beginLogSuccess = 'Password change Success for user id "' . $targetUser . '": ' . $ip['ip'];
             }
         }
 
@@ -1399,7 +1399,7 @@ class AuthUtils
             return true;
         }
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip'] . '. ' . $reason);
         return false;
     }
 
@@ -1423,9 +1423,9 @@ class AuthUtils
         $reason = $result['force_block']
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
-        EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip'] . '. ' . $reason);
         if ($result['email_notification']) {
-            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+            $this->notifyIpBlock($ip['ip']);
         }
         return true;
     }
@@ -2023,29 +2023,34 @@ class AuthUtils
     }
 
     /**
-     * UPDATEs the ip_tracking row keyed on REMOTE_ADDR (the stable counter
-     * key) and sends an admin email naming the full `ip_string` display
-     * identifier so the email text matches what admins see in the audit
-     * log for the same event.
+     * UPDATEs the ip_tracking row keyed on the resolved client address and
+     * sends an admin email naming only that resolved address (never raw
+     * X-Forwarded-For input).
      *
-     * @param string $ip        REMOTE_ADDR — stable counter-row key
-     * @param string $ipDisplay full composite shown in the audit log
+     * @param string $ip resolved client address — stable counter-row key
      */
-    private function notifyIpBlock(string $ip, string $ipDisplay): bool
+    private function notifyIpBlock(string $ip): bool
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?", [$ip]);
 
         if (!empty(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email')) && !empty(OEGlobalsBag::getInstance()->getString('practice_return_email_path'))) {
-            if (empty(OEGlobalsBag::getInstance()->getInt('ip_time_reset_password_max_failed_logins'))) {
-                $message = "IP address '" . text($ipDisplay) . "' has been blocked.";
-            } else {
-                $message = "IP address '" . text($ipDisplay) . "' has been temporarily blocked.";
-            }
+            $temporary = !empty(OEGlobalsBag::getInstance()->getInt('ip_time_reset_password_max_failed_logins'));
+            $message = self::formatIpBlockMessage($ip, $temporary);
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('IP Address Block Notification For OpenEMR Admin'), $message);
         }
 
         error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
         return false;
+    }
+
+    /**
+     * Format the admin IP block notification email body using only the
+     * resolved client address.
+     */
+    private static function formatIpBlockMessage(string $ip, bool $temporary): string
+    {
+        $action = $temporary ? 'has been temporarily blocked.' : 'has been blocked.';
+        return "IP address '" . $ip . "' " . $action;
     }
 
     private function notifyUserBlock(string $username): bool
@@ -2126,7 +2131,7 @@ class AuthUtils
 
         // drumroll... the user is authenticated by google
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip']);
         MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
         AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
         return $identity;
@@ -2147,7 +2152,7 @@ class AuthUtils
             return true;
         }
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip_string'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
         return false;
     }
 
@@ -2162,12 +2167,12 @@ class AuthUtils
         $ip = collectIpAddresses();
 
         if (empty($token)) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty token");
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip'] . " google signin attempt failed because of empty token");
             return null;
         }
 
         if (empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty app client id");
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip'] . " google signin attempt failed because of empty app client id");
             return null;
         }
 
@@ -2177,19 +2182,19 @@ class AuthUtils
             $payload = $client->verifyIdToken($token);
         } catch (\UnexpectedValueException) {
             // The JWT library throws this for a token it cannot decode: not a JWT, or not valid yet.
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (token could not be decoded)');
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip'] . ' google signin verify id attempt failed (token could not be decoded)');
             return null;
         }
 
         // ensure verify id token was successful
         if (empty($payload)) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed");
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip'] . " google signin verify id attempt failed");
             return null;
         }
 
         // ensure verify id token returned an email
         if (empty($payload['email'])) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed (empty email)");
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip'] . " google signin verify id attempt failed (empty email)");
             return null;
         }
 
@@ -2198,20 +2203,20 @@ class AuthUtils
 
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " Google mail '" . $payload['email'] . "' not in user table");
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip'] . " Google mail '" . $payload['email'] . "' not in user table");
             return null;
         }
 
         $email = $payload['email'];
         $userId = ValidationUtils::parsePositiveInt($user['id']);
         if ($userId === null || !is_string($email)) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip'] . ' google signin found a user record it could not read');
             return null;
         }
 
         $status = self::checkExternalAccount($user);
         if ($status->failure !== null) {
-            EventAuditLogger::getInstance()->newEvent($event, $status->username, $status->authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . " user with Google mail '" . $email . "' " . $status->failure);
+            EventAuditLogger::getInstance()->newEvent($event, $status->username, $status->authGroup, 0, $beginLog . ': ' . $ip['ip'] . " user with Google mail '" . $email . "' " . $status->failure);
             return null;
         }
 
@@ -2247,14 +2252,14 @@ class AuthUtils
         $ip = collectIpAddresses();
         $who = 'user ID ' . $identity->userId . " (subject '" . $identity->externalId . "' at issuer '" . $identity->issuer . "')";
         if ($status->failure !== null) {
-            EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 0, 'OIDC failure: ' . $ip['ip_string'] . ' ' . $who . ' ' . $status->failure);
+            EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 0, 'OIDC failure: ' . $ip['ip'] . ' ' . $who . ' ' . $status->failure);
             return false;
         }
 
         if (self::shouldClearIpCounterOnAuthSuccess()) {
             $this->resetIpLoginFailedCounter($ip['ip']);
         }
-        EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
+        EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip']);
         MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
         self::setUserSessionVariables($status->username, self::OIDC_AUTH_PASS_PREFIX . $status->passwordHash, $user, $status->authGroup);
         return true;
@@ -2283,7 +2288,7 @@ class AuthUtils
             : 'IP address exceeded maximum number of failed logins';
         $this->logExternalLoginFailure($beginLog, $reason);
         if ($result['email_notification']) {
-            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+            $this->notifyIpBlock($ip['ip']);
         }
         if (!$result['skip_timing_attack']) {
             $this->preventTimingAttack();
@@ -2300,7 +2305,7 @@ class AuthUtils
     public function logExternalLoginFailure(string $beginLog, string $reason): void
     {
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ': ' . $ip['ip_string'] . '. ' . $reason);
+        EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ': ' . $ip['ip'] . '. ' . $reason);
     }
 
     /**

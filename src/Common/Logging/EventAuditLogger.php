@@ -421,7 +421,7 @@ class EventAuditLogger implements AuditLoggerInterface
         ?int $patientId = null,
     ): void {
         $ip = collectIpAddresses();
-        $comments = "failure: " . $ip['ip_string'] . ". " . $reason;
+        $comments = "failure: " . $ip['ip'] . ". " . $reason;
         $this->newEvent($event->value, $username ?? '', $authGroup, 0, $comments, $patientId);
     }
 
