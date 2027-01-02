@@ -184,6 +184,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
     }
     SessionUtil::setSession('alert_notify_pid', $pid);
 }
+if (OEGlobalsBag::getInstance()->getBoolean('employer_not_saved')) {
+    OEGlobalsBag::getInstance()->remove('employer_not_saved');
+    $allergyWarningMessage = '<script>alert('
+        . js_escape(xl('Employer information was not saved. Open Edit and enter the employer information again.'))
+        . ');</script>' . $allergyWarningMessage;
+}
 // demographics_save.php sets this when it could not save all of the contact data.
 $unsavedContactMessage = $twig->getTwig()->render('patient/demographics/unsaved_contact_notice.html.twig', [
     'notice' => OEGlobalsBag::getInstance()->getString('unsaved_contact_notice'),

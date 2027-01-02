@@ -67,6 +67,8 @@ $CPR = 4; // cells per row
 $pprow = [];
 
 $alertmsg = '';
+$employerNotSaved = false;
+$submittedEmployerFields = [];
 
 function lbf_new_end_cell(): void
 {
@@ -294,8 +296,9 @@ if (
     }
 
     $newhistorydata = [];
-    $newPatientData = [];
     $newEmployerData = [];
+    $newPatientData = [];
+    $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request;
     $sets = "";
     $fres = sqlStatement("SELECT * FROM layout_options " .
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
@@ -328,11 +331,30 @@ if (
                 // in the history_data table for a single form save.
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
-                $field_id = substr((string) $field_id, 3);
-                $newEmployerData[$field_id] = $value;
+                $rawFieldId = (string) $field_id;
+                $employerCol = substr($rawFieldId, 3);
+                // Unchecked checkboxes and empty multi-selects omit the POST key.
+                $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
+                $hiddenFromPortal = $patient_portal && LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'EP');
+                if ($employerCol !== '' && !$hiddenFromPortal && ($posted->has('form_' . $rawFieldId) || $clearsWhenAbsent)) {
+                    $newEmployerData[$employerCol] = $value;
+                    $submittedEmployerFields[$rawFieldId] = $value;
+                }
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+                }
+                $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
+                if (($field_id === 'occupation' || $field_id === 'industry') && !$posted->has('form_' . $field_id) && !$clearsWhenAbsent) {
+                    continue;
+                }
+                // A portal save does not show fields marked EP, so it must not clear them.
+                if (
+                    ($field_id === 'occupation' || $field_id === 'industry')
+                    && $patient_portal
+                    && LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'EP')
+                ) {
+                    continue;
                 }
                 $newPatientData[$field_id] = $value;
                 sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
@@ -386,7 +408,8 @@ if (
         updateHistoryData($pid, $newhistorydata);
     }
     // Occupation and industry on the patient form are mirrored onto employer_data.
-    // Any other patient field must not blank those columns.
+    // Merge into $newEmployerData so a layout with both em_* and occupation/industry
+    // writes a single employer_data history row.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
         if (array_key_exists('occupation', $newPatientData)) {
             $newEmployerData['occupation'] = $newPatientData['occupation'];
@@ -396,15 +419,23 @@ if (
         }
     }
     if ($newEmployerData !== []) {
-        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
+        try {
+            (new EmployerService())->updateEmployerData($pid, $newEmployerData);
+        } catch (\RuntimeException $failure) {
+            \OpenEMR\BC\ServiceContainer::getLogger()->error('Employer data was not saved', [
+                'pid' => $pid,
+                'exception' => $failure::class,
+            ]);
+            $employerNotSaved = true;
+        }
     }
 
     if (isset($fs)) {
         $bill = is_array($_POST['form_fs_bill']) ? $_POST['form_fs_bill'] : null;
         $prod = is_array($_POST['form_fs_prod']) ? $_POST['form_fs_prod'] : null;
         $alertmsg = $fs->checkInventory($prod);
-        // If there is an inventory error then no services or products will be saved, and
-        // the form will be redisplayed with an error alert and everything else saved.
+        // If there is an inventory error then do not save billing lines; employer lock failure
+        // is surfaced via $alertmsg below without discarding newly entered FeeSheet lines.
         if (!$alertmsg) {
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
@@ -412,6 +443,13 @@ if (
         }
     }
 
+    if ($employerNotSaved) {
+        // The portal moves on after this save, so the patient cannot save the form again.
+        $held = $patient_portal
+            ? xl('Employer information was not saved. Please contact the office to update it.')
+            : xl('Employer information was not saved. Save the form again.');
+        $alertmsg = isset($alertmsg) && is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $held : $held;
+    }
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
     }
@@ -1111,6 +1149,16 @@ if (
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen
+                        }
+
+                        if (
+                            $employerNotSaved
+                            && $source === 'D'
+                            && is_string($field_id)
+                            && $currvalue !== '*?*'
+                            && array_key_exists($field_id, $submittedEmployerFields)
+                        ) {
+                            $currvalue = $submittedEmployerFields[$field_id];
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.

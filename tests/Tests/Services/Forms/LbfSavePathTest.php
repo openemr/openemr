@@ -328,7 +328,10 @@ class LbfSavePathTest extends TestCase
         $this->assertSame('ZZ mill', $row['industry']);
 
         QueryUtils::sqlStatementThrowException(
-            'DELETE FROM layout_options WHERE form_id = ? AND field_id = ?',
+            <<<'SQL'
+            DELETE FROM layout_options
+            WHERE form_id = ? AND field_id = ?
+            SQL,
             [self::FORM, 'industry']
         );
         $this->layoutField('city', 'D', 74, 2, '');
@@ -341,6 +344,8 @@ class LbfSavePathTest extends TestCase
             'employer_rows',
             [self::PID]
         );
+        $this->assertTrue(is_int($before) || (is_string($before) && ctype_digit($before)));
+        $this->assertTrue(is_int($after) || (is_string($after) && ctype_digit($after)));
         $this->assertSame($this->whole($before) + 1, $this->whole($after));
         $patientAfter = QueryUtils::querySingleRow(
             'SELECT industry FROM patient_data WHERE pid = ?',

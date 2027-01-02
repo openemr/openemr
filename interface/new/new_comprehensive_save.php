@@ -91,7 +91,16 @@ if (empty($pid)) {
 }
 setpid($pid);
 if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-    (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
+    try {
+        (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
+    } catch (\RuntimeException $failure) {
+        ServiceContainer::getLogger()->error('Employer data was not saved', [
+            'pid' => $pid,
+            'exception' => $failure,
+        ]);
+        $employerNote = xl('Employer information was not saved. Ask a user who can edit the chart to add it.');
+        $alertmsg = $alertmsg === '' ? $employerNote : $alertmsg . ' ' . $employerNote;
+    }
 }
 
 $addressNotice = '';

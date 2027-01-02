@@ -688,8 +688,21 @@ function create_skeleton_patient($patient_data): int
     $ptid = empty($tmp['pid']) ? 1 : intval($tmp['pid']);
     $patient_data['pubpid'] ??= $ptid;
 
-    updatePatientData($ptid, $patient_data, true);
-    (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
+    $created = updatePatientData($ptid, $patient_data, true);
+    if (is_int($created)) {
+        $ptid = $created;
+    } elseif (is_string($created) && ctype_digit($created)) {
+        $ptid = (int) $created;
+    }
+    try {
+        (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
+    } catch (\RuntimeException $failure) {
+        \OpenEMR\BC\ServiceContainer::getLogger()->error('Employer data was not saved during HL7 patient creation', [
+            'pid' => $ptid,
+            'exception' => $failure::class,
+        ]);
+        $orphanLog = (is_string($orphanLog) ? $orphanLog : '') . "Employer record was not saved. ";
+    }
     newHistoryData($ptid);
     $tmp = "Pid: $ptid " . $patient_data['fname'] . ' ' . $patient_data['lname'] . ' ' . $patient_data['DOB'];
     $orphanLog .= "New Patient for $tmp created. ";
