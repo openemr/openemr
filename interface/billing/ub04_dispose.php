@@ -270,8 +270,12 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
     return false;
 }
 
-function get_ub04_array($pid, $encounter, &$log = "", ?bool &$usedSavedClaim = null)
+function get_ub04_array($pid, $encounter, &$log = "", bool &$usedSavedClaim = false)
 {
+    if (!is_string($log)) {
+        throw new \UnexpectedValueException('UB04 log must be a string');
+    }
+
     $exist_ub04 = exist_ub04_claim($pid, $encounter);
     $usedSavedClaim = (bool) $exist_ub04;
     if ($exist_ub04) {
