@@ -32,6 +32,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholder;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholderLoader;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholders;
+use OpenEMR\Services\DocumentTemplates\TemplateField;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
@@ -72,23 +73,19 @@ function keyReplace(&$s, $data): string
 }
 
 // Do some final processing of field data before it's put into the document.
-function dataFixup($data, $title = '')
+function dataFixup(mixed $data, mixed $title = ''): string
 {
     global $groupLevel, $groupCount, $itemSeparator, $ext;
-    if ($data !== '') {
-        // Replace some characters that can mess up XML without assuming XML content type.
-        $data = str_replace('&', '[and]', $data);
-        $data = str_replace('<', '[less]', $data);
-        $data = str_replace('>', '[greater]', $data);
-        if ($ext == 'odt') {
-            $data = str_replace("\r\n", "<text:line-break />", $data);
-        }
-        // If in a group, include labels and separators.
-        if ($groupLevel) {
-            if ($title !== '') {
-                $data = $title . ': ' . $data;
-            }
+    if (!is_string($ext) || !is_string($itemSeparator)) {
+        throw new UnexpectedValueException('Invalid document template settings');
+    }
+    if ((!is_scalar($data) && $data !== null) || (!is_string($title) && $title !== null)) {
+        throw new UnexpectedValueException('Invalid document template field');
+    }
 
+    if ($data !== '') {
+        $data = TemplateField::format($ext, $data, $groupLevel ? $title : '');
+        if ($groupLevel) {
             if ($groupCount) {
                 $data = $itemSeparator . $data;
             }
@@ -204,7 +201,7 @@ function doSubs($s)
                 is_numeric($encounter) ? (int) $encounter : 0,
             );
             $value = dataFixup($clinical->value($placeholder), $placeholder->label());
-            $s = keyReplace($s, is_string($value) && in_array($ext, ['htm', 'html'], true) ? ClinicalPlaceholders::encodeForHtmlAttribute($value) : $value);
+            $s = keyReplace($s, in_array($ext, ['htm', 'html'], true) ? ClinicalPlaceholders::encodeForHtmlAttribute($value) : $value);
         } elseif (preg_match('/^{CurrentDate:?.*}/', substr((string) $s, $keyLocation), $matches)) {
            /* defaults to ISO standard date format yyyy-mm-dd
             * modified by string following ':' as follows
