@@ -275,7 +275,7 @@ final class AuditAccountNarrowCommandDatabaseTest extends TestCase
             self::markTestSkipped('OE_SITE_DIR is not set.');
         }
         $options = DatabaseConnectionOptions::forSite($siteDir);
-        $dbHost = ($options->host ?? '') !== '' ? (string) $options->host : '127.0.0.1';
+        $dbHost = ($options->host ?? '') !== '' ? $options->host : '127.0.0.1';
         $dbPort = $options->port ?? 3306;
 
         $passwords = [];

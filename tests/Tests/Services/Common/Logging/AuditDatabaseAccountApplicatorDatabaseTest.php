@@ -182,7 +182,7 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
      */
     private function openPrivilegedAdodbConnection(DatabaseConnectionOptions $options): array
     {
-        $dbHost = ($options->host ?? '') !== '' ? (string) $options->host : '127.0.0.1';
+        $dbHost = ($options->host ?? '') !== '' ? $options->host : '127.0.0.1';
         $dbPort = $options->port ?? 3306;
 
         $passwords = [];
