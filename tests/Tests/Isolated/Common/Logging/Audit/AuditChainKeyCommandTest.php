@@ -95,6 +95,7 @@ final class AuditChainKeyCommandTest extends TestCase
             });
             $conn->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'log_chain_epoch') ? [$gapEpoch->columns()] : []);
             $conn->method('fetchOne')->willReturnCallback(static fn (string $sql): string => match (true) {
+                str_contains($sql, 'GET_LOCK') => '1',
                 str_contains($sql, 'MAX(epoch_no)') => '2',
                 str_contains($sql, 'MAX(id)') => '12',
                 str_contains($sql, 'MAX(log_id)') => '12',
@@ -145,6 +146,7 @@ final class AuditChainKeyCommandTest extends TestCase
             });
             $conn->method('fetchAllAssociative')->willReturn([]);
             $conn->method('fetchOne')->willReturnCallback(static fn (string $sql): string => match (true) {
+                str_contains($sql, 'GET_LOCK') => '1',
                 str_contains($sql, 'MAX(epoch_no)') => '0',
                 str_contains($sql, 'MAX(id)') => '10',
                 str_contains($sql, 'MAX(log_id)') => '10',
