@@ -393,6 +393,100 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
     }
 
+    public function testRotationWaitsForAnUncommittedDeferredRowBelowALaterCommit(): void
+    {
+        $manager = $this->cleanManager();
+        $this->write();
+
+        $deferred = self::connect();
+        $database = $deferred->getDatabase();
+        $lockName = 'oe-audit-deferred-' . (is_string($database) ? $database : '');
+        self::assertSame(1, self::int($deferred->fetchOne('SELECT GET_LOCK(?, 5)', [$lockName])));
+        $deferred->beginTransaction();
+        $logData = [
+            'date' => self::DAY . ' 12:00:00',
+            'event' => 'deferred-open',
+            'category' => 'Other',
+            'user' => 'tester',
+            'groupname' => 'Default',
+            'comments' => 'dGVzdA==',
+            'user_notes' => '',
+            'patient_id' => null,
+            'success' => 1,
+            'crt_user' => '',
+            'log_from' => 'open-emr',
+            'menu_item_id' => null,
+            'ccda_doc_id' => null,
+        ];
+        $deferred->insert('log', $logData);
+        $deferredId = self::int($deferred->fetchOne('SELECT LAST_INSERT_ID()'));
+        $checksum = AuditChain::boundedChecksum(array_values($logData));
+        $seal = AuditChain::deferredSeal((string) $deferredId, $checksum, $this->key);
+        $deferred->executeStatement(
+            'INSERT INTO log_comment_encrypt (log_id, encrypt, checksum, checksum_api, version, chain) VALUES (?, ?, ?, ?, 7, ?)',
+            [$deferredId, 'No', $checksum, '', $seal],
+        );
+        $deferred->executeStatement('INSERT INTO log_chain_pending (log_id) VALUES (?)', [$deferredId]);
+
+        $laterId = $this->write(self::DAY . ' 12:00:01');
+        self::assertGreaterThan($deferredId, $laterId);
+        self::assertSame(0, self::int($this->conn->fetchOne('SELECT COUNT(*) FROM log WHERE id = ?', [$deferredId])));
+
+        $root = dirname(__DIR__, 5);
+        $code = <<<'PHP'
+require $argv[1] . '/vendor/autoload.php';
+$conn = Doctrine\DBAL\DriverManager::getConnection(
+    OpenEMR\BC\DatabaseConnectionOptions::forSite($argv[1] . '/sites/default')->toDbalParams(),
+);
+$manager = new OpenEMR\Common\Logging\Audit\AuditChainKeyManager(
+    $conn,
+    $argv[2],
+    new class implements Psr\Clock\ClockInterface {
+        public function now(): \DateTimeImmutable
+        {
+            return new \DateTimeImmutable('2091-05-06 13:00:00');
+        }
+    },
+    new Psr\Log\NullLogger(),
+);
+$manager->apply(new OpenEMR\Common\Logging\Audit\AuditChainKeyChange(
+    OpenEMR\Common\Logging\Audit\AuditChainEpochKind::Rotation,
+    'Jane Doe',
+    'wait for deferred row',
+    'www-data',
+));
+PHP;
+        $process = new Process([PHP_BINARY, '-r', $code, '--', $root, $this->site]);
+        $process->setTimeout(40);
+        $process->start();
+
+        $deadline = microtime(true) + 8.0;
+        $waiting = false;
+        while (microtime(true) < $deadline) {
+            $waiting = self::int($this->conn->fetchOne(
+                "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() AND INFO LIKE '%GET_LOCK%'",
+            )) > 0;
+            if ($waiting || !$process->isRunning()) {
+                break;
+            }
+            usleep(50_000);
+        }
+        self::assertTrue($waiting, 'Rotation must wait for the open deferred write. ' . $process->getErrorOutput());
+
+        $deferred->commit();
+        $deferred->fetchOne('SELECT RELEASE_LOCK(?)', [$lockName]);
+        $deferred->close();
+        $exit = $process->wait();
+        self::assertSame(0, $exit, $process->getErrorOutput() . $process->getOutput());
+
+        $boundary = self::int($this->conn->fetchOne('SELECT after_log_id FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1'));
+        self::assertGreaterThanOrEqual($laterId, $boundary);
+        self::assertGreaterThan($deferredId, $boundary);
+
+        $this->writeWithSiteKey(self::DAY . ' 12:00:02');
+        self::assertNotContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
+    }
+
     public function testARotationIsNotedWhenTheRangeStartsWithItsEvent(): void
     {
         $this->cleanManager();

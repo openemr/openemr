@@ -308,7 +308,10 @@ class LogTablesSink implements SinkInterface
         $logId = '';
         $seal = '';
         $committing = false;
+        $locked = false;
         try {
+            $this->lockDeferredWrites();
+            $locked = true;
             $this->conn->beginTransaction();
             [$logId, $seal] = $this->write($event, '', $key, $key === '' ? '6' : '7');
             if ($seal !== '') {
@@ -325,9 +328,53 @@ class LogTablesSink implements SinkInterface
                 throw $failure;
             }
             $this->confirmCommit($event, $logId, $failure);
+        } catch (\RuntimeException $failure) {
+            $this->rollBackQuietly();
+            if ($failure->getMessage() !== 'Could not lock deferred audit writes before storing a sealed row') {
+                throw $failure;
+            }
+            self::reportUnwritten($event, $failure, $this->logger());
+            if ($event->committedWrite) {
+                throw new \RuntimeException('The audit log could not be written', 0, $failure);
+            }
+
+            return false;
+        } finally {
+            if ($locked) {
+                $this->unlockDeferredWrites();
+            }
         }
 
         return $seal !== '';
+    }
+
+    /**
+     * Serialize a deferred insert with epoch closure. An uncommitted deferred
+     * row can have a lower id than a later committed row, so rotation must
+     * wait until that insert commits before it records the closing digest.
+     */
+    private function lockDeferredWrites(): void
+    {
+        $got = $this->conn->fetchOne('SELECT GET_LOCK(?, 50)', [$this->deferredWriteLockName()]);
+        if ($got !== 1 && $got !== '1') {
+            throw new \RuntimeException('Could not lock deferred audit writes before storing a sealed row');
+        }
+    }
+
+    private function unlockDeferredWrites(): void
+    {
+        try {
+            $this->conn->fetchOne('SELECT RELEASE_LOCK(?)', [$this->deferredWriteLockName()]);
+        } catch (DbalException) {
+            // The connection is gone, and MariaDB releases its named locks with it.
+        }
+    }
+
+    private function deferredWriteLockName(): string
+    {
+        $database = $this->conn->getDatabase();
+
+        return 'oe-audit-deferred-' . (is_string($database) ? $database : '');
     }
 
     /**
