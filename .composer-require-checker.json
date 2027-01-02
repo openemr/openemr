@@ -19,7 +19,6 @@
         "Carecoordination\\Model\\EncounterccdadispatchTable",
         "ESign\\Api",
         "GenericProductRegistrationException",
-        "HelpfulDie",
         "IS_WINDOWS",
         "Installer\\Controller\\InstallerController",
         "Installer\\Model\\InstModuleTable",

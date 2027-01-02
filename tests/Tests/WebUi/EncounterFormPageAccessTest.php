@@ -30,11 +30,10 @@ use function Symfony\Component\String\u;
 final class EncounterFormPageAccessTest extends TestCase
 {
     use PermissionGroupFixtureTrait;
+    use RegisteredFormFixtureTrait;
     use SensitiveEncounterFixtureTrait;
 
     private const FORMS = '/interface/forms/';
-    private const FORMS_ADMIN = '/interface/forms_admin/forms_admin.php';
-    private const SUMMARY = '/interface/patient_file/encounter/forms.php';
     private const PERMISSIONS = ['Demographics (write,addonly optional)', 'Notes - my encounters (write,addonly optional)'];
 
     /** Forms that ship unregistered, with the names Forms Administration lists. */
@@ -44,7 +43,9 @@ final class EncounterFormPageAccessTest extends TestCase
         'bronchitis' => 'Bronchitis Form',
         'gad7' => 'GAD-7',
         'note' => 'Work/School Note',
+        'painmap' => 'Graphic Pain Map',
         'phq9' => 'PHQ-9',
+        'prior_auth' => 'Prior Authorization',
         'transfer_summary' => 'Transfer Summary',
         'treatment_plan' => 'Treatment Plan',
     ];
@@ -60,8 +61,12 @@ final class EncounterFormPageAccessTest extends TestCase
         'functional_cognitive_status' => ['new.php', 'view.php'],
         'gad7' => ['new.php', 'view.php'],
         'note' => ['new.php', 'view.php', 'print.php'],
+        'painmap' => ['new.php', 'view.php'],
         'phq9' => ['new.php', 'view.php'],
+        'prior_auth' => ['new.php', 'view.php'],
         'reviewofs' => ['new.php', 'view.php'],
+        'ros' => ['new.php', 'view.php'],
+        'soap' => ['new.php', 'view.php'],
         'transfer_summary' => ['new.php', 'view.php'],
         'treatment_plan' => ['new.php', 'view.php'],
     ];
@@ -83,27 +88,6 @@ final class EncounterFormPageAccessTest extends TestCase
     protected function tearDown(): void
     {
         $this->removePermissionGroups();
-    }
-
-    /**
-     * Registers a form and installs its tables, as Forms Administration does, unless that is done.
-     */
-    private function registerForm(Client $admin, string $token, string $directory, string $name): void
-    {
-        $row = '/<span class=.text.>(\d+)<\/span>\s*<\/td>\s*<td>\s*' . preg_quote($name, '/') . '/';
-        $page = (string)$admin->get($this->baseUrl . self::FORMS_ADMIN)->getBody();
-        if (u($page)->match($row) === []) {
-            $page = (string)$admin->get($this->baseUrl . self::FORMS_ADMIN, ['query' => [
-                'method' => 'register', 'name' => $directory, 'csrf_token_form' => $token,
-            ]])->getBody();
-        }
-        $id = u($page)->match($row)[1] ?? null;
-        $this->assertIsString($id, $name . ' registered');
-        if (str_contains($page, 'id=' . $id . '&method=install_db')) {
-            $admin->get($this->baseUrl . self::FORMS_ADMIN, ['query' => [
-                'id' => $id, 'method' => 'install_db', 'csrf_token_form' => $token,
-            ]]);
-        }
     }
 
     /**
@@ -129,17 +113,6 @@ final class EncounterFormPageAccessTest extends TestCase
     private function dictationId(Client $admin): string
     {
         return $this->formId($admin, 'dictation');
-    }
-
-    /**
-     * Reads the id of admin's session encounter's form of this kind from the encounter page.
-     */
-    private function formId(Client $admin, string $form): string
-    {
-        $summary = (string)$admin->get($this->baseUrl . self::SUMMARY)->getBody();
-        $id = u($summary)->match('/id="' . $form . '~(\d+)"/')[1] ?? null;
-        $this->assertIsString($id, 'the encounter lists the ' . $form . ' form');
-        return $id;
     }
 
     /**
