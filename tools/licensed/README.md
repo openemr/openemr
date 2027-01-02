@@ -22,6 +22,19 @@ Read the license text before you accept anything. CKEditor 5 shows why: 47.6.2 a
 
 A version update whose license text did not change needs no new record.
 
+### Find what pulled in a package
+
+If the package that failed the check isn't in `composer.json` or `package.json`, trace it through the lock file. From the repository root, run the matching command with the package name from the report. You can do this before installing the project's dependencies.
+
+```bash
+composer why --locked --tree dasprid/enum
+npm ls --package-lock-only --omit=dev --all @kurkle/color
+```
+
+Composer starts at `dasprid/enum` and works back to OpenEMR through `bacon/bacon-qr-code`. Follow the `requires` lines back to OpenEMR's `require` section. The lock file also includes development packages.
+
+npm prints the tree from the root down, with `@kurkle/color` under `chart.js`. If several dependencies pull in the same package, check each path before deciding which dependency to change.
+
 ## Run it locally
 
 This removes development packages from `vendor` and `node_modules`, so use a separate checkout. You need PHP, Composer at `/usr/local/bin/composer`, Node.js, and Ruby 3.4.
