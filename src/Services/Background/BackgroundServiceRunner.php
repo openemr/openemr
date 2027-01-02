@@ -142,10 +142,9 @@ class BackgroundServiceRunner
 
     /**
      * Orchestrate the run-all-due path with per-service subprocess
-     * isolation. Each active service scheduled on an interval is
-     * delegated to the process spawner; inactive services are reported
-     * as 'skipped' without spawning (skip-vs-run is trivially decidable
-     * from the row, no need to pay bootstrap cost to confirm).
+     * isolation. Report inactive services as 'skipped' and services
+     * still well outside their execution window as 'not_due'. All
+     * other active services go through the normal child lease check.
      *
      * The spawner is responsible for turning any abnormal subprocess
      * termination into `status => 'error'` with a log entry. This loop
@@ -189,6 +188,10 @@ class BackgroundServiceRunner
                 $results[] = ['name' => $service['name'], 'status' => 'skipped'];
                 continue;
             }
+            if ($this->isScheduledLater($service['name'])) {
+                $results[] = ['name' => $service['name'], 'status' => 'not_due'];
+                continue;
+            }
             // Lazy-construct the spawner only when at least one active
             // service needs it. Installs with every service disabled
             // shouldn't have to resolve PHP_BINARY / project dir.
@@ -197,6 +200,28 @@ class BackgroundServiceRunner
             $results[] = $spawner->spawn($service['name'], false, $timeoutSeconds);
         }
         return $results;
+    }
+
+    /**
+     * Recheck at this service's turn since earlier workers may take minutes.
+     * Leave any lease and deadlines within two seconds of the database clock
+     * to the child so ordinary process startup can cross a due boundary.
+     */
+    protected function isScheduledLater(string $name): bool
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT 1 AS future FROM background_services WHERE name = ? AND active = 1
+                 AND execute_interval > 0 AND next_run > NOW() + INTERVAL 2 SECOND
+                 AND lock_expires_at IS NULL',
+                [$name],
+                log: false,
+            );
+            return isset($row['future']);
+        } catch (SqlQueryException) {
+            // An unavailable scheduling hint must never suppress a worker.
+            return false;
+        }
     }
 
     /**

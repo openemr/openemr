@@ -31,6 +31,9 @@ class BackgroundServiceRunnerStub extends BackgroundServiceRunner
     /** @var list<string> */
     public array $releasedLocks = [];
 
+    /** @var list<string> */
+    public array $futureServices = [];
+
     public int $orchestratorLockAcquires = 0;
 
     public int $orchestratorLockReleases = 0;
@@ -54,6 +57,11 @@ class BackgroundServiceRunnerStub extends BackgroundServiceRunner
         ?LoggerInterface $logger = null,
     ) {
         parent::__construct($logger ?? new NullLogger(), $spawner);
+    }
+
+    protected function isScheduledLater(string $name): bool
+    {
+        return in_array($name, $this->futureServices, true);
     }
 
     protected function getServices(?string $serviceName, bool $force): array
