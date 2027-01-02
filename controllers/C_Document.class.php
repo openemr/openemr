@@ -27,16 +27,26 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Documents\UploadErrors;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\TreeMenu\TreeMenu;
+use OpenEMR\Common\TreeMenu\TreeMenuDhtml;
+use OpenEMR\Common\TreeMenu\TreeMenuListbox;
+use OpenEMR\Common\TreeMenu\TreeNode;
 use OpenEMR\Common\Zip\DicomZip;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
+use OpenEMR\Documents\Note;
+use OpenEMR\Documents\Storage\CouchDB;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
@@ -45,7 +55,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class C_Document extends Controller
+class DocumentController extends Controller
 {
     public $documents;
     public $document_categories;
@@ -80,7 +90,7 @@ class C_Document extends Controller
         $this->patientService = new PatientService();
         $this->documents = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document&");
 
         if ($withCsrfToken && php_sapi_name() !== 'cli') {
             // skip when this is being called via command line for the ccda importing
@@ -463,12 +473,23 @@ class C_Document extends Controller
         // The delete link sends this as document_pid; deleter.php refuses a document filed under another patient.
         $documentPid = $patient_id === null ? 0 : (int) $patient_id;
         $this->assign("document_pid", $documentPid);
-        $this->assign("csrf_token_form", CsrfUtils::collectCsrfToken(session: $session));
+        $csrf_token_form = CsrfUtils::collectCsrfToken(session: $session);
+        $this->assign("csrf_token_form", $csrf_token_form);
 
         $this->assign("file", $d);
-        $this->assign("web_path", $this->link("retrieve") . "document_id=" . urlencode((string) $d->get_id()) . "&");
+        $this->assign("web_path", $this->link('retrieve', params: ['document_id' => $d->get_id()]));
+        $this->assign('web_path_inline', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'false']));
+        $this->assign('web_path_as_file', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'true']));
+        // dicom_frame.php builds the retrieve link from these ids. It needs web_path to show a document.
+        $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
+        $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
+            'csrf_token_form' => $csrf_token_form,
+            'web_path' => $webRoot . '/controller.php?controller=document',
+            'patient_id' => $patient_id,
+            'document_id' => $d->get_id(),
+        ]));
         $this->assign("NOTE_ACTION", $this->link("note"));
-        $this->assign("MOVE_ACTION", $this->link("move") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("MOVE_ACTION", $this->link('move', params: ['document_id' => $d->get_id(), 'process' => 'true']));
         $this->assign("hide_encryption", OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
         $this->assign("assets_static_relative", OEGlobalsBag::getInstance()->get('assets_static_relative'));
         $this->assign("webroot", OEGlobalsBag::getInstance()->get('webroot'));
@@ -484,13 +505,11 @@ class C_Document extends Controller
         $this->assign("delete_string", $delete_string);
         $this->assign("REFRESH_ACTION", $this->link("list"));
 
-        $this->assign("VALIDATE_ACTION", $this->link("validate") .
-            "document_id=" . $d->get_id() . "&process=true");
+        $this->assign("VALIDATE_ACTION", $this->link('validate', params: ['document_id' => $d->get_id(), 'process' => 'true']));
 
         // Added by Rod to support document date update:
         $this->assign("DOCDATE", $d->get_docdate());
-        $this->assign("UPDATE_ACTION", $this->link("update") .
-            "document_id=" . $d->get_id() . "&process=true");
+        $this->assign("UPDATE_ACTION", $this->link('update', params: ['document_id' => $d->get_id(), 'process' => 'true']));
 
         // Added by Rod to support document issue update:
         $issues_options = "<option value='0'>-- " . xlt('Select Issue') . " --</option>";
@@ -510,7 +529,7 @@ class C_Document extends Controller
 
         // For tagging to encounter
         // Populate the dropdown with patient's encounter list
-        $this->assign("TAG_ACTION", $this->link("tag") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("TAG_ACTION", $this->link('tag', params: ['document_id' => $d->get_id(), 'process' => 'true']));
         $encOptions = "<option value='0'>-- " . xlt('Select Encounter') . " --</option>";
         $result_docs = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
             "LEFT JOIN openemr_postcalendar_categories ON fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? ORDER BY fe.date desc", [$patient_id]);
@@ -524,7 +543,7 @@ class C_Document extends Controller
 
         // clear encounter tag
         if ($d->get_encounter_id() != 0) {
-            $this->assign('clear_encounter_tag', $this->link('clear_encounter_tag') . "document_id=" . urlencode((string) $d->get_id()));
+            $this->assign('clear_encounter_tag', $this->link('clear_encounter_tag', params: ['document_id' => $d->get_id()]));
         } else {
             $this->assign('clear_encounter_tag', 'javascript:void(0)');
         }
@@ -543,7 +562,7 @@ class C_Document extends Controller
 
         $this->assign("notes", $notes);
 
-        $this->assign("PROCEDURE_TAG_ACTION", $this->link("image_procedure") . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign("PROCEDURE_TAG_ACTION", $this->link('image_procedure', params: ['document_id' => $d->get_id()]));
         // Populate the dropdown with procedure order list
         $imgOptions = "<option value='0'>-- " . xlt('Select Procedure') . " --</option>";
         $imgOrders  = sqlStatement("select procedure_name,po.procedure_order_id,procedure_code,poc.procedure_order_title from procedure_order po inner join procedure_order_code poc on poc.procedure_order_id = po.procedure_order_id where po.patient_id = ?", [$patient_id]);
@@ -560,16 +579,18 @@ class C_Document extends Controller
 
         $this->assign('TAG_PROCEDURE_LIST', $imgOptions);
 
-        $this->assign('clear_procedure_tag', $this->link('clear_procedure_tag') . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign('clear_procedure_tag', $this->link('clear_procedure_tag', params: ['document_id' => $d->get_id()]));
 
         $this->_last_node = null;
 
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
 
         // pass an empty array because we don't want the documents for each category showing up in this list box
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, []);
-        $menu->addItem($rnode);
-        $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ["promoText" => xl('Move Document to Category:')]);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu_listbox  = new TreeMenuListbox($menu, ["promoText" => xl('Move Document to Category:')]);
 
         $this->assign("tree_html_listbox", $treeMenu_listbox->toHTML());
 
@@ -657,16 +678,14 @@ class C_Document extends Controller
             }
         }
 
-        switch ($context) {
-            case "patient_picture":
-                $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
-                if ($document_id === null) {
-                    if ($disable_exit == true) {
-                        return null;
-                    }
-                    $this->terminator->error(404, '');
+        if ($context == "patient_picture") {
+            $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
+            if ($document_id === null) {
+                if ($disable_exit == true) {
+                    return null;
                 }
-                break;
+                $this->terminator->error(404, '');
+            }
         }
 
         $d = new Document($document_id);
@@ -774,12 +793,12 @@ class C_Document extends Controller
                         $document = base64_encode(file_get_contents($to_file_tmp_name));
                     }
                     $couchI->save_doc(['_id' => "converted_" . $couch_docid, 'data' => $document]);
-                    // remove to tmp files
-                    unlink($to_file_tmp);
                     unlink($to_file_tmp_name);
                 } else {
                     error_log("ERROR: Document '" . errorLogEscape($d->get_name()) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
                 // now collect the newly created converted jpg
                 $couchF = new CouchDB();
                 $respF = $couchF->retrieve_doc("converted_" . $couch_docid);
@@ -938,10 +957,11 @@ class C_Document extends Controller
                     // concurrent reader never picks up a short or half-written
                     // preview and a failed write never replaces a good one
                     $this->imageService->publishBytesAtomically($url, $to_file_encrypted);
-                    // remove unencrypted tmp files
-                    unlink($to_file_tmp);
+                    // remove the unencrypted preview
                     unlink($to_file_tmp_name);
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
             } else {
                 // convert file to jpg, publishing into the shared cache
                 // path only once the preview has been produced in full
@@ -1268,11 +1288,12 @@ class C_Document extends Controller
         $categories_list = $this->tree->getCategoriesArray($patient_id);
         // print_r($categories_list);
 
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, $categories_list);
-        $menu->addItem($rnode);
-        $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
-        $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ['linkTarget' => '_self']);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu = new TreeMenuDhtml($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
         $this->assign("tree_html", $treeMenu->toHTML());
 
         $is_new_referer = !empty($_GET['referer_flag']) ? 1 : 0;
@@ -1341,13 +1362,13 @@ class C_Document extends Controller
             if (is_array($ar)  || !empty($id)) {
                 if ($node == null) {
                     // echo "r:" . $this->tree->get_node_name($id) . "<br />";
-                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                     $current_node = &$rnode;
                 } else {
                     // echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     $current_node = &$this->_last_node;
                 }
 
@@ -1356,13 +1377,13 @@ class C_Document extends Controller
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
                   // echo "b:" . $this->tree->get_node_name($id) . "<br />";
-                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $current_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     // there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     // this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
                       // echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $current_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }
@@ -1372,7 +1393,7 @@ class C_Document extends Controller
             $icon = "file3.png";
             if (!empty($categories[$id]) && is_array($categories[$id])) {
                 foreach ($categories[$id] as $doc) {
-                    $link = $this->link("view") . "doc_id=" . urlencode((string) $doc['document_id']) . "&";
+                    $link = $this->link('view', params: ['doc_id' => $doc['document_id']]);
           // If user has no access then there will be no link.
                     if (!AclMain::aclCheckAcoSpec($doc['aco_spec'])) {
                         $link = '';
@@ -1387,7 +1408,7 @@ class C_Document extends Controller
                     $treeViewFilterEvent->setCategoryInfo($nodeInfo);
                     $treeViewFilterEvent->setPid($patient_id);
 
-                    $htmlNode = new HTML_TreeNode([
+                    $htmlNode = new TreeNode([
                         'text' => oeFormatShortDate($doc['docdate']) . ' ' . $doc['document_name'] . '-' . $doc['document_id'],
                         'link' => $link,
                         'icon' => $icon,
@@ -1476,13 +1497,6 @@ class C_Document extends Controller
             $retstatus =  "email_fail";
         }
     }
-
-// place to hold optional code
-// $first_node = array_keys($t->tree);
-        // $first_node = $first_node[0];
-        // $node1 = new HTML_TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
-
-        // $this->_last_node = &$node1;
 
 // public function to tag a document to an encounter.
     public function tag_action_process(?string $patient_id, $document_id)
@@ -1589,15 +1603,14 @@ class C_Document extends Controller
 
     public function get_mapped_procedure($document_id)
     {
-        $map = [];
         if (is_numeric($document_id)) {
-            $map = sqlQuery("select poc.procedure_order_id,poc.procedure_code from procedure_result pres
+            return sqlQuery("select poc.procedure_order_id,poc.procedure_code from procedure_result pres
 						   inner join procedure_report pr on pr.procedure_report_id = pres.procedure_report_id
 						   inner join procedure_order_code poc on (poc.procedure_order_id = pr.procedure_order_id and poc.procedure_order_seq = pr.procedure_order_seq)
 						   inner join procedure_order po on po.procedure_order_id = poc.procedure_order_id
 						   where pres.document_id = ?", [$document_id]);
         }
-        return $map;
+        return [];
     }
 
     public function image_result_indication($doc_id, $encounter, $image_procedure_id = 0)
@@ -1646,3 +1659,6 @@ class C_Document extends Controller
         return $this->skip_acl_check;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentController::class, 'C_Document');

@@ -1,3 +1,16 @@
+/**
+ * File and URL loading controls of the DICOM viewer.
+ *
+ * Derived from dwv, which is GPL 3: https://github.com/ivmartel/dwv
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    ivmartel <ivmartel@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // namespaces
 var dwvOemr = dwvOemr || {};
 dwvOemr.gui = dwvOemr.gui || {};

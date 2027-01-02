@@ -39,7 +39,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 
 // Set up autoloader as early as possible
-require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 // Refuse to run as root from the CLI. No OpenEMR CLI script needs root,
 // and a root-owned write here would brick the web server later. See
@@ -481,8 +481,8 @@ if (!empty($glrow)) {
             if (!file_exists($webserver_root . '/public/themes/' . attr($gl_value))) {
                 $gl_value = 'style_light.css';
             }
-            $globalsBag->set($gl_name, $web_root . '/public/themes/' . attr($gl_value) . '?v=' . $v_js_includes);
-            $globalsBag->set('compact_header', $web_root . '/public/themes/compact_' . attr($gl_value) . '?v=' . $v_js_includes);
+            $globalsBag->set($gl_name, $web_root . '/public/themes/' . attr($gl_value) . '?' . QueryString::build(['v' => $v_js_includes]));
+            $globalsBag->set('compact_header', $web_root . '/public/themes/compact_' . attr($gl_value) . '?' . QueryString::build(['v' => $v_js_includes]));
             $compact_header = $globalsBag->getString('compact_header');
             $css_header = $globalsBag->get($gl_name);
             $globalsBag->set('css_header', $css_header);
@@ -496,7 +496,7 @@ if (!empty($glrow)) {
                 [$session->get('pid') ?? 0, 'portal_theme']
             )['setting_value'] ?? null;
             $gl_value = $current_theme ?? null ?: $gl_value;
-            $GLOBALS[(string)$gl_name] = $web_root . '/public/themes/' . attr($gl_value) . '?v=' . $v_js_includes;
+            $GLOBALS[(string)$gl_name] = $web_root . '/public/themes/' . attr($gl_value) . '?' . QueryString::build(['v' => $v_js_includes]);
             $portal_css_header = $GLOBALS[(string)$gl_name];
             $portal_temp_css_theme_name = $gl_value;
         } elseif ($gl_name == 'weekend_days') {
@@ -589,9 +589,9 @@ if (!empty($glrow)) {
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
             // Escape css file name using 'attr' for security (prevent XSS).
-            $GLOBALS['css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
+            $GLOBALS['css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?' . QueryString::build(['v' => $v_js_includes]);
             $css_header = $GLOBALS['css_header'];
-            $GLOBALS['compact_header'] = $web_root . '/public/themes/rtl_compact_' . attr($temp_css_theme_name) . '?v=' . $v_js_includes;
+            $GLOBALS['compact_header'] = $web_root . '/public/themes/rtl_compact_' . attr($temp_css_theme_name) . '?' . QueryString::build(['v' => $v_js_includes]);
             $compact_header = $GLOBALS['compact_header'];
         } else {
             // throw a warning if rtl'ed file does not exist.
@@ -607,7 +607,7 @@ if (!empty($glrow)) {
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
             // Escape css file name using 'attr' for security (prevent XSS).
-            $GLOBALS['portal_css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
+            $GLOBALS['portal_css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?' . QueryString::build(['v' => $v_js_includes]);
             $globalsBag->set('portal_css_header', $GLOBALS['portal_css_header']);
             $portal_css_header = $globalsBag->getString('portal_css_header');
         } else {

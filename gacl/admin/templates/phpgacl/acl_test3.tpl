@@ -55,7 +55,7 @@
     </td>
   </tr>
   {/section}
-  <tr classs="pager">
+  <tr class="pager">
 	<td colspan="12">
 		{include file="phpgacl/pager.tpl" pager_data=$paging_data link="?"}
 	</td>

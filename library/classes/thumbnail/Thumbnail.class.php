@@ -11,6 +11,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Documents\Thumbnail;
+
 class Thumbnail
 {
     //max size of thumbnail
@@ -74,12 +76,13 @@ class Thumbnail
         // Using imagecreatefromstring will automatically detect the file type
         $content_file ??= file_get_contents($file);
         $sourceImage = imagecreatefromstring($content_file);
-
         // Calculate a proportional width and height no larger than the max size.
         if (($width <= $this->max_size) && ($height <= $this->max_size)) {
             // Input is smaller than thumbnail, do nothing
             return $sourceImage;
-        } elseif (($wRatio * $height) < $this->max_size) {
+        }
+
+        if (($wRatio * $height) < $this->max_size) {
             // Image is horizontal
             $tHeight = ceil($wRatio * $height);
             $tWidth  = $this->max_size;
@@ -154,3 +157,6 @@ class Thumbnail
         };
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Thumbnail::class, 'Thumbnail');

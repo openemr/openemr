@@ -2,7 +2,7 @@
 
 /**
  * Tests that Controller::dispatch() hands query parameters to real controller
- * actions by name, directly and through C_PracticeSettings.
+ * actions by name, directly and through PracticeSettingsController.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\RestControllers;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\ControllerActionArguments;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -70,7 +71,7 @@ final class ControllerDispatchArgumentsTest extends TestCase
     #[DataProvider('partnerEditProvider')]
     public function testActionReceivesItsParameterByName(array $params): void
     {
-        $html = (new \Controller())->dispatch($params);
+        $html = (new Controller())->dispatch($params);
 
         $this->assertStringContainsString('value="' . self::PARTNER_NAME . '"', $html);
     }
@@ -120,12 +121,12 @@ final class ControllerDispatchArgumentsTest extends TestCase
     public static function legacyAliasProvider(): array
     {
         return [
-            'add category' => [\C_DocumentCategory::class, 'add_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
-            'edit category' => [\C_DocumentCategory::class, 'edit_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
-            'delete category' => [\C_DocumentCategory::class, 'delete_node_action_process', ['parent_id' => '5'], ['id' => '5']],
-            'edit prescription' => [\C_Prescription::class, 'edit_action', ['pid' => '17', 'id' => '3'], ['id' => '3', 'patient_id' => '17']],
-            'list prescriptions' => [\C_Prescription::class, 'list_action', ['pid' => '17'], ['id' => '17']],
-            'block prescriptions' => [\C_Prescription::class, 'block_action', ['pid' => '17'], ['id' => '17']],
+            'add category' => [\DocumentCategoryController::class, 'add_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
+            'edit category' => [\DocumentCategoryController::class, 'edit_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
+            'delete category' => [\DocumentCategoryController::class, 'delete_node_action_process', ['parent_id' => '5'], ['id' => '5']],
+            'edit prescription' => [\PrescriptionController::class, 'edit_action', ['pid' => '17', 'id' => '3'], ['id' => '3', 'patient_id' => '17']],
+            'list prescriptions' => [\PrescriptionController::class, 'list_action', ['pid' => '17'], ['id' => '17']],
+            'block prescriptions' => [\PrescriptionController::class, 'block_action', ['pid' => '17'], ['id' => '17']],
         ];
     }
 
@@ -134,7 +135,7 @@ final class ControllerDispatchArgumentsTest extends TestCase
         $_POST = ['process' => 'true', 'searchstring' => 'nobody'];
 
         try {
-            (new \Controller())->dispatch(['controller' => 'patient_finder', 'action' => 'find', 'form_id' => 'a']);
+            (new Controller())->dispatch(['controller' => 'patient_finder', 'action' => 'find', 'form_id' => 'a']);
             $this->fail('dispatch() must reject a request without form_name');
         } catch (BadRequestHttpException $e) {
             $this->assertSame("Missing required parameter 'form_name'", $e->getMessage());

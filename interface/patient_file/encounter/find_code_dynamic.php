@@ -22,6 +22,7 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -73,7 +74,7 @@ $singleCodeSelection = $_GET['singleCodeSelection'] ?? null;
                 "bProcessing": true,
                 // Next 2 lines invoke server side processing
                 "bServerSide": true,
-                "sAjaxSource": "find_code_dynamic_ajax.php?csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>,
+                "sAjaxSource": <?php echo js_escape('find_code_dynamic_ajax.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>,
                 // Vertical length options and their default
                 "aLengthMenu": [15, 25, 50, 100],
                 "iDisplayLength": 50,
@@ -309,10 +310,6 @@ $singleCodeSelection = $_GET['singleCodeSelection'] ?? null;
 
 <body id="codes_search">
     <div class="container-fluid">
-        <?php
-        $string_target_element = empty($target_element) ? '?' : "?target_element=" . attr_url($target_element) . "&";
-        ?>
-
         <form method='post' name='theform'>
             <?php
             echo "<div class='form-group row mb-3'>\n";

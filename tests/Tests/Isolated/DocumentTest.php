@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated;
 
-use Document;
+use OpenEMR\Documents\Document;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;

@@ -17,7 +17,6 @@ namespace OpenEMR\Modules\FaxSMS\Controller;
 use Exception;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -32,11 +31,13 @@ use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\FaxSMS\BootstrapService;
 use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\CredentialsRepository;
 use OpenEMR\Modules\FaxSMS\Service\ServiceFactory;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\PatientPortalService;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -868,7 +869,7 @@ abstract class AppDispatch
         if ($activePid === 0 || !is_numeric($row['foreign_id']) || (int) $row['foreign_id'] !== $activePid) {
             throw new FaxDocumentAccessException(xlt('Error: The document does not belong to the current patient'));
         }
-        $document = new \Document($id);
+        $document = new Document($id);
         if (!$this->userCanAccessDocument($document)) {
             throw new FaxDocumentAccessException(xlt('Error: Not authorized to access this document'));
         }
@@ -912,7 +913,7 @@ abstract class AppDispatch
     /**
      * Category ACLs: the user must be allowed every category the document is in.
      */
-    protected function userCanAccessDocument(\Document $document): bool
+    protected function userCanAccessDocument(Document $document): bool
     {
         return $document->can_access();
     }

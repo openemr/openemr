@@ -17,11 +17,7 @@ if (!OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'manage_modules')) {
 
 ?>
 
-<?php echo $this->headScript()->prependFile($this->basePath() . '/js/application/sendTo.js')
-    ->prependFile($this->basePath() . '/js/lib/jquery-ui.js')
-?>
 <script>
-var save_array = new Array();
 $(function () {
     $( "ul.droptrue" ).sortable({
             connectWith: "ul",
@@ -42,47 +38,14 @@ $(function () {
                     $(ui.item).addClass(classes_arr[key]);
                 }
             }
-            rearrange();
         }
     });
     $("#sortabledrop .delete").click(function() {
         $(this).parent().remove();
-        rearrange();
     });
-    rearrange();
 });
 
-function rearrange(){
-    $( "#sortabledrop" ).each(function( index ) {
-        var str = '';
-        var component = '';
-        var section = '';
-        $(this).find('li').each(function(){
-            if($( this ).attr('id') && ($( this ).attr('id')).match(/\s?ID.*\s?/gi)){
-                component = ($( this ).attr('id')).replace('ID','');
-                str += '|***|'+component;
-                save_array[component] = new Array();
-            }
-            else if($( this ).attr('class') && ($( this ).attr('class')).match(/\sFIELD.*\s/gi)){
-                matched_value = ($( this ).attr('class')).match(/\sFIELD.*\s/gi);
-                section = matched_value[0].replace('FIELD','');
-                str += '|**|'+section;
-                save_array[component][section] = new Array();
-            }
-            else if($( this ).attr('class') && ($( this ).attr('class')).match(/\s[1|2|3|4].*\s/gi)){
-                form = ($( this ).attr('class')).match(/\s[1|2|3|4].*\s/gi);
-                str += '|*|'+form;
-                save_array[component][section] = form;
-            }
-        });
-        document.getElementById('tosave').value = str;
-    });
-}
-
 $(function () {
-    $( "#tabs" ).tabs().addClass( "ui-tabs-vertical ui-helper-clearfix" );
-    $( "#tabs li" ).removeClass( "ui-corner-top" ).addClass( "ui-corner-left" );
-
     $('.sortable_li').click(function(){
         $('#sub_'+this.id).toggle('slow');
     });
@@ -121,7 +84,7 @@ $(function () {
         $class_name = $key."_class";
     ?>
     <div id = 'tabs-<?php echo $this->escapeHtml($key);?>' class="all-form">
-        <div id = "paginatediv_<?php echo $this->escapeHtml($key);?>" class = "paginationstyle">
+        <div id = "paginatediv_<?php echo $this->escapeHtml($key);?>" class = "paginationstyle" data-paged-lists="virtualpage_<?php echo attr($key);?>">
             <a href="#" rel="previous" style="float:left;"><img src="<?php echo $this->basePath().'/images/prev.png' ?>" alt="" /></a>
             <a href="#" rel="next" style="float:right;"><img src="<?php echo $this->basePath().'/images/next.png' ?>" alt="" /></a>
         </div>
@@ -142,7 +105,7 @@ $(function () {
                     <?php
                 }
                 ?>
-                <li class='ui-state-default sortable_li <?php echo $this->escapeHtml($rowforms[1]);?>' id='<?php echo preg_replace('/\s/','_',$this->escapeHtml($rowforms[0]));?>'>
+                <li class='ui-state-default sortable_li' data-source="<?php echo attr($rowforms[1]); ?>" id='<?php echo preg_replace('/\s/','_',$this->escapeHtml($rowforms[0]));?>'>
                     <?php echo text($rowforms[0]);
                     if(is_array($rowforms[2] ?? null)){
                         ?>
@@ -150,7 +113,7 @@ $(function () {
                             <?php
                             foreach($rowforms[2] as $key_sub => $value_sub){
                             ?>
-                            <li class='ui-state-default <?php echo $this->escapeHtml($rowforms[2][$key_sub][1]);?>'><?php echo $this->listenerObject->z_xlt($rowforms[2][$key_sub][0]);?></li>
+                            <li class='ui-state-default' data-source="<?php echo attr($rowforms[2][$key_sub][1]); ?>"><?php echo $this->listenerObject->z_xlt($rowforms[2][$key_sub][0]);?></li>
                             <?php
                             }
                             ?>
@@ -164,17 +127,6 @@ $(function () {
             }
             ?>
         </div>
-        <script>
-            var pagecontent = new virtualpaginate({
-                piececlass      : "virtualpage_<?php echo $this->escapeHtml($key);?>", //class of container for each piece of content
-                piececontainer  : "ul",                             //container element type (ie: "div", "p" etc)
-                pieces_per_page : 2,                                //Pieces of content to show per page (1=1 piece, 2=2 pieces etc)
-                defaultpage     : 0,                                //Default page selected (0=1st page, 1=2nd page etc). Persistence if enabled overrides this setting.
-                wraparound      : false,
-                persist         : false                             //Remember last viewed page and recall it when user returns within a browser session?
-            })
-            pagecontent.buildpagination(["paginatediv_<?php echo $this->escapeHtml($key);?>"])
-        </script>
         <?php
         }
         ?>
@@ -201,7 +153,7 @@ $(function () {
                         <?php
                         }
                         ?>
-                        <li class="ui-state-default ui-state-disabled sortable_li <?php echo $completed;?>" style="color: #f70428 !important;" id="ID<?php echo $this->escapeHtml($row['ccda_components_field']);?>">
+                        <li class="ui-state-default ui-state-disabled sortable_li <?php echo $completed;?>" style="color: #f70428 !important;" id="ID<?php echo $this->escapeHtml($row['ccda_components_field']);?>" data-component="<?php echo attr($row['ccda_components_field']); ?>">
                             <?php echo $this->listenerObject->z_xlt($row['ccda_components_name']);?>
                         </li>
                         <script>
@@ -213,7 +165,7 @@ $(function () {
                         $count++;
                     }
                     ?>
-                    <li class="ui-state-default ui-state-disabled <?php echo $completed;?> <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> <?php echo "FIELD".$this->escapeHtml($row['ccda_sections_field']) ;?> child-drop-area" style="color: #000000 !important; display: none;">
+                    <li class="ui-state-default ui-state-disabled <?php echo $completed;?> <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> child-drop-area" data-section="<?php echo attr($row['ccda_sections_field']); ?>" style="color: #000000 !important; display: none;">
                         <?php echo $this->listenerObject->z_xlt($row['ccda_sections_name']);?>
                     </li>
                     <?php
@@ -221,7 +173,7 @@ $(function () {
                         foreach($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']] as $key_1 => $value_1){
                             if(!$this->listenerObject->z_xlt($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['name'])) continue;
                         ?>
-                        <li class="ui-state-default sortable_li <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> <?php echo $this->escapeHtml($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['class']);?> " style="display: none">
+                        <li class="ui-state-default sortable_li <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?>" data-source="<?php echo attr($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['class']); ?>" style="display: none">
                             <?php
                             echo $this->listenerObject->z_xlt($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['name']);
                             ?>
@@ -243,7 +195,8 @@ $(function () {
 <div class="clear"></div>
 <form method="post" action="<?php echo $this->basePath() . '/carecoordination/setup/savedata';?>">
     <div style="width:100%; text-align:center;">
-        <input style="position: absolute;top: 480px;" type="submit" name="save" value="<?php echo $this->listenerObject->z_xla("Save");?>">
+        <?php // setup.js enables Save. Without the script, saving would clear every mapping. ?>
+        <input style="position: absolute;top: 480px;" type="submit" name="save" value="<?php echo $this->listenerObject->z_xla("Save");?>" disabled autocomplete="off">
     </div>
     <input type="hidden" id="tosave" name="tosave" value="">
     <input type="hidden" name="csrf_token_form" value="<?php echo \OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession()); ?>" />

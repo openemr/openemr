@@ -12,10 +12,7 @@
 <html>
 <head>
 {{ setupHeader(['opener', 'erx']) }}
-
-<script src="../main/calendar/modules/PostCalendar/pnincludes/AnchorPosition.js?v={{ assetVersion|attr_url }}"></script>
-<script src="../main/calendar/modules/PostCalendar/pnincludes/PopupWindow.js?v={{ assetVersion|attr_url }}"></script>
-<script src="../main/calendar/modules/PostCalendar/pnincludes/ColorPicker2.js?v={{ assetVersion|attr_url }}"></script>
+<script type="module" src="{{ webroot|attr }}/public/js/facility-color.js?v={{ assetVersion|attr_url }}"></script>
 
 <!-- validation library -->
 <!--//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation-->
@@ -148,20 +145,6 @@ $(function () {
         copyAddress("physical");
     });
 });
-var cp = new ColorPicker('window');
-
-// Runs when a color is clicked
-function pickColor(color) {
-    document.getElementById('ncolor').value = color;
-}
-
-var field;
-
-function pick(anchorname, target) {
-    var cp = new ColorPicker('window');
-    field = target;
-    cp.show(anchorname);
-}
 
 function displayAlert() {
     if (document.getElementById('primary_business_entity').checked == false)
@@ -333,9 +316,7 @@ function displayAlert() {
                             <div class="input-group">
                                 <input type="text" class='form-control form-control-sm' name='ncolor' id='ncolor' size='20' value="{{ facility.color|attr }}">
                                 <div class="input-group-append">
-                                    <a href="#" onClick="pick('pick','newcolor'); return false;" class="btn btn-outline-secondary" name="pick" id="pick">
-                                        <i class="fa fa-eye-dropper"></i><span class="sr-only">{{ 'Pick'|xlt }}</span>
-                                    </a>
+                                    <input type="color" class="btn btn-sm btn-outline-secondary h-100" id="ncolor_picker" value="{{ facility.color|default('#ffffff')|attr }}" title="{{ 'Pick'|xla }}" aria-label="{{ 'Pick'|xla }}">
                                 </div>
                             </div>
                         </div>

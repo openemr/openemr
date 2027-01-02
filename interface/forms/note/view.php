@@ -19,7 +19,6 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -31,16 +30,14 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-formHeader("Form: note");
 $returnurl = 'encounter_top.php';
 $provider_results = sqlQuery("select fname, lname from users where username=?", [$session->get('authUser')]);
 
 /* name of this form */
 $form_name = "note";
 
-$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
-$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, $form_name);
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', $form_name);
+formHeader("Form: note");
 
 // get the record from the database
 $obj = [];

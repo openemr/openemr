@@ -20,8 +20,10 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Rx\Prescription;
 
 require_once('../../globals.php');
 
@@ -187,7 +189,7 @@ if (InputString::of(CurrentRequest::get()->request, 'print_pdf') || InputString:
 <title>
         <?php echo xlt('CAMOS'); ?>
 </title>
-<link rel="stylesheet" href="./rx.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" />
+<link rel="stylesheet" href="<?php echo attr('./rx.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 </head>
 <body onload='init()'>
 <img src='./hline.jpg' id='hline'>
@@ -509,7 +511,7 @@ return count_turnoff;
 }
 
 </script>
-<link rel="stylesheet" href="./rx.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" />
+<link rel="stylesheet" href="<?php echo attr('./rx.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 </head>
 <h1><?php echo xlt('Select CAMOS Entries for Printing'); ?></h1>
 <form method=POST name='pick_items' target=_new>

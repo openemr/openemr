@@ -36,6 +36,7 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
+    use PreparesProfessionalClaims;
     use WritesToBillingLog;
 
     /**
@@ -86,6 +87,17 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         parent::__construct($action);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        if (!$this->writesClaimFile()) {
+            return null;
+        }
+
+        // Batches are stored in shared site storage (documents/edi), so a bad
+        // optional partner export folder must not refuse the run.
+        return $this->unwritableReason($this->ediDirectory());
+    }
+
     /**
      * In the direct-billing setup method, we need to make sure that
      * the directories are created for our x-12 partners because
@@ -96,6 +108,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function setup(array $context)
     {
+        $this->preparePresentation($context['claims']);
         // We have to prepare our batches here
         // Get all of our x-12 partners and make sure we have
         // directories to write to for them
@@ -254,7 +267,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $HLCount,
             $edicount,
             $patSegmentCount,
-            $claim->getSelectedPayerId()
+            $claim->getSelectedPayerId(),
+            presentation: $this->presentation[spl_object_id($claim)] ?? null
         ));
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;
@@ -282,21 +296,26 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             /** @var array<int|string, BillingClaimBatch> $created_batches */
             $created_batches = $context['created_batches'];
 
+            // In the "normal" operation, we have written the batch files to shared storage above,
+            // and need to build a presentation for the user to download them.
+            $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
+            $queued = false;
+
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $listItemsHtml = '';
+            // Build the download URLs for our claim files so we can present them to the
+            // user for download.
             $warningsHtml = '';
-            $anyWritten = false;
+            $list = "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
+                // This is the final, validated claim, write to shared storage for this x12 partner
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
-                $written = $created_batch->write_batch_file();
-                if (!$written) {
-                    $warningsHtml .= "<div class='alert alert-danger' role='alert'>"
-                        . xlt("Error Generating Batch File") . " (" . $x12_partner_name . "). "
-                        . xlt("Note: Claims in this batch were already marked as billed before the write failed.")
-                        . "</div>";
+                if (!$created_batch->write_batch_file()) {
+                    $list .= "<li class='list-group-item list-group-item-danger'>" .
+                        xlt('Error Generating Batch File') . ": " . $x12_partner_name . ". " .
+                        xlt('The claims are marked as billed. Reopen them and generate the file again.') . "</li>";
                     continue;
                 }
-                $anyWritten = true;
+                $queued = true;
                 if ($created_batch->getExportError() !== null) {
                     $warningsHtml .= "<div class='alert alert-warning' role='alert'>"
                         . xlt("Optional local export copy failed; the batch file was saved to shared storage.")
@@ -310,24 +329,17 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                     'partner' => $x12_partner_id,
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]);
-                $listItemsHtml .=
+                $list .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>
                         <span class='badge badge-primary badge-pill'>" . $x12_partner_name . "</span>
                     </li>";
             }
-
-            // In the "normal" operation, we have written the batch files to shared storage above,
-            // and need to build a presentation for the user to download them.
-            $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
-
-            // If the global is enabled to SFTP claim files and at least one batch was written, tell the user
-            if ($anyWritten && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
+            // Only a file that was written is queued, so only then say that claims are being sent
+            if ($queued && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
                 $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
             }
-
-            $html .= $warningsHtml;
-            $html .= "<ul class='list-group'>" . $listItemsHtml . "</ul>";
+            $html .= $warningsHtml . $list . "</ul>";
             $html .= "</div></body></html>";
 
             echo $html;

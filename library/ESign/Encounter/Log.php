@@ -20,12 +20,12 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/LogIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
-class Encounter_Log implements LogIF
+class EncounterLog implements LogIF
 {
     protected $_viewer;
 
     /**
-     * Create a new instance of Encounter_Log.
+     * Create a new instance of EncounterLog.
      *
      * We pass custom variables needed to render log through
      * the constructor because they aren't necessarily available
@@ -64,13 +64,11 @@ class Encounter_Log implements LogIF
      *
      * @return bool
      */
-    public function isViewable()
+    public function isViewable(): bool
     {
-        $viewable = false;
-        if (OEGlobalsBag::getInstance()->getBoolean('esign_all')) {
-            $viewable = true;
-        }
-
-        return $viewable;
+        return OEGlobalsBag::getInstance()->getBoolean('esign_all');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterLog::class, 'ESign\\Encounter_Log');

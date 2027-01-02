@@ -17,6 +17,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Services\Email;
+
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
@@ -268,3 +270,6 @@ class MyMailer extends PHPMailer
         ));
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(MyMailer::class, 'MyMailer');

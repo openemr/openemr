@@ -194,7 +194,7 @@ final class StatementRunTest extends TestCase
         $this->assertSame([[
             'warning',
             'Statement not sent: the print rules leave it empty',
-            ['pid' => 1, 'encounters' => [11], 'amount' => 3.0, 'delivery' => 'Print'],
+            ['pid' => 1, 'encounters' => [101], 'amount' => 3.0, 'delivery' => 'Print'],
         ]], $this->logger->records);
     }
 
@@ -210,11 +210,35 @@ final class StatementRunTest extends TestCase
 
         $this->assertSame([[1, 'statement 1|'], [2, 'statement 2|']], $this->steps->emailed);
         $this->assertSame(['Ann Credit: Patient email address is invalid'], $result->emailFailures);
+        foreach ($this->steps->built as $built) {
+            $this->assertTrue(($built['screen_copy'] ?? false) === true);
+        }
         // The statement that couldn't be emailed went nowhere: not saved, not counted, not in the batch.
         $this->assertSame(1, $result->statementsWritten);
         $this->assertSame('statement 2|', $result->output);
         $this->assertSame([[2, 'statement 2|']], $this->steps->saved);
+        $this->assertSame([true], $this->steps->screenCopies);
         $this->assertSame([[21]], $this->steps->recorded);
+    }
+
+    public function testAnAddressThatDoesNotFitIsLoggedAndNotStatemented(): void
+    {
+        $this->steps->owed = [101 => 30.0, 201 => 40.0];
+        $this->steps->addressFailsFor = [1];
+
+        $result = $this->runStatements(
+            [self::invoice(1, 11, 101, '2026-03-04'), self::invoice(2, 21, 201, '2026-05-01', 'Bob', 'Owes')],
+            StatementDelivery::Print
+        );
+
+        $this->assertSame(['Ann Credit'], $result->skippedAddress);
+        $this->assertSame(1, $result->statementsWritten);
+        $this->assertSame([[21]], $this->steps->recorded);
+        $this->assertSame([[
+            'warning',
+            'Statement not sent: the address does not fit the envelope window',
+            ['pid' => 1, 'encounters' => [101], 'delivery' => 'Print'],
+        ]], $this->logger->records);
     }
 
     public function testAnEmptyStatementIsNotEmailed(): void

@@ -59,6 +59,11 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      */
     protected $createNewPage;
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.
@@ -200,16 +205,13 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
     {
         $pdfOutput = $this->pdf->ezOutput();
         $this->batch->setBatContent(is_string($pdfOutput) ? $pdfOutput : '');
-        $success = $this->batch->write_batch_file(false);
-        if ($success) {
-            $this->printToScreen(xl('HCFA PDF Generated Successfully'));
-        } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
-            if ($this->batch->getClaims() !== []) {
-                $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
-            }
+        $written = $this->batch->write_batch_file(false);
+
+        if (!$written) {
+            $this->printToScreen($this->batchFailureMessage($this->batch));
             return;
         }
+        $this->printToScreen(xl('HCFA PDF Generated Successfully'));
 
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory

@@ -55,11 +55,14 @@ function getIdealYSteps($a): int
 {
     if ($a > 1000) {
         return 200;
-    } elseif ($a > 500) {
+    }
+    if ($a > 500) {
         return 100;
-    } elseif ($a > 100) {
+    }
+    if ($a > 100) {
         return 20;
-    } elseif ($a > 50) {
+    }
+    if ($a > 50) {
         return 10;
     }
 

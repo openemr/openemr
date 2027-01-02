@@ -44,6 +44,7 @@ use Psr\Http\Message\ResponseInterface;
         new OA\Property(property: 'subscriber_ss', description: 'The subscriber ss number of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_DOB', description: 'The subscriber DOB of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_street', description: 'The subscriber street address of insurance.', type: 'string'),
+        new OA\Property(property: 'subscriber_street_line_2', description: 'Optional second street address line. Omit on update to preserve it. Send null or an empty string to clear it.', type: 'string', nullable: true),
         new OA\Property(property: 'subscriber_postal_code', description: 'The subscriber postal code of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_city', description: 'The subscriber city of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_state', description: 'The subscriber state of insurance. `state` can be found by querying `resource=/api/list/state`', type: 'string'),
@@ -51,6 +52,7 @@ use Psr\Http\Message\ResponseInterface;
         new OA\Property(property: 'subscriber_phone', description: 'The subscriber phone of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_employer', description: 'The subscriber employer of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_employer_street', description: 'The subscriber employer street of insurance.', type: 'string'),
+        new OA\Property(property: 'subscriber_employer_street_line_2', description: 'Optional second street address line. Omit on update to preserve it. Send null or an empty string to clear it.', type: 'string', nullable: true),
         new OA\Property(property: 'subscriber_employer_postal_code', description: 'The subscriber employer postal code of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_employer_state', description: 'The subscriber employer state of insurance.', type: 'string'),
         new OA\Property(property: 'subscriber_employer_country', description: 'The subscriber employer country of insurance.', type: 'string'),
@@ -322,7 +324,8 @@ class InsuranceRestController
         $insertedResult = $this->insuranceService->insert($data);
         if (!$insertedResult->isValid()) {
             return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200, false);
-        } elseif (empty($insertedResult->hasData())) {
+        }
+        if (empty($insertedResult->hasData())) {
             $insertedResult = new ProcessingResult();
             $insertedResult->addInternalError('Insurance Policy record not found after insert');
             return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200);

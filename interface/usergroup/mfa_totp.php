@@ -26,6 +26,7 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\Totp;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;

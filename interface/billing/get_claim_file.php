@@ -19,6 +19,7 @@ use OpenEMR\Billing\BillingProcessor\ClaimFileLocator;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,16 +31,18 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 // The key contains the filename
-$fname = convert_safe_file_dir_name($_GET['key']);
-$location = is_string($_GET['location'] ?? null) ? $_GET['location'] : '';
-$partnerId = $_GET['partner'] ?? null;
-$deleteTemp = isset($_GET['delete']) && $_GET['delete'] == 1;
+$query = CurrentRequest::get()->query;
+$rawKey = $query->getString('key');
+$fname = convert_safe_file_dir_name($rawKey);
+$location = $query->getString('location');
+$partnerId = $query->get('partner');
+$deleteTemp = $query->get('delete') == 1;
 
 $locator = new ClaimFileLocator();
 $result = $locator->read($fname, $location, $partnerId);
 
 if ($result === null) {
-    echo xlt("The claim file: ") . text($_GET['key']) . xlt(" could not be accessed.");
+    echo xlt("The claim file: ") . text($rawKey) . xlt(" could not be accessed.");
 } else {
     $response = new Response($result['contents'], Response::HTTP_OK, [
         'Pragma' => 'public',

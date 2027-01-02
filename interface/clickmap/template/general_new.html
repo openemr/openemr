@@ -63,8 +63,9 @@
 
 {if !$reportMode}
     <form id="submitForm" name="submitForm" method="post" action="{$form->saveAction}" onsubmit="return top.restoreSession()">
-        <input type="hidden" name="id" value="{$form->get_id()}" />
-        <input type="hidden" name="pid" value="{$form->get_pid()}" />
+        <input type="hidden" name="csrf_token_form" value="{$CSRF_TOKEN_FORM|attr}" />
+        <input type="hidden" name="id" value="{$form->get_id()|attr}" />
+        <input type="hidden" name="pid" value="{$form->get_pid()|attr}" />
         <input type="hidden" name="process" value="true" />
         <input type="hidden" name="data" id="data" value=""/>
     </form>

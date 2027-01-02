@@ -19,14 +19,18 @@ require_once(__DIR__ . "/../interface/globals.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\PatientDocuments\PatientDocumentViewCCDAEvent;
 use Symfony\Component\HttpFoundation\Response;
 
-$type = $_GET['type'];
-$document_id = $_GET['doc_id'];
+$type = InputString::of(CurrentRequest::get()->query, 'type') ?? '';
+$document_id = InputInt::of(CurrentRequest::get()->query, 'doc_id') ?? 0;
 $d = new Document($document_id);
 
 $ccrDisplaySession = SessionWrapperFactory::getInstance()->getActiveSession();

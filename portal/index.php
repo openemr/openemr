@@ -9,10 +9,12 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2011 Cassian LUP <cassi.lup@gmail.com>
  * @copyright Copyright (c) 2016-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -92,6 +94,11 @@ unset($_GET['landOn']);
  this value should already be url encoded.
 */
 $redirectUrl = $_REQUEST['redirect'] ?? '';
+// Carry a supplied redirect through the portal's own cancel and reset links
+$redirectParams = [];
+if (is_string($redirectUrl) && $redirectUrl !== '') {
+    $redirectParams['redirect'] = $redirectUrl;
+}
 
 /*
  * Patient for onetime is verified when token redirect is decoded.
@@ -150,7 +157,8 @@ if (!empty($_REQUEST['service_auth'] ?? null)) {
             'pin_required' => $pin_required,
         ]);
         exit;
-    } elseif (!empty($_POST['service_auth'] ?? null)) {
+    }
+    if (!empty($_POST['service_auth'] ?? null)) {
         $token = $_POST['service_auth'];
         $csrfToken = $_POST['csrf_token'] ?? null;
         try {
@@ -269,7 +277,9 @@ if (!empty($_GET['forward_email_verify'])) {
     SessionUtil::portalSessionCookieDestroy();
     header('Location: ' . $landingpage . '&w&u');
     exit();
-} elseif (isset($_GET['forward'])) {
+}
+
+if (isset($_GET['forward'])) {
     if ((!$globalsBag->getBoolean('portal_two_pass_reset') && !$globalsBag->getBoolean('portal_onsite_two_register')) || empty($globalsBag->getString('google_recaptcha_site_key')) || empty($globalsBag->getString('google_recaptcha_secret_key'))) {
         ServiceContainer::getLogger()->debug("reset password and registration not supported, so stopped attempt to use forward token");
         SessionUtil::portalSessionCookieDestroy();
@@ -615,9 +625,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                         </div>
                     </div>
                 <?php } ?>
-                <input class="btn btn-secondary" type="button" onclick="document.location.replace('./index.php?woops=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                    echo "&redirect=" . attr_url($redirectUrl);
-                                                                                                                            } ?>');" value="<?php echo xla('Cancel'); ?>" />
+                <input class="btn btn-secondary" type="button" onclick="document.location.replace(<?php echo attr_js('./index.php?' . QueryString::buildUntyped(['woops' => 1, 'site' => $session->get('site_id')] + $redirectParams)); ?>);" value="<?php echo xla('Cancel'); ?>" />
                 <input class="btn btn-primary" type="submit" value="<?php echo xla('Log In'); ?>" />
             </form>
         <?php } elseif ($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['requestNew'])) { ?>
@@ -660,9 +668,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                                 <div class="g-recaptcha" data-sitekey="<?php echo attr($globalsBag->getString('google_recaptcha_site_key')); ?>" data-callback="enableVerifyBtn"></div>
                             </div>
                         </div>
-                        <input class="btn btn-secondary" type="button" onclick="document.location.replace('./index.php?woops=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                            echo "&redirect=" . attr_url($redirectUrl);
-                                                                                                                                    } ?>');" value="<?php echo xla('Cancel'); ?>" />
+                        <input class="btn btn-secondary" type="button" onclick="document.location.replace(<?php echo attr_js('./index.php?' . QueryString::buildUntyped(['woops' => 1, 'site' => $session->get('site_id')] + $redirectParams)); ?>);" value="<?php echo xla('Cancel'); ?>" />
                         <button id="submitRequest" class="btn btn-primary nextBtn" type="submit" disabled="disabled"><?php echo xlt('Verify') ?></button>
                     </fieldset>
                 </div>
@@ -751,12 +757,10 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                 <div class="col col-md col-sm">
                     <button class="btn btn-success btn-block" type="submit"><?php echo xlt('Log In'); ?></button>
                     <?php if ($globalsBag->getBoolean('portal_onsite_two_register') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key'))) { ?>
-                        <button class="btn btn-secondary btn-block" onclick="location.replace('./account/verify.php?site=<?php echo attr_url($session->get('site_id')); ?>')"><?php echo xlt('Register'); ?></button>
+                        <button class="btn btn-secondary btn-block" onclick="location.replace(<?php echo attr_js('./account/verify.php?' . QueryString::buildUntyped(['site' => $session->get('site_id')])); ?>)"><?php echo xlt('Register'); ?></button>
                     <?php } ?>
                     <?php if ($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['w']) && (isset($_GET['u']) || isset($_GET['p']))) { ?>
-                        <button class="btn btn-danger btn-block" onclick="location.replace('./index.php?requestNew=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                                echo "&redirect=" . attr_url($redirectUrl);
-                                                                                                                          } ?>')"><?php echo xlt('Reset Credentials'); ?></button>
+                        <button class="btn btn-danger btn-block" onclick="location.replace(<?php echo attr_js('./index.php?' . QueryString::buildUntyped(['requestNew' => 1, 'site' => $session->get('site_id')] + $redirectParams)); ?>)"><?php echo xlt('Reset Credentials'); ?></button>
                     <?php } ?>
                 </div>
                 </fieldset>
@@ -858,7 +862,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                 data: data
             }).done(function (rtn) {
                 if (action === "cleanup") {
-                    let url = "./index.php?site=" + <?php echo js_url($session->get('site_id')); ?>; // Goto landing page.
+                    let url = <?php echo js_escape('./index.php?' . QueryString::buildUntyped(['site' => $session->get('site_id')])); ?>; // Goto landing page.
                     let redirectUrl = $("#redirect").val();
                     if (redirectUrl) {
                         const params = new URLSearchParams({ redirect: redirectUrl });

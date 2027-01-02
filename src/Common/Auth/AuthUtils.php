@@ -43,7 +43,6 @@
 namespace OpenEMR\Common\Auth;
 
 use Google_Client;
-use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
@@ -56,6 +55,7 @@ use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\UserService;
 use SensitiveParameter;
 use SodiumException;
@@ -73,7 +73,6 @@ class AuthUtils
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
-    private $otherAuth = false; // other use
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
@@ -100,8 +99,6 @@ class AuthUtils
             $this->apiAuth = true;
         } elseif ($mode == 'portal-api') {
             $this->portalApiAuth = true;
-        } else {
-            $this->otherAuth = true;
         }
 
         // Set up AuthHash instance for password hashing
@@ -242,11 +239,14 @@ class AuthUtils
         $patientInfo = QueryUtils::querySingleRow($getPatientSQL, [$username], log: false);
         if (empty($patientInfo) || empty($patientInfo['id']) || empty($patientInfo['pid'])) {
             return $rejectPortalAttempt('patient portal information not found');
-        } elseif (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
+        }
+        if (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
             return $rejectPortalAttempt('patient missing username, login username, or password', $patientInfo['pid']);
-        } elseif (!empty($patientInfo['portal_onetime'])) {
+        }
+        if (!empty($patientInfo['portal_onetime'])) {
             return $rejectPortalAttempt('patient account not yet verified (portal_onetime set)', $patientInfo['pid']);
-        } elseif ($patientInfo['portal_pwd_status'] != 1) {
+        }
+        if ($patientInfo['portal_pwd_status'] != 1) {
             return $rejectPortalAttempt('patient account not yet verified (portal_pwd_status is not 1)', $patientInfo['pid']);
         }
 
@@ -255,14 +255,18 @@ class AuthUtils
         $patientDataInfo = QueryUtils::querySingleRow($getPatientDataSQL, [$patientInfo['pid']], log: false);
         if (empty($patientDataInfo) || empty($patientDataInfo['pid'])) {
             return $rejectPortalAttempt('patient not found');
-        } elseif ($patientDataInfo['allow_patient_portal'] != "YES") {
+        }
+        if ($patientDataInfo['allow_patient_portal'] != "YES") {
             return $rejectPortalAttempt('patient does not permit portal access', $patientDataInfo['pid']);
-        } elseif (OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')) {
+        }
+        if (OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')) {
             if (empty($email)) {
                 return $rejectPortalAttempt('patient email was not included in credentials', $patientDataInfo['pid']);
-            } elseif (empty($patientDataInfo['email'])) {
+            }
+            if (empty($patientDataInfo['email'])) {
                 return $rejectPortalAttempt('patient does not have an email in demographics', $patientDataInfo['pid']);
-            } elseif ($patientDataInfo['email'] != $email) {
+            }
+            if ($patientDataInfo['email'] != $email) {
                 return $rejectPortalAttempt('patient email not correct', $patientDataInfo['pid']);
             }
         }
@@ -376,7 +380,8 @@ class AuthUtils
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
-        } elseif ($userInfo['active'] != 1) {
+        }
+        if ($userInfo['active'] != 1) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);
@@ -2391,6 +2396,12 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Bump user_token_version first so any in-flight token save sees the
+        // new version and aborts. Then revoke all tokens.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE users SET user_token_version = user_token_version + 1 WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($userUuidStr)]
+        );
         // Without the index the database may scan the whole table, which locks every user's rows
         // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(

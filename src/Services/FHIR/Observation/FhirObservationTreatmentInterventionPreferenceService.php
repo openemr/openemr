@@ -142,10 +142,9 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
             // If no valid codes requested, return empty
             if (empty($requestedCodes)) {
                 return $result;
-            } else {
-                // we remove the system code as we only support LOINC codes here
-                $openEMRSearchParameters['observation_code'] = new TokenSearchField('observation_code', $requestedCodes);
             }
+            // we remove the system code as we only support LOINC codes here
+            $openEMRSearchParameters['observation_code'] = new TokenSearchField('observation_code', $requestedCodes);
         }
 
         $whereClause = FhirSearchWhereClauseBuilder::build($openEMRSearchParameters, true);
@@ -333,8 +332,7 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+        return $fhirProvenance;
     }
 }

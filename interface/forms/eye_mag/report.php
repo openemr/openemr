@@ -34,12 +34,17 @@
 require_once(__DIR__ . "/../../globals.php");
 require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
+use OpenEMR\Forms\EyeMag\VisualFieldMarks;
 use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\Filesystem\Filesystem;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -560,7 +565,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     ?>
 
     <?php Header::setupHeader(['no_dialog', 'no_jquery', 'fontawesome']); ?>
-    <link rel="stylesheet" href="../../forms/eye_mag/css/report.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel="stylesheet" href="<?php echo attr('../../forms/eye_mag/css/report.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
     <style>
         <?php if ($PDF_OUTPUT) { ?>
         .mot {
@@ -777,26 +782,32 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     // echo "no photo";
                 } else {
                     // get patient photo
-                    $tempDocC = new C_Document();
-                    // The report embeds the file itself (disable_exit), which C_Document only
+                    $tempDocC = new DocumentController();
+                    // The report embeds the file itself (disable_exit), which DocumentController only
                     // allows once the caller has asked for the retrieve key.
                     $tempDocC->onReturnRetrieveKey();
                     try {
                         $fileTemp = $tempDocC->retrieve_action($pid, -1, false, true, true, true, 'patient_picture');
-                        if (!empty($fileTemp)) {
+                        if (is_string($fileTemp) && $fileTemp !== '') {
                             if ($PDF_OUTPUT) {
                                 // tmp file in ../documents/temp since need to be available via webroot
-                                $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
-                                file_put_contents($from_file_tmp_web_name, $fileTemp);
+                                $filesystem = new Filesystem();
+                                $from_file_tmp_web_name = $filesystem->tempnam(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/temp', 'oer');
+                                $filesystem->dumpFile($from_file_tmp_web_name, $fileTemp);
                                 echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;'>";
                                 $tmp_files_remove[] = $from_file_tmp_web_name;
                             } else {
-                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => '-1', 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true', 'context' => 'patient_picture']);
+                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => '-1', 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true', 'context' => 'patient_picture']);
                                 echo "<img src='" . $filetoshow . "' style='width:220px;'>";
                             }
                         }
-                    } catch (\Throwable $ex) {
-                        echo "No patient photo " . $ex;
+                    } catch (CryptoGenException | \RuntimeException $ex) {
+                        // The report can be saved to the chart as a PDF, so keep the details in the log.
+                        ServiceContainer::getLogger()->error('Eye exam report: could not load the patient photo', [
+                            'patient_id' => $pid,
+                            'exception' => $ex,
+                        ]);
+                        echo xlt('The patient photo could not be loaded.');
                     }
                 }
                 ?>
@@ -1028,43 +1039,9 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 </td>
                 <!-- START OF THE FIELDS BOX -->
                 <?php
-                    // if the VF zone is checked, display it
-                    // if ODVF1 = 1 (true boolean) the value="0" checked="true"
-                $bad = 0;
-                for ($z = 1; $z < 5; $z++) {
-                    $ODzone = "ODVF" . $z;
-                    if (${$ODzone} == '1') {
-                        $ODVF[$z] = '<i class="fa fa-square fa-5">X</i>';
-                        if ($PDF_OUTPUT) {
-                            $ODVF[$z] = 'X';
-                        }
-
-                        $bad++;
-                    } else {
-                        $ODVF[$z] = '<i class="fa fa-square-o fa-5"></i>';
-                        if ($PDF_OUTPUT) {
-                            $ODVF[$z] = 'O';
-                        }
-                    }
-
-                    $OSzone = "OSVF" . $z;
-                    if (${$OSzone} == "1") {
-                        $OSVF[$z] = '<i class="fa fa-square fa-5">X</i>';
-                        if ($PDF_OUTPUT) {
-                            $OSVF[$z] = 'X';
-                        }
-
-                        $bad++;
-                    } else {
-                        $OSVF[$z] = '<i class="fa fa-square-o fa-5"></i>';
-                        if ($PDF_OUTPUT) {
-                            $OSVF[$z] = 'O';
-                        }
-                    }
-                }
-                ?>
-                <?php
-                if (($bad ?? '') < '1') { ?>
+                $ODVF = VisualFieldMarks::forEye($ODVF1, $ODVF2, $ODVF3, $ODVF4);
+                $OSVF = VisualFieldMarks::forEye($OSVF1, $OSVF2, $OSVF3, $OSVF4);
+                if (!VisualFieldMarks::anyDefect($ODVF1, $ODVF2, $ODVF3, $ODVF4, $OSVF1, $OSVF2, $OSVF3, $OSVF4)) { ?>
             <td style="border-right: 1pt #000 solid;
                           float: left;
                           font-size: 0.9em;
@@ -2819,7 +2796,7 @@ function display_draw_image($zone, $encounter, $pid): void
         }
 
         if ($PDF_OUTPUT) {
-            $tempDocC = new C_Document();
+            $tempDocC = new DocumentController();
             $tempDocC->onReturnRetrieveKey();
             $fileTemp = $tempDocC->retrieve_action($pid, $doc['id'], false, true, true);
             // tmp file in ../documents/temp since need to be available via webroot
@@ -2828,7 +2805,7 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;height:120px;'>";
             $tmp_files_remove[] = $from_file_tmp_web_name;
         } else {
-            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc['id'], 'as_file' => 'false', 'blahblah' => random_int(0, mt_getrandmax())]);
+            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $doc['id'], 'as_file' => 'false', 'blahblah' => random_int(0, mt_getrandmax())]);
             echo "<img src='" . $filetoshow . "' style='width:220px;height:120px;'>";
         }
     } else {

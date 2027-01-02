@@ -1,11 +1,35 @@
-/*!
- * validate.js 0.10.0
+/**
+ * validate.js 0.10.0, with OpenEMR's own changes.
  *
- * (c) 2013-2016 Nicklas Ansman, 2013 Wrapp
- * Validate.js may be freely distributed under the MIT license.
- * For all details and documentation:
- * http://validatejs.org/
- * TODO: validate.js has been archived as of December 11th 2021 we should evaluate either forking the project or deprecating this code in the codebase.
+ * Upstream (https://validatejs.org/) was archived in December 2021, so this copy is
+ * maintained as part of OpenEMR.
+ *
+ * Ported from validate.js, under these terms:
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Nicklas Ansman
+ * @copyright Copyright (c) 2013-2016 Nicklas Ansman
+ * @copyright Copyright (c) 2013 Wrapp
+ * @license   https://opensource.org/licenses/MIT MIT
  */
 
 (function(exports, module, define) {
@@ -372,7 +396,7 @@
       });
     }, {
       // Finds %{key} style patterns in the given string
-      FORMAT_REGEXP: /(%?)%\{([^\}]+)\}/g
+      FORMAT_REGEXP: /(%?)%\{([^}]+)\}/g
     }),
 
     // "Prettifies" the given string.
@@ -1025,7 +1049,7 @@
         return message;
       }
     }, {
-      PATTERN: /^[a-z0-9\u007F-\uffff!#$%&'*+\/=?^_`{|}~-]+(?:\.[a-z0-9\u007F-\uffff!#$%&'*+\/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i
+      PATTERN: /^[a-z0-9\u007F-\uffff!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9\u007F-\uffff!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i
     }),
     equality: function(value, options, attribute, attributes) {
       if (v.isEmpty(value)) {

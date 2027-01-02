@@ -15,6 +15,7 @@
 require_once(__DIR__ . '/../interface/forms/fee_sheet/codes.php');
 
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
@@ -602,10 +603,13 @@ foreach ($bcodes['Phys']['Physiotherapy Procedures'] as $key => $value) {
 </head>
 
 <body class="body_top">
-<form method="post" action="<?php echo "$rootdir/forms/$spreadsheet_form_name/new.php?id=" . attr_url($formid) . "&thisenc=" . attr_url($thisenc);
+<?php
+$formParams = ['id' => $formid, 'thisenc' => $thisenc];
 if ($popup) {
-    echo '&popup=1';
-} ?>"
+    $formParams['popup'] = '1';
+}
+?>
+<form method="post" action="<?php echo attr("$rootdir/forms/$spreadsheet_form_name/new.php?" . QueryString::buildUntyped($formParams)); ?>"
  onsubmit="return top.restoreSession()">
 <center>
 

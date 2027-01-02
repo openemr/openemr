@@ -22,6 +22,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
@@ -75,8 +76,8 @@ if ($formId === null) {
 $formDir = $requestQuery->getString('formname');
 
 if ($formId > 0) {
-    $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if ($formOwner === null || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $sessionPid)) {
+    $formOwner = EncounterFormAccess::fetchOpenFormOwner($formId, $formDir, $sessionPid);
+    if ($formOwner === null) {
         AccessDeniedHelper::deny(
             sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
             'security-access',
@@ -107,5 +108,5 @@ if ($telemetryService->isTelemetryEnabled()) {
 }
 
 if (OEGlobalsBag::getInstance()->getBoolean('text_templates_enabled') && $_GET['formname'] != 'fee_sheet') { ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/CustomTemplateLoader.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/CustomTemplateLoader.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 <?php } ?>

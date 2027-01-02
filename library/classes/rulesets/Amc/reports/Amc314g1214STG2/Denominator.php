@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * AMC 314g_1_2_14 STAGE2 Denominator
+ *
+ * @package OpenEMR
+ * @author  Ensoftek
+ * @author  Brady Miller <brady.g.miller@gmail.com>
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @copyright Copyright (c) 2015 Brady Miller <brady.g.miller@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+class Amc314g1214Stg2Denominator implements AmcFilterIF
+{
+    public function getTitle(): string
+    {
+        return "AMC_314g_1_2_14_STG2 Denominator";
+    }
+
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
+    {
+        // Seen by the EP
+        //  (basically needs an encounter within the report dates)
+        $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
+    }
+}
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc314g1214Stg2Denominator::class, 'AMC_314g_1_2_14_STG2_Denominator');

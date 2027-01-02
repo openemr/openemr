@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -37,10 +39,13 @@ class Cat1 extends \Mustache_Engine
     protected $patient;
 
     /**
-     * @var array
+     * @var list<array<mixed>>
      */
-    protected $_measures;
+    protected $_measures = [];
 
+    /**
+     * @param list<array<mixed>> $measures decoded measure definitions
+     */
     public function __construct(Patient $patient, $measures = [], $options = [])
     {
         parent::__construct(
@@ -63,7 +68,7 @@ class Cat1 extends \Mustache_Engine
         $this->submission_program = $options['submission_program'] ?? null;
     }
 
-    public function renderCat1Xml()
+    public function renderCat1Xml(): string
     {
         // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
 

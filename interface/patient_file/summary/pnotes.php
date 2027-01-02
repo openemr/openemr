@@ -17,7 +17,9 @@ $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
+use OpenEMR\Documents\Document;
 
 // form parameter docid can be passed to restrict the display to a document.
 $docid = empty($_REQUEST['docid']) ? 0 : intval($_REQUEST['docid']);
@@ -34,7 +36,7 @@ if ($docid) {
     $patient_id = intval($row['patient_id']);
 }
 
- $urlparms = "docid=" . attr_url($docid) . "&orderid=" . attr_url($orderid);
+$urlParams = ['docid' => $docid, 'orderid' => $orderid];
 $tmore = '';
 ?>
 <html>
@@ -56,7 +58,7 @@ if (!$thisauth) {
 <div id='pnotes'>
 
 <?php if (AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) : ?>
-<a href="pnotes_full.php?<?php echo $urlparms; ?>" onclick="top.restoreSession()">
+<a href="<?php echo attr('pnotes_full.php?' . QueryString::build($urlParams)); ?>" onclick="top.restoreSession()">
 
 <span class="title"><?php echo xlt('Notes'); ?>
     <?php
@@ -133,7 +135,7 @@ if ($result != null) {
             echo " <tr>\n";
             echo "  <td colspan='3' align='center'>\n";
             echo "   <a ";
-            echo "href='pnotes_full.php?active=1&$urlparms" .
+            echo "href='" . attr('pnotes_full.php?' . QueryString::build(['active' => '1', ...$urlParams])) .
             "' class='alert' onclick='top.restoreSession()'>";
             echo xlt('Some notes were not displayed.') . ' ' .
             xlt('Click here to view all.') . "</a>\n";

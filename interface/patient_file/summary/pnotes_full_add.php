@@ -25,10 +25,12 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\PatientService;
 
 // Switching to another patient needs a CSRF token in the link.
@@ -202,10 +204,10 @@ function submitform(attr) {
                 $title_docname .= " " . xl("linked to procedure order") . " $orderid";
             }
 
-            $urlparms = "docid=" . attr_url($docid) . "&orderid= " . attr_url($orderid);
+            $urlParams = ['docid' => $docid, 'orderid' => $orderid];
             ?>
 
-            <form class='border-0' method='post' name='new_note' id="new_note" action='pnotes_full.php?<?php echo $urlparms; ?>'>
+            <form class='border-0' method='post' name='new_note' id="new_note" action='<?php echo attr('pnotes_full.php?' . QueryString::build($urlParams)); ?>'>
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <div class="row">
                     <div class="col-12">
@@ -310,7 +312,7 @@ function submitform(attr) {
             </form>
 
             <form class='border-0' method='post' name='update_activity' id='update_activity'
-                action="pnotes_full.php?<?php echo $urlparms; ?>">
+                action="<?php echo attr('pnotes_full.php?' . QueryString::build($urlParams)); ?>">
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                 <!-- start of previous notes DIV -->
@@ -326,12 +328,13 @@ function submitform(attr) {
                     <td>
                         <?php
                         if ($offset > ($N - 1)) {
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset=" . attr_url($offset - $N) . "' onclick='top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset' => $offset - $N,
+                            ])) . "' onclick='top.restoreSession()'>[" .
                             xlt('Previous') . "]</a>\n";
                         }
                         ?>
@@ -339,12 +342,13 @@ function submitform(attr) {
                     <td class="text-right">
                         <?php
                         if (!empty($result_count) && ($result_count == $N)) {
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset=" . attr_url($offset + $N) . "' onclick='top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset' => $offset + $N,
+                            ])) . "' onclick='top.restoreSession()'>[" .
                             xlt('Next') . "]</a>\n";
                         }
                         ?>
@@ -372,7 +376,7 @@ if ($noteid) {
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
+     window.open(<?php echo js_escape('../../../controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $patient_id, 'document_id' => $docid, 'as_file' => 'false'])); ?>,
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }
@@ -420,7 +424,7 @@ $(function () {
 
     var PrintNote = function () {
         top.restoreSession();
-        window.open('pnotes_print.php?noteid=<?php echo attr_url($noteid); ?>', '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
+        window.open(<?php echo js_escape('pnotes_print.php?' . QueryString::buildUntyped(['noteid' => $noteid])); ?>, '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
     }
 
     var DeleteNote = function(note) {

@@ -22,7 +22,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(ESign\\\\Abstract_Model\\)\\.$#',
+    'message' => '#^Variable property access on \\$this\\(ESign\\\\AbstractModel\\)\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];
@@ -32,23 +32,8 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Viewer.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(HTML_TreeMenu_DHTML\\)\\.$#',
+    'message' => '#^Variable property access on \\$this\\(OpenEMR\\\\Common\\\\TreeMenu\\\\TreeMenuPresentation\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(HTML_TreeMenu_Listbox\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(HTML_TreeMenu_Presentation\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(HTML_TreeNode\\)\\.$#',
-    'count' => 2,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [

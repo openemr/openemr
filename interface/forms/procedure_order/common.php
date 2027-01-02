@@ -37,6 +37,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\Services\DornLabEvent;
 use OpenEMR\Events\Services\QuestLabTransmitEvent;
 use OpenEMR\Services\CodeTypesService;
@@ -168,7 +169,7 @@ function normalizeDirectoryName(string $input): string
 $formid = (int)($_REQUEST['id'] ?? 0);
 
 $reload_url = $rootdir . '/patient_file/encounter/view_form.php?' . QueryString::build(['formname' => 'procedure_order', 'id' => $formid]);
-$req_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::build(['patient_id' => (string) $pid, 'document_id' => '']);
+$req_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::build(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => (string) $pid, 'document_id' => '']);
 $reqStr = "";
 
 // If Save or Transmit was clicked, save the info.
@@ -283,7 +284,6 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         file_put_contents($log_file, $order_log);
     }
 
-    sqlStatement("DELETE FROM procedure_answers WHERE procedure_order_id = ?", [$formid]);
     saveProcedureOrderCodes($formid, $_POST);
 
     if (isset($_POST['bn_save_exit'])) {
@@ -488,7 +488,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         unset($_POST['bn_xmit']);
     }
     unset($_POST['bn_save']);
-    $reload_url = $rootdir . '/patient_file/encounter/view_form.php?formname=procedure_order&id=' . attr($formid);
+    $reload_url = $rootdir . '/patient_file/encounter/view_form.php?' . QueryString::buildUntyped(['formname' => 'procedure_order', 'id' => $formid]);
     if (empty($order_data)) {
         // Redirect even when the requisition was not saved: reloading a posted page could send the order again.
         header('Location:' . $reload_url . ($requisitionNotSaved ? '&requisition_not_saved=1' : ''));
@@ -1049,7 +1049,7 @@ if (!empty($row['lab_id'])) {
             // Might be nice to have a lab parameter for acceptable code types.
             // Also note the controlling script here runs from interface/patient_file/encounter/.
             let title = '<?php echo xla("Select Diagnosis Codes"); ?>';
-            let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
+            let url = top.webroot_url + <?php echo js_escape('/interface/patient_file/encounter/find_code_dynamic.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes('diagnosis', 'csv')])); ?>;
             dlgopen(url, '_blank', 985, 750, '', title);
         }
 
@@ -1665,7 +1665,7 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
                                             onclick='transmitting = false;'><?php echo xlt('Manual eREQ'); ?>
                                         </button>
                                     <?php } elseif ($gbl_lab === 'clarity') {
-                                        echo "<a class='btn btn-outline-primary' target='_blank' href='$rootdir/procedure_tools/ereqs/ereq_universal_form.php?debug=1&formid=" . attr_url($formid) . "'>" . xlt("Manual eREQ") . "</a>";
+                                        echo "<a class='btn btn-outline-primary' target='_blank' href='" . attr($rootdir . '/procedure_tools/ereqs/ereq_universal_form.php?' . QueryString::buildUntyped(['debug' => 1, 'formid' => $formid])) . "'>" . xlt("Manual eREQ") . "</a>";
                                     }
                                     ?>
                                 </div>

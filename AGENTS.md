@@ -470,7 +470,15 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   failed, must not stop the events after it, and must be logged with the event
   in full so the record isn't lost. This is only for events that claim a
   committed write. Access and query events (`QueryAuditor`, patient-record reads)
-  are written as they happen and never wait for a commit.
+  are written as they happen and never wait for a commit. The exception is a
+  SELECT summary: when SELECT logging is on and the detail is one summary per
+  user action, that summary is held until the request ends. A worker killed
+  before shutdown loses the summary. It does not lose a write, and it does not
+  lose a row recorded in the every-statement detail. Only a read classified as
+  a patient-record read is attributed to the chart left open in the session; a
+  read classified as a schedule, order, or lab read is not. The category comes
+  from the first matching table, so a schedule query that joins `patient_data`
+  counts as a patient-record read.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:
   - `getString($key)` instead of `(string) get($key)`
@@ -932,6 +940,11 @@ So are notices that may belong to someone else: the check skips a header whose
 inside prose, such as a BSD notice kept with ported code. An untagged line
 counts as a header credit only when it starts its comment or follows a blank
 line, a tag, or another copyright line.
+
+The `Dependency Licenses` check covers the Composer and npm packages OpenEMR
+ships. Each needs a GPL-3.0-compatible license that `.licensed.yml` allows. See
+[`tools/licensed/README.md`](tools/licensed/README.md) before you add a
+dependency or when the check fails.
 
 ## Common Gotchas
 

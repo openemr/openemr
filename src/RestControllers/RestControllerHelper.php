@@ -465,7 +465,8 @@ class RestControllerHelper
 
     /**
      * Answers a FHIR search whose parameter value didn't parse with 400 and an OperationOutcome (R4 search, 3.1.1.3:
-     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"). For any
+     * "Where the content of the parameter is syntactically incorrect, servers SHOULD return an error"), and one that
+     * names a parameter we don't support the same way, so it can't be taken for a search with no matches. For any
      * other result it returns null, and the search controller builds its Bundle as before. Every FHIR search
      * controller's getAll() calls this before building its Bundle.
      *
@@ -478,15 +479,8 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::responseHandler(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult)),
-            null,
-            Response::HTTP_BAD_REQUEST
-        );
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null ? null : self::responseHandler($outcome, null, Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -497,13 +491,10 @@ class RestControllerHelper
         if (!$processingResult instanceof ProcessingResult) {
             return null;
         }
-        $parameter = FhirSearchSyntaxError::find($processingResult);
-        if ($parameter === null) {
-            return null;
-        }
-        return self::returnSingleObjectResponse(
-            FhirSearchSyntaxError::operationOutcome($parameter, FhirSearchSyntaxError::clientMessage($processingResult))
-        )->withStatus(Response::HTTP_BAD_REQUEST);
+        $outcome = FhirSearchSyntaxError::outcomeFor($processingResult);
+        return $outcome === null
+            ? null
+            : self::returnSingleObjectResponse($outcome)->withStatus(Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -522,7 +513,8 @@ class RestControllerHelper
             $httpResponseBody["validationErrors"] = $processingResult->getValidationMessages();
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
             return new JsonResponse($httpResponseBody, Response::HTTP_BAD_REQUEST);
-        } elseif ($processingResult->hasInternalErrors()) {
+        }
+        if ($processingResult->hasInternalErrors()) {
             // Internal errors carry raw exception text from domain services
             // (often SQL fragments, table/column names, file paths). Do not
             // echo them to clients — log with a correlation id and return a
@@ -553,7 +545,8 @@ class RestControllerHelper
                 null,
                 Response::HTTP_INTERNAL_SERVER_ERROR
             );
-        } elseif (count($processingResult->getData()) <= 0) {
+        }
+        if (count($processingResult->getData()) <= 0) {
             // Checked after the internal-error branch: a service that fails and returns no
             // data (addInternalError() with an empty payload, which is what the write paths
             // do on a caught SqlQueryException) would otherwise be reported to the client as

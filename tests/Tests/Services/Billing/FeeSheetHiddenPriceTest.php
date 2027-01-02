@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
-use FeeSheet;
+use OpenEMR\Billing\FeeSheet;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;

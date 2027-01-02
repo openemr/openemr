@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -136,8 +137,8 @@ $query = "select  *,form_encounter.date as encounter_date
 
 $RXTYPE ??= '';
 $encounter ??= '';
-
-if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dispense table
+if (($_REQUEST['mode'] ?? '') == "update") {
+    // store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $table_name = "form_eye_mag_dispense";
     // Confirm the target dispense row belongs to the session patient before
@@ -159,12 +160,12 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
     $query = "show columns from " . $table_name;
     $dispense_fields = sqlStatement($query);
     $fields = [];
-
     if (sqlNumRows($dispense_fields) > 0) {
         while ($row = sqlFetchArray($dispense_fields)) {
-            // exclude critical columns/fields, define below as needed
+            // exclude critical columns/fields, define below as needed.
+            // The visit (encounter and REFDATE) is set when the prescription is dispensed.
             if (
-                in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date'])
+                in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date', 'encounter', 'REFDATE'], true)
             ) {
                 continue;
             }
@@ -176,9 +177,9 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
         $fields['RXTYPE'] = $RXTYPE;
         $insert_this_id = formUpdate($table_name, $fields, $updateId, $session->get('userauthorized'));
     }
-
     exit;
-} elseif (($_REQUEST['mode'] ?? '') == "remove") {
+}
+if (($_REQUEST['mode'] ?? '') == "remove") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient so the request-supplied
     // delete_id cannot reach dispense rows outside the opened chart.
@@ -186,7 +187,10 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
     sqlStatement($query, [$_REQUEST['delete_id'], $pid]);
     echo xlt('Prescription successfully removed.');
     exit;
-} elseif ($_REQUEST['RXTYPE'] ?? '') {  // store any changed fields
+}
+
+if ($_REQUEST['RXTYPE'] ?? '') {
+    // store any changed fields
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient (see remove branch above).
     $query = "UPDATE form_eye_mag_dispense set RXTYPE=? where id=? AND pid=?";
@@ -376,7 +380,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 
         <?php Header::setupHeader(['opener', 'pure', 'jscolor']); ?>
 
-        <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/css">
+        <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/css">
 
         <style>
             .title {
@@ -758,7 +762,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 <html>
 <head>
     <?php Header::setupHeader([ 'opener', 'jquery-ui', 'jquery-ui-redmond', 'pure', 'jscolor' ]); ?>
-    <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <style>
         .title {

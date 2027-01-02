@@ -13,9 +13,14 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Cqm\QRDAXml;
 use OpenEMR\Services\FacilityService;
 
 require_once("../interface/globals.php");
@@ -245,10 +250,10 @@ $mainQrdaPayerCodeSendArr['C'] = "5";
 $mainQrdaPayerCodeSendArr['D'] = "349";
 
 //Provider selection
-$form_provider = $_GET['form_provider'];
+$form_provider = InputString::of(CurrentRequest::get()->query, 'form_provider');
 
 //Get Report Information
-$report_id = $_GET['report_id'];
+$report_id = InputInt::of(CurrentRequest::get()->query, 'report_id') ?? 0;
 $report_view = collectReportDatabase($report_id);
 $target_date = $report_view['date_target'];
 $dataSheet = json_decode((string) $report_view['data'], true);
@@ -1432,7 +1437,7 @@ fclose($fileQRDAOPen);
 <center>
 <form>
 <p class="text">
-    <a href="qrda_download.php?qrda_fname=<?php echo attr_url($qrda_fname); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"><?php echo xlt("Download QRDA Category III File");?></a>
+    <a href="<?php echo attr('qrda_download.php?' . QueryString::build(['qrda_fname' => $qrda_fname, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>"><?php echo xlt("Download QRDA Category III File");?></a>
 </p>
 <textarea rows='50' cols='500' style='width:95%' readonly>
 <?php echo trim((string) $xml->getXml()); ?>

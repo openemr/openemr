@@ -25,6 +25,8 @@ use OpenEMR\Services\BaseService;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
 use phpseclib3\Net\SFTP;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 class X12RemoteTracker extends BaseService
 {
@@ -196,11 +198,11 @@ class X12RemoteTracker extends BaseService
         }
 
         $claim_file = self::localClaimFile($x12_remote);
-        if (!is_file($claim_file) || !is_readable($claim_file)) {
+        try {
+            return (new Filesystem())->readFile($claim_file);
+        } catch (IOException) {
             return null;
         }
-        $contents = file_get_contents($claim_file);
-        return $contents === false ? null : $contents;
     }
 
     /**

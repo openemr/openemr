@@ -19,8 +19,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\FaxSMS\Service;
 
-use MyMailer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\MyMailer;
 
 final readonly class FaxMailer
 {

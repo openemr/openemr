@@ -4,7 +4,8 @@
  * Encounter-form access guard.
  *
  * Confirms that a form identified by (form_id, formdir) belongs to the
- * session's active patient (and optionally, the session's active encounter).
+ * session's active patient, or to the therapy group open in place of one (and
+ * optionally, to the session's active encounter).
  * Intended to be called at the top of form entry-point scripts
  * (`interface/forms/<form>/save.php`, `view.php`, `new.php`, and equivalents)
  * that read the form id from the request.
@@ -36,11 +37,15 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\TherapyGroupSessionUtil;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 final class EncounterFormAccess
 {
+    /** The levels of `groups|glog` that open a therapy group's encounter page. */
+    private const GROUP_LOG_VIEW_LEVELS = ['view', 'write'];
+
     /**
      * Pure comparison: does the form's owner pid/encounter permit access from
      * the given session pid/encounter?
@@ -69,9 +74,9 @@ final class EncounterFormAccess
     }
 
     /**
-     * Confirm the form belongs to the session patient (and optionally the
-     * session encounter). Terminates the request with an audit-logged 404
-     * on mismatch, via `AccessDeniedHelper::deny()`.
+     * Confirm the form belongs to the session patient, or to the open therapy
+     * group (and optionally the session encounter). Terminates the request
+     * with an audit-logged 404 on mismatch, via `AccessDeniedHelper::deny()`.
      *
      * Callers pass the form-scoped identifiers they already have on hand.
      * The check is skipped when `$formId` is not a positive integer — this
@@ -96,16 +101,9 @@ final class EncounterFormAccess
         }
 
         $sessionPid ??= PatientSessionUtil::getPid();
-        $owner = self::fetchFormOwner($formId, $formDir);
+        $owner = self::fetchOpenFormOwner($formId, $formDir, $sessionPid, $sessionEncounter);
 
-        if (
-            !self::isFormOwnedBySession(
-                $owner['pid'] ?? null,
-                $sessionPid,
-                $owner['encounter'] ?? null,
-                $sessionEncounter,
-            )
-        ) {
+        if ($owner === null || ($sessionEncounter !== null && $owner['encounter'] !== $sessionEncounter)) {
             AccessDeniedHelper::deny(
                 sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
                 'security-access',
@@ -129,14 +127,103 @@ final class EncounterFormAccess
         }
 
         $formId = self::requirePositiveFormId(self::requestId($query, $idKey), $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that shows an encounter form, saved or blank: apply the checks load_form.php and
+     * view_form.php make before they include it, and return the form's id, 0 for a blank form.
+     * Ends the request with an audited 403 or 404 otherwise.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireViewAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        FormAclGuard::assertCanView($formDir);
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that saves an encounter form: requireViewAccess(), but the user needs the levels
+     * the encounter page asks for before it offers to add a form (id 0) or edit one.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireSaveAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        FormAclGuard::assertCanSave($formDir, $formId);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a therapy group's own pages: ends the request with an audited 404 unless a group is open
+     * in place of a patient, or a 403 unless the user holds the group encounter log at one of these
+     * levels. Returns the group's id.
+     *
+     * @param list<string> $levels
+     */
+    public static function requireOpenGroup(string $formDir, array $levels = self::GROUP_LOG_VIEW_LEVELS): int
+    {
+        $groupId = self::openGroupId(PatientSessionUtil::getPid());
+        if ($groupId === null) {
+            AccessDeniedHelper::deny(
+                sprintf('No therapy group open for %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+        self::requireGroupLog($levels);
+
+        return $groupId;
+    }
+
+    /**
+     * @param list<string> $levels
+     */
+    private static function requireGroupLog(array $levels): void
+    {
+        if (!self::holdsGroupLog($levels)) {
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for groups/glog', xl('Group Encounter Form'));
+        }
+    }
+
+    /**
+     * @param list<string> $levels
+     */
+    private static function holdsGroupLog(array $levels): bool
+    {
+        return AclMain::aclCheckCore('groups', 'glog', '', $levels);
+    }
+
+    /**
+     * Ends the request unless a saved form belongs to the session patient and the user holds the
+     * sensitivity of the session's encounter and of the form's own, which can differ. With a
+     * therapy group open in place of a patient, the same goes for the group, and the user needs
+     * the group encounter log, as on the encounter page.
+     */
+    private static function requireOpenPatientAndEncounter(int $formId, string $formDir): void
+    {
         $pid = PatientSessionUtil::getPid();
+        $encounter = EncounterSessionUtil::getEncounter();
+        if (self::openGroupId($pid) !== null) {
+            self::requireGroupLog(self::GROUP_LOG_VIEW_LEVELS);
+        }
         self::assertFormBelongsToSessionPatient($formId, $formDir, $pid);
 
         $sensitivityGuard = new EncounterSensitivityGuard();
-        $sensitivityGuard->requireMayOpen($pid, EncounterSessionUtil::getEncounter());
-        $sensitivityGuard->requireMayOpenForm($pid, $formId, self::fetchFormOwner($formId, $formDir)['encounter'] ?? null, 0);
-
-        return $formId;
+        $sensitivityGuard->requireMayOpen($pid, $encounter);
+        if ($formId > 0) {
+            $owner = self::fetchOpenFormOwner($formId, $formDir, $pid, $encounter);
+            $sensitivityGuard->requireMayOpenForm($pid, $formId, $owner['encounter'] ?? null, 0);
+        }
     }
 
     /**
@@ -155,6 +242,25 @@ final class EncounterFormAccess
             return 0;
         }
         return self::canonicalId($raw);
+    }
+
+    /**
+     * For a page that adds a form when it gets no id and changes one when it does: requestId(),
+     * but a malformed id ends the request with an audited 404, so it is never read as "no id".
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireRequestId(InputBag $query, string $key, string $formDir): int
+    {
+        $formId = self::requestId($query, $key);
+        if ($formId === null) {
+            AccessDeniedHelper::deny(
+                sprintf('Malformed form id for %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+        return $formId;
     }
 
     /**
@@ -198,6 +304,23 @@ final class EncounterFormAccess
             );
         }
         return $formId;
+    }
+
+    /**
+     * Ends the request with an audited 404 unless a hydrated form still has the id that was
+     * checked, or none for a new form. `Controller::populate_object` drops punctuation from
+     * the posted names and method names ignore case, so a posted `ID` sets the id as `id` does.
+     */
+    public static function requireUnchangedFormId(mixed $hydratedId, int $formId, string $formDir): void
+    {
+        $id = in_array($hydratedId, [null, ''], true) ? 0 : self::canonicalId($hydratedId);
+        if ($id !== $formId) {
+            AccessDeniedHelper::deny(
+                sprintf('Form id changed while saving %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
     }
 
     /**
@@ -250,18 +373,88 @@ final class EncounterFormAccess
     }
 
     /**
+     * The owner of a saved form, or null unless it belongs to this patient or, for pid 0, to the
+     * therapy group open in place of one. A group's form has pid 0 here, and is null for a user
+     * without the group encounter log, so every caller asks for what the encounter page does.
+     *
+     * @param ?int $openEncounter preferred when the form is in several encounters; not required to match
+     *
+     * @return array{pid: int, encounter: int}|null
+     */
+    public static function fetchOpenFormOwner(
+        int $formId,
+        string $formDir,
+        int $pid,
+        ?int $openEncounter = null,
+    ): ?array {
+        $groupId = self::openGroupId($pid);
+        if ($groupId !== null) {
+            return self::holdsGroupLog(self::GROUP_LOG_VIEW_LEVELS)
+                ? self::fetchGroupFormOwner($formId, $formDir, $groupId, $openEncounter)
+                : null;
+        }
+        $owner = self::fetchFormOwner($formId, $formDir, $pid, $openEncounter);
+        return self::isFormOwnedBySession($owner['pid'] ?? null, $pid) ? $owner : null;
+    }
+
+    /**
+     * The therapy group open in place of a patient, or null when this is a patient or no group is open.
+     */
+    private static function openGroupId(int $pid): ?int
+    {
+        return $pid === 0 ? TherapyGroupSessionUtil::getGroupId() : null;
+    }
+
+    /**
+     * @return array{pid: int, encounter: int}|null
+     */
+    private static function fetchGroupFormOwner(
+        int $formId,
+        string $formDir,
+        int $groupId,
+        ?int $openEncounter,
+    ): ?array {
+        $row = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT encounter
+            FROM forms
+            WHERE form_id = ? AND formdir = ? AND therapy_group_id = ? AND deleted = 0
+            ORDER BY encounter = ? DESC, id ASC LIMIT 1
+            SQL,
+            [$formId, $formDir, $groupId, $openEncounter],
+        );
+        $encounter = is_array($row) ? ($row['encounter'] ?? null) : null;
+        return is_numeric($encounter) ? ['pid' => 0, 'encounter' => (int) $encounter] : null;
+    }
+
+    /**
      * Look up the pid+encounter of a form. Returns null when the form row is
      * absent or deleted. Callers that need the form's encounter for downstream
      * checks (e.g. sensitivity ACL) can compose this with
      * `isFormOwnedBySession()` and reuse the returned encounter.
      *
+     * One form id can have several rows: a C-CDA import registers the same id in each encounter
+     * its notes belong to. Name the open patient and encounter to get their row if there is one.
+     * Otherwise this returns the oldest.
+     *
      * @return array{pid: int, encounter: int}|null
      */
-    public static function fetchFormOwner(int $formId, string $formDir): ?array
-    {
+    public static function fetchFormOwner(
+        int $formId,
+        string $formDir,
+        ?int $openPid = null,
+        ?int $openEncounter = null,
+    ): ?array {
         $row = QueryUtils::querySingleRow(
-            "SELECT pid, encounter FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
-            [$formId, $formDir],
+            <<<'SQL'
+            SELECT
+                pid,
+                encounter
+            FROM forms
+            WHERE form_id = ? AND formdir = ? AND deleted = 0
+            ORDER BY pid = ? DESC, encounter = ? DESC, id ASC LIMIT 1
+            SQL,
+            [$formId, $formDir, $openPid, $openEncounter],
         );
         if (!is_array($row)) {
             return null;

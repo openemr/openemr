@@ -214,7 +214,7 @@ final class BillingClaimBatchTest extends TestCase
         $this->assertSame('ISA*00*BATCH~', $flysystem->read('edi/' . $batch->getBatFilename()));
     }
 
-    public function testWriteBatchFileDisambiguatesOnFilenameCollision(): void
+    public function testWriteBatchFileReturnsFalseAndDoesNotOverwriteExistingFile(): void
     {
         $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
         $flysystem->write('edi/2026-12-29-120000-batch.txt', 'EXISTING-BATCH');
@@ -229,10 +229,8 @@ final class BillingClaimBatchTest extends TestCase
         $batch->setBatFilename('2026-12-29-120000-batch.txt');
         $batch->setBatContent('NEW-BATCH');
 
-        $this->assertTrue($batch->write_batch_file());
-        $this->assertNotSame('2026-12-29-120000-batch.txt', $batch->getBatFilename());
+        $this->assertFalse($batch->write_batch_file());
         $this->assertSame('EXISTING-BATCH', $flysystem->read('edi/2026-12-29-120000-batch.txt'));
-        $this->assertSame('NEW-BATCH', $flysystem->read('edi/' . $batch->getBatFilename()));
     }
 
     public function testWriteBatchFileFailureReturnsFalse(): void
@@ -318,32 +316,22 @@ final class BillingClaimBatchTest extends TestCase
         }
     }
 
-    public function testCollisionUpdatesClaimProcessFilenameReference(): void
+    public function testWriteTempPreviewReturnsFalseWhenFileAlreadyExists(): void
     {
         $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
-        $flysystem->write('edi/2026-12-29-120000-batch.txt', 'EXISTING');
+        $flysystem->write('edi/tmp/2026-12-29-120000-batch.pdf', 'EXISTING-PREVIEW');
 
         $storageManager = $this->createMock(ManagerInterface::class);
         $storageManager->method('getStorage')
             ->with(Location::Documents)
             ->willReturn($flysystem);
 
-        $updated = null;
-        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch = new BillingClaimBatchStub('.pdf', []);
         $batch->setStorageManager($storageManager);
-        $batch->setBatFilename('2026-12-29-120000-batch.txt');
-        $claim = new SimpleBillingClaimMock(['partner' => 'P1', 'payer' => 'P100'], 'generate');
-        $batch->addClaim($claim);
-        $batch->setBatContent('NEW-BATCH');
-        $batch->setClaimProcessFileUpdater(static function (array $claims, string $oldFilename, string $newFilename) use (&$updated): void {
-            $updated = ['claims' => $claims, 'old' => $oldFilename, 'new' => $newFilename];
-        });
+        $batch->setBatFilename('2026-12-29-120000-batch.pdf');
 
-        $this->assertTrue($batch->write_batch_file());
-        $this->assertIsArray($updated);
-        $this->assertSame([$claim], $updated['claims']);
-        $this->assertSame('2026-12-29-120000-batch.txt', $updated['old']);
-        $this->assertSame($batch->getBatFilename(), $updated['new']);
+        $this->assertFalse($batch->writeTempPreview('%PDF-NEW'));
+        $this->assertSame('EXISTING-PREVIEW', $flysystem->read('edi/tmp/2026-12-29-120000-batch.pdf'));
     }
 
     public function testNoFalseExportErrorWhenExportFolderIsSiteDocumentsEdi(): void

@@ -6,8 +6,10 @@
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,13 +18,13 @@ require_once("FormSOAP.class.php");
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 
-class C_FormSOAP extends Controller
+class FormSoapController extends Controller
 {
     public function __construct()
     {
@@ -72,17 +74,17 @@ class C_FormSOAP extends Controller
             return;
         }
 
-        // Empty-string POST id is the new-form case; missing/invalid → 0.
-        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
-        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
-        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
+        // An empty or missing id adds a form.
+        $formId = EncounterFormAccess::requireRequestId(CurrentRequest::get()->request, 'id', 'soap');
         EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'soap');
 
-        $this->form = $formId > 0 ? new FormSOAP($formId) : new FormSOAP();
+        $form = $formId > 0 ? new FormSOAP($formId) : new FormSOAP();
+        $this->form = $form;
         parent::populate_object($this->form);
-        EncounterFormAccess::applySessionPidToForm($this->form);
+        EncounterFormAccess::requireUnchangedFormId($form->get_id(), $formId, 'soap');
+        EncounterFormAccess::applySessionPidToForm($form);
 
-        $this->form->persist();
+        $form->persist();
         if (OEGlobalsBag::getInstance()->get('encounter') == "") {
             OEGlobalsBag::getInstance()->set('encounter', date("Ymd"));
         }
@@ -92,7 +94,7 @@ class C_FormSOAP extends Controller
             (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 "SOAP",
-                $this->form->id,
+                $form->id,
                 "soap",
                 OEGlobalsBag::getInstance()->get('pid'),
                 $session->get('userauthorized')
@@ -105,3 +107,6 @@ class C_FormSOAP extends Controller
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "soap/templates" . DIRECTORY_SEPARATOR;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormSoapController::class, 'C_FormSOAP');

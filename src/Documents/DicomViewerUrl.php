@@ -14,20 +14,25 @@ declare(strict_types=1);
 
 namespace OpenEMR\Documents;
 
+use OpenEMR\Common\Http\QueryString;
+
 final class DicomViewerUrl
 {
     /**
-     * Append the retrieve query to the controller URL the viewer was given.
+     * Build the document's retrieve URL from the web root and its ids.
      *
      * It leaves the result unescaped. The template escapes the whole value
      * once, with safe_href, when it writes it into an attribute.
      */
-    public static function retrieve(string $webPath, string $patientId, string $documentId, string $type): string
+    public static function retrieve(string $webRoot, string $patientId, string $documentId, string $type): string
     {
-        // The bare "retrieve" key selects the controller action, so it has no value.
-        return $webPath
-            . '&retrieve&patient_id=' . urlencode($patientId)
-            . '&document_id=' . urlencode($documentId)
-            . '&as_file=false&type=' . urlencode($type);
+        return $webRoot . '/controller.php?' . QueryString::build([
+            'controller' => 'document',
+            'action' => 'retrieve',
+            'patient_id' => $patientId,
+            'document_id' => $documentId,
+            'as_file' => 'false',
+            'type' => $type,
+        ]);
     }
 }

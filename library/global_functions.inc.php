@@ -20,6 +20,7 @@
 use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\NameCase;
@@ -788,7 +789,7 @@ function UrlIfImageExists(string $filename, bool $append = true): string
     // @ in next line because a missing file is not an error.
     if ($stat = @stat("$webserver_root/$path")) {
         if ($append) {
-            return "$web_root/$path?v=" . $stat['mtime'];
+            return QueryString::append("$web_root/$path", ['v' => $stat['mtime']]);
         }
 
         return "$web_root/$path";

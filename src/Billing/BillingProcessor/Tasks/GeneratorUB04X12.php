@@ -62,6 +62,12 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
         $this->batch->addClaim($claim);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->mixedPartnersReason($claims)
+            ?? ($this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null);
+    }
+
     public function setup(array $context)
     {
         $this->batch = new BillingClaimBatch('.txt');
@@ -147,10 +153,7 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
         if ($success) {
             $this->printToScreen(xl('X-12 Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
-            if ($this->batch->getClaims() !== []) {
-                $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
-            }
+            $this->printToScreen($this->batchFailureMessage($this->batch));
             return;
         }
 

@@ -19,6 +19,7 @@ require_once("../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Email\MyMailer;
 
 // This script is meant to be required from batchcom.php, which sets $res
 // (the SQL result of the patient query). Direct access has nothing to send.

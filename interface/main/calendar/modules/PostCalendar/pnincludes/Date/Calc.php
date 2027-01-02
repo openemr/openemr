@@ -1,18 +1,10 @@
 <?php
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PEAR Date_Calc, kept until #16806 adopts it
-
-// The constant telling us what day starts the week. Monday (1) is the
-// international standard. Redefine this to 0 if you want weeks to
-// begin on Sunday.
-//define('DATE_CALC_BEGIN_WEEKDAY', 1);
-
 /**
- * Date_Calc is a calendar class used to calculate and
- * manipulate calendar dates and retrieve dates in a calendar
- * format. It does not rely on 32-bit system date stamps, so
- * you can display calendars and compare dates that date
- * pre 1970 and post 2038.
+ * Date_Calc calculates and formats calendar dates
+ *
+ * It does not rely on 32-bit system date stamps, so you can display
+ * calendars and compare dates before 1970 and after 2038.
  *
  * This source file is subject to version 2.02 of the PHP license,
  * that is bundled with this package in the file LICENSE, and is
@@ -22,15 +14,43 @@
  * obtain it through the world-wide-web, please send a note to
  * license@php.net so we can mail you a copy immediately.
  *
- * Copyright (c) 1999, 2000 ispi
+ * Clause 4 of that license also allows use under any later version the PHP
+ * Group publishes. OpenEMR uses this file under version 4, the 3-clause BSD
+ * license (https://www.php.net/license/4_0.txt):
  *
- * @access public
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
  *
- * @version 1.2.5
- * @author Monte Ohrt <monte@ispi.net>
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived from
+ *    this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Monte Ohrt <monte@ispi.net>
  * @copyright Copyright (c) 1999, 2000 ispi
- * @license http://www.php.net/license/2_02.txt PHP License 2.02
+ * @license   https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
  */
+
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- PEAR's own global class name, kept for code outside core that uses it
 
 //This provides a cross-platform alternative to strftime() for when it will be removed from PHP.
 use function PHP81_BC\strftime;
@@ -98,74 +118,6 @@ class Date_Calc
         }
 
         return (($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0);
-    }
-
-    /**
-     * Determines if given date is a future date from now.
-     *
-     * @param string $year year in format CCYY
-     * @param string $month month in format MM
-     * @param string $day day in format DD
-     *
-     * @access public
-     *
-     * @return bool true/false
-     */
-
-    public static function isFutureDate($day, $month, $year): bool
-    {
-        $this_year = Date_Calc::dateNow("%Y");
-        $this_month = Date_Calc::dateNow("%m");
-        $this_day = Date_Calc::dateNow("%d");
-
-
-        if ($year > $this_year) {
-            return true;
-        } elseif ($year == $this_year) {
-            if ($month > $this_month) {
-                return true;
-            } elseif ($month == $this_month) {
-                if ($day > $this_day) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Determines if given date is a past date from now.
-     *
-     * @param string $year year in format CCYY
-     * @param string $month month in format MM
-     * @param string $day day in format DD
-     *
-     * @access public
-     *
-     * @return bool true/false
-     */
-
-    public static function isPastDate($day, $month, $year): bool
-    {
-        $this_year = Date_Calc::dateNow("%Y");
-        $this_month = Date_Calc::dateNow("%m");
-        $this_day = Date_Calc::dateNow("%d");
-
-
-        if ($year < $this_year) {
-            return true;
-        } elseif ($year == $this_year) {
-            if ($month < $this_month) {
-                return true;
-            } elseif ($month == $this_month) {
-                if ($day < $this_day) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -289,35 +241,6 @@ class Date_Calc
     }
 
     /**
-     * Returns quarter of the year for given date
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     *
-     * @access public
-     *
-     * @return int $year_quarter
-     */
-
-    public static function quarterOfYear($day = "", $month = "", $year = ""): int
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        return intval(($month - 1) / 3 + 1);
-    }
-
-    /**
      * Returns date of begin of next month of given date.
      *
      * @param string $year year in format CCYY, default current local year
@@ -352,46 +275,6 @@ class Date_Calc
             $month = 1;
             $day = 1;
         }
-
-        return Date_Calc::dateFormat($day, $month, $year, $format);
-    }
-
-    /**
-     * Returns date of the last day of next month of given date.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function endOfNextMonth($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-
-        if ($month < 12) {
-            $month++;
-        } else {
-            $year++;
-            $month = 1;
-        }
-
-        $day = Date_Calc::daysInMonth($month, $year);
 
         return Date_Calc::dateFormat($day, $month, $year, $format);
     }
@@ -438,265 +321,6 @@ class Date_Calc
         }
 
         return Date_Calc::dateFormat((string) $day, (string) $month, (string) $year, $format);
-    }
-
-    /**
-     * Returns date of the last day of previous month for given date.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function endOfPrevMonth($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        // Normalize to int for arithmetic; cast back to string at the
-        // daysInMonth / dateFormat call sites since those helpers are
-        // string-typed.
-        $year = (int) $year;
-        $month = (int) $month;
-
-        if ($month > 1) {
-            $month -= 1;
-        } else {
-            $year -= 1;
-            $month = 12;
-        }
-
-        $day = Date_Calc::daysInMonth((string) $month, (string) $year);
-
-        return Date_Calc::dateFormat((string) $day, (string) $month, (string) $year, $format);
-    }
-
-    /**
-     * Returns date of the next weekday of given date,
-     * skipping from Friday to Monday.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function nextWeekday($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $days = Date_Calc::dateToDays($day, $month, $year);
-
-        if (Date_Calc::dayOfWeek($day, $month, $year) == 5) {
-            $days += 3;
-        } elseif (Date_Calc::dayOfWeek($day, $month, $year) == 6) {
-            $days += 2;
-        } else {
-            $days += 1;
-        }
-
-        return(Date_Calc::daysToDate($days, $format));
-    }
-
-    /**
-     * Returns date of the previous weekday,
-     * skipping from Monday to Friday.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function prevWeekday($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $days = Date_Calc::dateToDays($day, $month, $year);
-
-        if (Date_Calc::dayOfWeek($day, $month, $year) == 1) {
-            $days -= 3;
-        } elseif (Date_Calc::dayOfWeek($day, $month, $year) == 0) {
-            $days -= 2;
-        } else {
-            $days -= 1;
-        }
-
-        return(Date_Calc::daysToDate($days, $format));
-    }
-
-    /**
-     * Returns date of the next specific day of the week
-     * from the given date.
-     *
-     * @param int $dow day of week, 0=Sunday
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param bool $onOrAfter onOrAfter if true and days are same, returns current day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function nextDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", $onOrAfter = false): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $days = Date_Calc::dateToDays($day, $month, $year);
-        $curr_weekday = Date_Calc::dayOfWeek($day, $month, $year);
-
-        if ($curr_weekday == $dow) {
-            if (!$onOrAfter) {
-                $days += 7;
-            }
-        } elseif ($curr_weekday > $dow) {
-            $days += 7 - ( $curr_weekday - $dow );
-        } else {
-            $days += $dow - $curr_weekday;
-        }
-
-        return(Date_Calc::daysToDate($days, $format));
-    }
-
-    /**
-     * Returns date of the previous specific day of the week
-     * from the given date.
-     *
-     * @param int $dow day of week, 0=Sunday
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param bool $onOrBefore onOrBefore if true and days are same, returns current day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function prevDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", $onOrBefore = false): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $days = Date_Calc::dateToDays($day, $month, $year);
-        $curr_weekday = Date_Calc::dayOfWeek($day, $month, $year);
-
-        if ($curr_weekday == $dow) {
-            if (!$onOrBefore) {
-                $days -= 7;
-            }
-        } elseif ($curr_weekday < $dow) {
-            $days -= 7 - ( $dow - $curr_weekday );
-        } else {
-            $days -= $curr_weekday - $dow;
-        }
-
-        return(Date_Calc::daysToDate($days, $format));
-    }
-
-    /**
-     * Returns date of the next specific day of the week
-     * on or before the given date.
-     *
-     * @param int $dow day of week, 0=Sunday
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function nextDayOfWeekOnOrAfter($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        return(Date_Calc::nextDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", true));
-    }
-
-    /**
-     * Returns date of the previous specific day of the week
-     * on or before the given date.
-     *
-     * @param int $dow day of week, 0=Sunday
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function prevDayOfWeekOnOrBefore($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        return(Date_Calc::prevDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", true));
     }
 
     /**
@@ -764,60 +388,6 @@ class Date_Calc
     }
 
     /**
-     * Sets century for 2 digit year.
-     * 51-99 is 19, else 20
-     *
-     * @param string $year 2 digit year
-     *
-     * @access public
-     *
-     * @return string 4 digit year
-     */
-
-    public static function defaultCentury($year): string
-    {
-        if (strlen((string) $year) === 1) {
-            $year = "0$year";
-        }
-
-        if ($year > 50) {
-            return( "19$year" );
-        } else {
-            return( "20$year" );
-        }
-    }
-
-    /**
-     * Returns number of days between two given dates.
-     *
-     * @param string $day1 year in format CCYY
-     * @param string $month1 month in format MM
-     * @param string $year1 day in format DD
-     * @param string $day2 year in format CCYY
-     * @param string $month2 month in format MM
-     * @param string $year2 day in format DD
-     *
-     * @access public
-     *
-     * @return int absolute number of days between dates,
-     *      -1 if there is an error.
-     */
-
-    public static function dateDiff($day1, $month1, $year1, $day2, $month2, $year2): int
-    {
-        if (!Date_Calc::isValidDate($day1, $month1, $year1)) {
-            return -1;
-        }
-
-        if (!Date_Calc::isValidDate($day2, $month2, $year2)) {
-            return -1;
-        }
-
-        return(abs((Date_Calc::dateToDays($day1, $month1, $year1))
-                    - (Date_Calc::dateToDays($day2, $month2, $year2))));
-    }
-
-    /**
      * Find the number of days in the given month.
      *
      * @param string $month month in format MM, default current local month
@@ -836,411 +406,17 @@ class Date_Calc
         if (empty($month)) {
             $month = Date_Calc::dateNow("%m");
         }
-
         if ($month == 2) {
             if (Date_Calc::isLeapYear($year)) {
                 return 29;
-            } else {
-                return 28;
             }
-        } elseif (in_array($month, [4, 6, 9, 11])) {
+            return 28;
+        }
+
+        if (in_array($month, [4, 6, 9, 11])) {
             return 30;
-        } else {
-            return 31;
         }
-    }
-
-    /**
-     * Returns the number of rows on a calendar month. Useful for
-     * determining the number of rows when displaying a typical
-     * month calendar.
-     *
-     * @param string $month month in format MM, default current local month
-     * @param string $year year in format YYCC, default current local year
-     *
-     * @access public
-     *
-     * @return float number of weeks
-     */
-
-    public static function weeksInMonth($month = "", $year = ""): float
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        // starts on monday
-        if (DATE_CALC_BEGIN_WEEKDAY == 1) {
-            if (Date_Calc::firstOfMonthWeekday($month, $year) == 0) {
-                $first_week_days = 1;
-            } else {
-                $first_week_days = 7 - (Date_Calc::firstOfMonthWeekday($month, $year) - 1);
-            }
-
-        // starts on saturday
-        } elseif (DATE_CALC_BEGIN_WEEKDAY == 6) {
-            if (Date_Calc::firstOfMonthWeekday($month, $year) == 0) {
-                $first_week_days = 6;
-            } else {
-                $first_week_days = 7 - (Date_Calc::firstOfMonthWeekday($month, $year) + 1);
-            }
-
-        // starts on sunday
-        } else {
-            $first_week_days = 7 - Date_Calc::firstOfMonthWeekday($month, $year);
-        }
-
-        return ceil(((Date_Calc::daysInMonth($month, $year) - $first_week_days) / 7) + 1);
-    }
-
-    /**
-     * Find the day of the week for the first of the month of given date.
-     *
-     * @param string $year year in format CCYY, default to current local year
-     * @param string $month month in format MM, default to current local month
-     *
-     * @access public
-     *
-     * @return float number of weekday for the first day, 0=Sunday
-     */
-
-    public static function firstOfMonthWeekday($month = "", $year = ""): float
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        return(Date_Calc::dayOfWeek("01", $month, $year));
-    }
-
-    /**
-     * Return date of first day of month of given date.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function beginOfMonth($month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        return(Date_Calc::dateFormat("01", $month, $year, $format));
-    }
-
-    /**
-     * Find the month day of the beginning of week for given date,
-     * using DATE_CALC_BEGIN_WEEKDAY. (can return weekday of prev month.)
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function beginOfWeek($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $this_weekday = Date_Calc::dayOfWeek($day, $month, $year);
-
-        if (DATE_CALC_BEGIN_WEEKDAY == 1) {
-            if ($this_weekday == 0) {
-                $beginOfWeek = Date_Calc::dateToDays($day, $month, $year) - 6;
-            } else {
-                $beginOfWeek = Date_Calc::dateToDays($day, $month, $year)
-                - $this_weekday + 1;
-            }
-        } else {
-            $beginOfWeek = (Date_Calc::dateToDays($day, $month, $year)
-                - $this_weekday);
-        }
-
-
-       /*  $beginOfWeek = (Date_Calc::dateToDays($day,$month,$year)
-            - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY)); */
-
-        return(Date_Calc::daysToDate($beginOfWeek, $format));
-    }
-
-    /**
-     * Find the month day of the end of week for given date,
-     * using DATE_CALC_BEGIN_WEEKDAY. (can return weekday
-     * of following month.)
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function endOfWeek($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $this_weekday = Date_Calc::dayOfWeek($day, $month, $year);
-
-        $last_dayOfWeek = (Date_Calc::dateToDays($day, $month, $year)
-            + (6 - $this_weekday + DATE_CALC_BEGIN_WEEKDAY));
-
-        return(Date_Calc::daysToDate($last_dayOfWeek, $format));
-    }
-
-    /**
-     * Find the month day of the beginning of week after given date,
-     * using DATE_CALC_BEGIN_WEEKDAY. (can return weekday of prev month.)
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function beginOfNextWeek($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $date = Date_Calc::daysToDate(Date_Calc::dateToDays($day + 7, $month, $year), "%Y%m%d");
-
-        $next_week_year = substr($date, 0, 4);
-        $next_week_month = substr($date, 4, 2);
-        $next_week_day = substr($date, 6, 2);
-
-        $this_weekday = Date_Calc::dayOfWeek($next_week_day, $next_week_month, $next_week_year);
-
-        $beginOfWeek = (Date_Calc::dateToDays($next_week_day, $next_week_month, $next_week_year)
-            - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY));
-
-        return(Date_Calc::daysToDate($beginOfWeek, $format));
-    }
-
-    /**
-     * Find the month day of the beginning of week before given date,
-     * using DATE_CALC_BEGIN_WEEKDAY. (can return weekday of prev month.)
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return string date in given format
-     */
-
-    public static function beginOfPrevWeek($day = "", $month = "", $year = "", $format = "%Y%m%d"): string
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $date = Date_Calc::daysToDate(Date_Calc::dateToDays($day - 7, $month, $year), "%Y%m%d");
-
-        $next_week_year = substr($date, 0, 4);
-        $next_week_month = substr($date, 4, 2);
-        $next_week_day = substr($date, 6, 2);
-
-        $this_weekday = Date_Calc::dayOfWeek($next_week_day, $next_week_month, $next_week_year);
-
-        $beginOfWeek = (Date_Calc::dateToDays($next_week_day, $next_week_month, $next_week_year)
-            - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY));
-
-        return(Date_Calc::daysToDate($beginOfWeek, $format));
-    }
-
-    /**
-     * Return an array with days in week
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $day day in format DD, default current local day
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return array $week[$weekday]
-     */
-
-    public static function getCalendarWeek($day = "", $month = "", $year = "", $format = "%Y%m%d"): array
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        if (empty($day)) {
-            $day = Date_Calc::dateNow("%d");
-        }
-
-        $week_array = [];
-
-        // date for the column of week
-
-        $curr_day = Date_Calc::beginOfWeek($day, $month, $year, "%E");
-
-        for ($counter = 0; $counter <= 6; $counter++) {
-            $week_array[$counter] = Date_Calc::daysToDate($curr_day, $format);
-            $curr_day++;
-        }
-
-        return $week_array;
-    }
-
-    /**
-     * Return a set of arrays to construct a calendar month for
-     * the given date.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $month month in format MM, default current local month
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return array $month[$row][$col]
-     */
-
-    public static function getCalendarMonth($month = "", $year = "", $format = "%Y%m%d"): array
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        if (empty($month)) {
-            $month = Date_Calc::dateNow("%m");
-        }
-
-        $month_array = [];
-        // starts on monday
-        if (DATE_CALC_BEGIN_WEEKDAY == 1) {
-            if (Date_Calc::firstOfMonthWeekday($month, $year) == 0) {
-                $curr_day = Date_Calc::dateToDays("01", $month, $year) - 6;
-            } else {
-                $curr_day = Date_Calc::dateToDays("01", $month, $year) - Date_Calc::firstOfMonthWeekday($month, $year) + 1;
-            }
-
-        // starts on saturday
-        } elseif (DATE_CALC_BEGIN_WEEKDAY == 6) {
-            if (Date_Calc::firstOfMonthWeekday($month, $year) == 0) {
-                $curr_day = Date_Calc::dateToDays("01", $month, $year) - 1;
-            } else {
-                $curr_day = Date_Calc::dateToDays("01", $month, $year) - Date_Calc::firstOfMonthWeekday($month, $year) - 1;
-            }
-
-        // starts on sunday
-        } else {
-            $curr_day = (Date_Calc::dateToDays("01", $month, $year) - Date_Calc::firstOfMonthWeekday($month, $year));
-        }
-
-        // number of days in this month
-        $daysInMonth = Date_Calc::daysInMonth($month, $year);
-
-        $weeksInMonth = Date_Calc::weeksInMonth($month, $year);
-        for ($row_counter = 0; $row_counter < $weeksInMonth; $row_counter++) {
-            for ($column_counter = 0; $column_counter <= 6; $column_counter++) {
-                $month_array[$row_counter][$column_counter] = Date_Calc::daysToDate($curr_day, $format);
-                $curr_day++;
-            }
-        }
-
-        return $month_array;
-    }
-
-    /**
-     * Return a set of arrays to construct a calendar year for
-     * the given date.
-     *
-     * @param string $year year in format CCYY, default current local year
-     * @param string $format format for returned date
-     *
-     * @access public
-     *
-     * @return array $year[$month][$row][$col]
-     */
-
-    public static function getCalendarYear($year = "", $format = "%Y%m%d"): array
-    {
-        if (empty($year)) {
-            $year = Date_Calc::dateNow("%Y");
-        }
-
-        $year_array = [];
-
-        for ($curr_month = 0; $curr_month <= 11; $curr_month++) {
-            $year_array[$curr_month] = Date_Calc::getCalendarMonth(sprintf("%02d", $curr_month + 1), $year, $format);
-        }
-
-        return $year_array;
+        return 31;
     }
 
     /**
@@ -1352,9 +528,8 @@ class Date_Calc
 
         if ($wdate > Date_Calc::daysInMonth($month, $year)) {
                 return -1;
-        } else {
-            return(Date_Calc::dateFormat($wdate, $month, $year, $format));
         }
+        return(Date_Calc::dateFormat($wdate, $month, $year, $format));
     }
 
     /**
@@ -1437,45 +612,6 @@ class Date_Calc
         }
 
         return $output;
-    }
-
-    /**
-     * Returns the current local year in format CCYY
-     *
-     * @access public
-     *
-     * @return string year in format CCYY
-     */
-
-    public static function getYear(): string
-    {
-        return Date_Calc::dateNow("%Y");
-    }
-
-    /**
-     * Returns the current local month in format MM
-     *
-     * @access public
-     *
-     * @return string month in format MM
-     */
-
-    public static function getMonth(): string
-    {
-        return Date_Calc::dateNow("%m");
-    }
-
-    /**
-     * Returns the current local day in format DD
-     *
-     * @access public
-     *
-     * @return string day in format DD
-     */
-
-    public static function getDay(): string
-    {
-        return Date_Calc::dateNow("%d");
     }
 
     /**
@@ -1586,28 +722,6 @@ class Date_Calc
         }
 
         return substr(Date_Calc::getWeekdayFullname($day, $month, $year), 0, $length);
-    }
-
-    /**
-     * Returns the numeric month from the month name or an abbreviation
-     *
-     * Both August and Aug would return 8.
-     * Month name is case insensitive.
-     *
-     * @param string $month month name
-     * @return int month number
-     */
-    public static function getMonthFromFullName($month)
-    {
-        $month = strtolower((string) $month);
-        $months = Date_Calc::getMonthNames();
-        foreach ($months as $id => $name) {
-            if (preg_match("/" . addcslashes($month, '/') . "/", strtolower((string) $name))) {
-                return($id);
-            }
-        }
-
-        return(0);
     }
 
     /**

@@ -27,24 +27,24 @@ if ($session->has('viewtype')) {
 }
 
 // this allows us to keep our selected providers between screens -- JRM
-$pcuStr = "pc_username=" . attr_url($session->get('authUser'));
+$pcuParams = ['pc_username' => $session->get('authUser')];
 if ($session->has('pc_username')) {
-    $pcuStr = "";
+    $pcuParams = [];
     $pc_username = $session->get('pc_username');
     if (!empty($pc_username) && is_array($pc_username) && count($pc_username) > 1) {
         // loop over the array of values in pc_username to build
         // a list of pc_username HTTP vars
-        foreach ($pc_username as $pcu) {
-            $pcuStr .= "&pc_username[]=" . attr_url($pcu);
+        foreach (array_values($pc_username) as $i => $pcu) {
+            $pcuParams['pc_username[' . $i . ']'] = $pcu;
         }
     } else {
         // two possibilities here
         // 1) pc_username is an array with a single element
         // 2) pc_username is just a string, not an array
         if (is_string($pc_username)) {
-            $pcuStr .= "&pc_username[]=" . attr_url($pc_username);
+            $pcuParams['pc_username[0]'] = $pc_username;
         } else {
-            $pcuStr .= "&pc_username[]=" . attr_url($pc_username[0]);
+            $pcuParams['pc_username[0]'] = $pc_username[0];
         }
     }
 }
@@ -58,7 +58,11 @@ if ($userauthorized && OEGlobalsBag::getInstance()->getBoolean('docs_see_entire_
         'func' => 'view',
     ]);
 } elseif ($userauthorized) {
-    $framesrc = "calendar/index.php?module=PostCalendar&viewtype=" . attr_url($viewtype) . "&func=view&" . $pcuStr;
+    $framesrc = 'calendar/index.php?' . QueryString::buildUntyped([
+        'module' => 'PostCalendar',
+        'viewtype' => $viewtype,
+        'func' => 'view',
+    ] + $pcuParams);
 } else {
     $framesrc = "calendar/index.php?" . QueryString::buildUntyped([
         'module' => 'PostCalendar',

@@ -20,11 +20,14 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
+use OpenEMR\Patient\UnsavedContactData;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
 use OpenEMR\Services\EmployerService;
@@ -91,11 +94,11 @@ if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
     (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
 }
 
+$addressNotice = '';
 if (!empty($addressFieldsToSave)) {
     try {
         // TODO: we would handle other types of address fields here, for now we will just go through and populate the patient
         // address information
-        // TODO: how are error messages supposed to display if the save fails?
         foreach ($addressFieldsToSave as $addressFieldData) {
             // if we need to save other kinds of addresses we could do that here with our field column...
             if (!empty($addressFieldData)) {
@@ -111,6 +114,9 @@ if (!empty($addressFieldsToSave)) {
             'error' => $e->getMessage(),
             'trace' => $e->getTraceAsString()
         ]);
+        // The patient exists now, so say what is missing instead of failing: a retry would add a second patient.
+        $addressNotice = UnsavedContactData::notice(UnsavedContactData::Addresses);
+        $alertmsg = $alertmsg === '' ? $addressNotice : $alertmsg . PHP_EOL . $addressNotice;
     }
 }
 
@@ -118,7 +124,7 @@ if (!empty($addressFieldsToSave)) {
  * Parse demographics data to listeners who want data that is not directly available in
  * the patient_data table on update
  */
-OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
 
 
 newHistoryData($pid);
@@ -132,41 +138,55 @@ if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
     }
 
     $post = CurrentRequest::get()->request;
+    $insuranceNotice = '';
     foreach ($insuranceTypes as $n => $insuranceType) {
         // The form names each insurance field i<n><field>, and its select lists form_i<n><field>.
         $field = static fn(string $name): ?string => InputString::of($post, "i{$n}{$name}");
         $select = static fn(string $name): ?string => InputString::of($post, "form_i{$n}{$name}");
 
-        newInsuranceData(
-            $pid,
-            $insuranceType,
-            $field('provider'),
-            $field('policy_number'),
-            $field('group_number'),
-            $field('plan_name'),
-            $field('subscriber_lname'),
-            $field('subscriber_mname'),
-            $field('subscriber_fname'),
-            $select('subscriber_relationship'),
-            $field('subscriber_ss'),
-            DateToYYYYMMDD($field('subscriber_DOB')),
-            $field('subscriber_street'),
-            $field('subscriber_postal_code'),
-            $field('subscriber_city'),
-            $select('subscriber_state'),
-            $select('subscriber_country'),
-            $field('subscriber_phone'),
-            $field('subscriber_employer'),
-            $field('subscriber_employer_street'),
-            $field('subscriber_employer_city'),
-            $field('subscriber_employer_postal_code'),
-            $select('subscriber_employer_state'),
-            $select('subscriber_employer_country'),
-            $field('copay'),
-            $select('subscriber_sex'),
-            DateToYYYYMMDD($field('effective_date')),
-            $field('accept_assignment')
-        );
+        try {
+            newInsuranceData(
+                $pid,
+                $insuranceType,
+                $field('provider'),
+                $field('policy_number'),
+                $field('group_number'),
+                $field('plan_name'),
+                $field('subscriber_lname'),
+                $field('subscriber_mname'),
+                $field('subscriber_fname'),
+                $select('subscriber_relationship'),
+                $field('subscriber_ss'),
+                DateToYYYYMMDD($field('subscriber_DOB')),
+                $field('subscriber_street'),
+                $field('subscriber_postal_code'),
+                $field('subscriber_city'),
+                $select('subscriber_state'),
+                $select('subscriber_country'),
+                $field('subscriber_phone'),
+                $field('subscriber_employer'),
+                $field('subscriber_employer_street'),
+                $field('subscriber_employer_city'),
+                $field('subscriber_employer_postal_code'),
+                $select('subscriber_employer_state'),
+                $select('subscriber_employer_country'),
+                $field('copay'),
+                $select('subscriber_sex'),
+                DateToYYYYMMDD($field('effective_date')),
+                $field('accept_assignment')
+            );
+        } catch (SqlQueryException $e) {
+            // As with the addresses: the patient exists, so say what is missing instead of failing.
+            ServiceContainer::getLogger()->error('Could not save the insurance of a new patient', [
+                'pid' => $pid,
+                'insurance_type' => $insuranceType,
+                'exception' => $e,
+            ]);
+            $insuranceNotice = xl('Not all of the insurance information was saved. Please check it.');
+        }
+    }
+    if ($insuranceNotice !== '') {
+        $alertmsg = $alertmsg === '' ? $insuranceNotice : $alertmsg . PHP_EOL . $insuranceNotice;
     }
 }
 ?>
@@ -178,8 +198,9 @@ if ($alertmsg) {
     echo "alert(" . js_escape($alertmsg) . ");\n";
 }
 
-  echo "window.location='$rootdir/patient_file/summary/demographics.php?" .
-    "set_pid=" . attr_url($pid) . "&is_new=1';\n";
+$demographicsUrl = OEGlobalsBag::getInstance()->getString('rootdir') . '/patient_file/summary/demographics.php?'
+    . QueryString::buildUntyped(['set_pid' => $pid, 'is_new' => '1']);
+echo 'window.location = ' . js_escape($demographicsUrl) . ';' . PHP_EOL;
 ?>
 </script>
 

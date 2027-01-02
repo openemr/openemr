@@ -832,12 +832,11 @@ class InstModuleTable
     public function getModuleAclSections($moduleDirectory)
     {
         $objHooks = $this->getObject($moduleDirectory, $option = 'Controller');
-        $aclArray = [];
         if ($objHooks) {
-            $aclArray = $objHooks->getAclConfig();
+            return $objHooks->getAclConfig();
         }
 
-        return $aclArray;
+        return [];
     }
 
     public function insertAclSections($acl_data, $mod_dir, $module_id)

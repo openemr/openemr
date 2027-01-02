@@ -12,10 +12,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-define("TRANSMIT_PRINT", 1);
-define("TRANSMIT_EMAIL", 2);
-define("TRANSMIT_FAX", 3);
-define("TRANSMIT_ERX", 4);
+namespace OpenEMR\Rx;
+
+// These stay global constants. The leading backslash lets
+// composer-require-checker see the definitions from namespaced code.
+\define("TRANSMIT_PRINT", 1);
+\define("TRANSMIT_EMAIL", 2);
+\define("TRANSMIT_FAX", 3);
+\define("TRANSMIT_ERX", 4);
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\ORDataObject\Address;
@@ -313,3 +317,6 @@ class Pharmacy extends ORDataObject
         return $this->pageno = 1;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Pharmacy::class, 'Pharmacy');

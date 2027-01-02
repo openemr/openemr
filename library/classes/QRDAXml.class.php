@@ -10,6 +10,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Cqm;
 
 class QRDAXml extends XmlWriterOemr
 {
@@ -618,3 +619,6 @@ class QRDAXml extends XmlWriterOemr
         $this->pop();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(QRDAXml::class, 'QRDAXml');

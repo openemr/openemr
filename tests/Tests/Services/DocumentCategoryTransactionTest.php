@@ -14,14 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_Document;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Document;
+use DocumentController;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -184,7 +184,7 @@ final class DocumentCategoryTransactionTest extends TestCase
             'patient_id' => (string) self::PATIENT_ID,
             'destination' => '',
         ];
-        $controller = new C_Document();
+        $controller = new DocumentController();
         $controller->skipAclCheck();
         try {
             $controller->upload_action_process();

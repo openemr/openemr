@@ -157,7 +157,7 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
     {
         $this->assertFalse(QueryUtils::existsTable('no_such_table'));
         $this->assertFalse(QueryUtils::existsTable('users; DROP TABLE users'));
-        $this->assertSame([['SELECT 1 as id FROM no_such_table LIMIT 1', false]], $this->connection->noLogCalls);
+        $this->assertSame([['SELECT 1 as id FROM `no_such_table` LIMIT 1', false]], $this->connection->noLogCalls);
         $this->assertSame([], $this->connection->auditedCalls);
         $this->assertSame([], $this->logger->records);
     }

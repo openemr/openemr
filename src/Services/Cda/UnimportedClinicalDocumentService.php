@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Cda;
 
-use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\XmlParseException;
+use OpenEMR\Documents\Document;
 use Psr\Log\LoggerInterface;
 
 class UnimportedClinicalDocumentService

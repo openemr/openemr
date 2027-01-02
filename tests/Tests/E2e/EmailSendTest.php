@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
-use MyMailer;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Tests\E2e\Email\EmailTestData;
 use OpenEMR\Tests\E2e\Email\EmailTestingTrait;
 use PHPUnit\Framework\Attributes\Depends;

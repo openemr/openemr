@@ -47,7 +47,6 @@ use OpenEMR\Validators\ProcessingResult;
 class PatientService extends BaseService
 {
     public const TABLE_NAME = 'patient_data';
-    private const PATIENT_HISTORY_TABLE = "patient_history";
 
     /**
      * Columns allowed for sorting in patient search API.

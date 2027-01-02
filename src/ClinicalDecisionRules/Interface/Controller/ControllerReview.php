@@ -21,7 +21,9 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ControllerReview extends BaseController
@@ -109,8 +111,7 @@ class ControllerReview extends BaseController
         // so we need to check the length here, but note that the client side may see a different length in certain edge cases.
         if (mb_strlen((string) $rule->getFeedback()) > 2048) {
             ServiceContainer::getLogger()->error("Rule {ruleId} feedback length exceeded, client side should have caught this", ['ruleId' => $ruleId]);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_INVALID);
+            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_INVALID));
         }
         $this->viewBean->rule = $rule;
 
@@ -130,14 +131,11 @@ class ControllerReview extends BaseController
         $clinicalRuleLog = $this->findClinicalRuleLog($deserializeData, $rule);
         if (!empty($clinicalRuleLog)) {
             $this->insertFeedbackForClinicalRuleLog($clinicalRuleLog, $rule, $pid, $authUserID);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_SUCCESS);
-        } else {
-            // TODO: if there is no feedback... we never should have gotten here... log an error and throw an exception
-            ServiceContainer::getLogger()->error("No rule {ruleId} found in clinical rule log. This should never have been reached", ['ruleId' => $ruleId]);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_FAILED);
+            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_SUCCESS));
         }
+        // TODO: if there is no feedback... we never should have gotten here... log an error and throw an exception
+        ServiceContainer::getLogger()->error("No rule {ruleId} found in clinical rule log. This should never have been reached", ['ruleId' => $ruleId]);
+        return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_FAILED));
     }
 
     /**
@@ -149,6 +147,20 @@ class ControllerReview extends BaseController
         return $this->actionSubmitFeedback();
     }
 
+    /**
+     * @param string|string[] $ruleId
+     */
+    private function reviewViewUrl(string|array $ruleId, mixed $pid, SessionInterface $session, string $message): string
+    {
+        return 'index.php?' . QueryString::buildUntyped([
+            'action' => 'review!view',
+            'rule_id' => $ruleId,
+            'pid' => $pid,
+            'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+            'message' => $message,
+        ]);
+    }
+
     private function findClinicalRuleLog(array $data, Rule $rule)
     {
         // note this assumes the rule_id is NEVER a substring of the JSON structure of value itself other than the actual rule id
@@ -158,9 +170,8 @@ class ControllerReview extends BaseController
                 if ($ruleItem['rule_id'] === $rule->id) {
                     if ($row['category'] == 'clinical_reminder_widget') {
                         return $row;
-                    } else {
-                        $otherMatchingRow = $row;
                     }
+                    $otherMatchingRow = $row;
                 }
             }
         }

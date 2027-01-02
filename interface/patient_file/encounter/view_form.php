@@ -24,6 +24,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
@@ -83,11 +84,8 @@ if ($billingLink !== null) {
 }
 
 if ($formId > 0) {
-    $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if (
-        $formOwner === null
-        || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $accessPid, $formOwner['encounter'], $accessEncounter)
-    ) {
+    $formOwner = EncounterFormAccess::fetchOpenFormOwner($formId, $formDir, $accessPid, $accessEncounter);
+    if ($formOwner === null || ($accessEncounter !== null && $formOwner['encounter'] !== $accessEncounter)) {
         AccessDeniedHelper::deny(
             sprintf('Form %d/%s not accessible by pid %d', $formId, $formDir, $accessPid),
             'security-access',
@@ -112,5 +110,5 @@ require_once($file);
 
 $id = $clean_id;
 if (OEGlobalsBag::getInstance()->getBoolean('text_templates_enabled')) { ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/CustomTemplateLoader.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/CustomTemplateLoader.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 <?php } ?>

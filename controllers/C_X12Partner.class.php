@@ -13,12 +13,14 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\X12Partner;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_X12Partner extends Controller
+class X12PartnerController extends Controller
 {
     public $providers;
     /** @var X12Partner[] */
@@ -29,7 +31,7 @@ class C_X12Partner extends Controller
         parent::__construct();
         $this->x12_partners = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=x12_partner&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
@@ -133,7 +135,7 @@ class C_X12Partner extends Controller
 
         $_POST['process'] = "";
         $this->_state = false;
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&action=list");// Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=x12_partner&sub_action=list");// Z&H
     }
 
     /**
@@ -154,3 +156,6 @@ class C_X12Partner extends Controller
         return null;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(X12PartnerController::class, 'C_X12Partner');

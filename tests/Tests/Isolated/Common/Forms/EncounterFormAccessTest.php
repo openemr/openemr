@@ -137,6 +137,30 @@ final class EncounterFormAccessTest extends TestCase
         $this->expectNotToPerformAssertions();
     }
 
+    #[DataProvider('unchangedFormIdCasesProvider')]
+    public function testRequireUnchangedFormIdAcceptsTheCheckedId(mixed $hydratedId, int $formId): void
+    {
+        // A changed id ends the request; ControllerFormSaveTest covers that.
+        EncounterFormAccess::requireUnchangedFormId($hydratedId, $formId, 'fixture');
+        $this->expectNotToPerformAssertions();
+    }
+
+    /**
+     * @return array<string, array{mixed, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unchangedFormIdCasesProvider(): array
+    {
+        return [
+            'new form, no id'       => [null, 0],
+            'new form, empty id'    => ['', 0],
+            'new form, zero'        => [0, 0],
+            'id as read from a row' => ['42', 42],
+            'id as an integer'      => [42, 42],
+        ];
+    }
+
     /**
      * @param array<string, string> $query
      * @param array{pid: int, encounter: int}|null $expected
@@ -173,6 +197,9 @@ final class EncounterFormAccessTest extends TestCase
     public function testRequestId(array $query, ?int $expected): void
     {
         $this->assertSame($expected, EncounterFormAccess::requestId((new Request($query))->query, 'id'));
+        if ($expected !== null) {
+            $this->assertSame($expected, EncounterFormAccess::requireRequestId((new Request($query))->query, 'id', 'fixture'));
+        }
     }
 
     /**

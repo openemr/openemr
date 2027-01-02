@@ -1,7 +1,7 @@
 <?php
 
 /**
- * AMC_315g_2c handles the population calculation for §170.315 (g)(2) Required Test 2c which has
+ * Amc315g2c handles the population calculation for §170.315 (g)(2) Required Test 2c which has
  * the following requirement from MIPS for Required Test 2:
  *
  * For at least one unique patient seen by the MIPS eligible clinician: (1) The
@@ -24,7 +24,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class AMC_315g_2c extends AbstractAmcReport
+class Amc315g2c extends AbstractAmcReport
 {
     public function getTitle(): string
     {
@@ -38,11 +38,14 @@ class AMC_315g_2c extends AbstractAmcReport
 
     public function createDenominator(): AmcFilterIF
     {
-        return new AMC_315g_2c_Denominator($this->_billingFacilityId, $this->_providerId);
+        return new Amc315g2cDenominator($this->_billingFacilityId, $this->_providerId);
     }
 
     public function createNumerator(): AmcFilterIF
     {
-        return new AMC_315g_2c_Numerator();
+        return new Amc315g2cNumerator();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc315g2c::class, 'AMC_315g_2c');

@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 - 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthExpiredException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -354,7 +357,7 @@ class OneTimeAuth
             }
         } catch (OneTimeAuthExpiredException $e) {
             $this->systemLogger->error("Failed " . $e->getMessage());
-            throw new OneTimeAuthException(xlt("Decode Authentication Failed! Contact administrator."));
+            throw new OneTimeAuthException(xlt("Decode Authentication Failed! Contact administrator."), previous: $e);
         }
         if (!empty($auth['error'] ?? null)) {
             $this->systemLogger->error("Failed " . $auth['error']);
@@ -362,6 +365,16 @@ class OneTimeAuth
             throw new OneTimeAuthException(xlt("Authentication Failed! Contact administrator."));
         }
 
+        $lookupPid = $auth['pid'] ?? null;
+        $patientId = null;
+        if (is_int($lookupPid)) {
+            $patientId = $lookupPid;
+        } elseif (is_string($lookupPid) && ctype_digit($lookupPid)) {
+            $patientId = (int) $lookupPid;
+        }
+        if ($patientId !== null && $patientId > 0) {
+            EventAuditLogger::getInstance()->setRequestPatientId($patientId);
+        }
         $patientService = new PatientService();
         $patient = $patientService->findByPid($auth['pid']);
 

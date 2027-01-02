@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Prescription class
+ * PrescriptionController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,13 +27,16 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\OeHttp;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Rx\Prescription;
 use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\PatientIssuesService;
 
-class C_Prescription extends Controller
+class PrescriptionController extends Controller
 {
     public $pconfig;
     public $providerid = 0;
@@ -55,7 +58,7 @@ class C_Prescription extends Controller
     public function __construct()
     {
         parent::__construct();
-        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "prescription" . "&");
+        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=prescription&action=");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->assign("WEIGHT_LOSS_CLINIC", OEGlobalsBag::getInstance()->get('weight_loss_clinic'));
         $this->assign("SIMPLIFIED_PRESCRIPTIONS", OEGlobalsBag::getInstance()->get('simplified_prescriptions') === '1');
@@ -208,11 +211,11 @@ class C_Prescription extends Controller
                 } else {
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
-                    $rxcui_list = implode("+", array_filter($nameList));
+                    // rxnav reads the list as '+'-separated; encoding turns each space into '+'.
+                    $rxcui_list = implode(' ', array_filter($nameList));
                     $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
                     try {
-                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                        $response = OeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        $response = OeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?' . QueryString::build(['rxcuis' => $rxcui_list]));
                         if ($response->status() < 200 || $response->status() >= 300) {
                             $interaction = $interactionFailureMessage;
                         } else {
@@ -496,7 +499,7 @@ class C_Prescription extends Controller
         if ($dispenseError) {
             // Show error and return to prescription list
             echo "<script>alert(" . js_escape($dispenseError) . "); ";
-            echo "window.location.href = 'controller.php?prescription&list&" . QueryString::buildUntyped(['id' => $patientId]) . "';</script>";
+            echo 'window.location.href = ' . js_escape('controller.php?' . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'list', 'id' => $patientId])) . ';</script>';
             exit;
         }
 
@@ -1385,3 +1388,6 @@ class C_Prescription extends Controller
         return $formattedCodes;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PrescriptionController::class, 'C_Prescription');

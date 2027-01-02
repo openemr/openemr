@@ -12,12 +12,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method Pharmacy\\:\\:set_patient_id\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_patient_id\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method Pharmacy\\:\\:set_provider\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_provider\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
@@ -175,16 +175,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to an undefined method Psr\\\\Log\\\\LoggerInterface\\:\\:logError\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/immunization_export.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to an undefined method HTML_TreeMenu_Presentation\\:\\:toHTML\\(\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to an undefined method object\\:\\:ensureVisible\\(\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:Initialize\\(\\)\\.$#',

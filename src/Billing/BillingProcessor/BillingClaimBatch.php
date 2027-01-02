@@ -21,9 +21,7 @@
 namespace OpenEMR\Billing\BillingProcessor;
 
 use League\Flysystem\FilesystemException;
-use League\Flysystem\FilesystemOperator;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -50,8 +48,6 @@ class BillingClaimBatch
 
     private ?ManagerInterface $storageManager;
     private ?string $exportError = null;
-    /** @var (\Closure(array<mixed>, string, string): void)|null */
-    private ?\Closure $claimProcessFileUpdater = null;
 
     /**
      * Array of claims contained in this batch
@@ -125,14 +121,6 @@ class BillingClaimBatch
         return $this->exportError;
     }
 
-    /**
-     * @param (\Closure(array<mixed>, string, string): void)|null $updater
-     */
-    public function setClaimProcessFileUpdater(?\Closure $updater): void
-    {
-        $this->claimProcessFileUpdater = $updater;
-    }
-
     public function getBatFiledir(): string
     {
         return $this->bat_filedir;
@@ -178,12 +166,17 @@ class BillingClaimBatch
     {
         $this->exportError = null;
         $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
-        $originalFilename = $this->bat_filename;
+        $storagePath = self::EDI_PREFIX . $this->bat_filename;
         $content = $this->getBatContent();
 
         try {
-            $this->bat_filename = $this->ensureUniqueFilename($filesystem, $originalFilename);
-            $storagePath = self::EDI_PREFIX . $this->bat_filename;
+            if ($filesystem->fileExists($storagePath)) {
+                ServiceContainer::getLogger()->error(
+                    'Refusing to overwrite existing claim batch file in shared storage',
+                    ['filename' => $this->bat_filename]
+                );
+                return false;
+            }
             $filesystem->write($storagePath, $content);
         } catch (FilesystemException $e) {
             ServiceContainer::getLogger()->error(
@@ -191,10 +184,6 @@ class BillingClaimBatch
                 ['filename' => $this->bat_filename, 'exception' => $e]
             );
             return false;
-        }
-
-        if ($this->bat_filename !== $originalFilename && $this->claims !== []) {
-            $this->syncClaimProcessFilenames($originalFilename, $this->bat_filename);
         }
 
         // Optional local directory export copy (e.g. X12 Partner's SFTP Local Directory).
@@ -229,9 +218,12 @@ class BillingClaimBatch
     public function writeTempPreview(string $content): bool
     {
         $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
+        $storagePath = self::EDI_TMP_PREFIX . $this->bat_filename;
         try {
-            $this->bat_filename = $this->ensureUniqueFilenameInPrefix($filesystem, self::EDI_TMP_PREFIX, $this->bat_filename);
-            $filesystem->write(self::EDI_TMP_PREFIX . $this->bat_filename, $content);
+            if ($filesystem->fileExists($storagePath)) {
+                return false;
+            }
+            $filesystem->write($storagePath, $content);
             return true;
         } catch (FilesystemException $e) {
             ServiceContainer::getLogger()->error(
@@ -239,23 +231,6 @@ class BillingClaimBatch
                 ['filename' => $this->bat_filename, 'exception' => $e]
             );
             return false;
-        }
-    }
-
-    private function syncClaimProcessFilenames(string $oldFilename, string $newFilename): void
-    {
-        if ($this->claimProcessFileUpdater !== null) {
-            ($this->claimProcessFileUpdater)($this->claims, $oldFilename, $newFilename);
-            return;
-        }
-
-        foreach ($this->claims as $claim) {
-            if ($claim instanceof BillingClaim) {
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE `billing` SET `process_file` = ? WHERE `pid` = ? AND `encounter` = ? AND `process_file` = ?',
-                    [$newFilename, $claim->getPid(), $claim->getEncounter(), $oldFilename]
-                );
-            }
         }
     }
 
@@ -274,28 +249,6 @@ class BillingClaimBatch
             : $normalizedDir === $siteEdiDir;
 
         return $matches && is_file(self::directoryPrefix($directory) . $filename);
-    }
-
-    private function ensureUniqueFilename(FilesystemOperator $filesystem, string $filename): string
-    {
-        return $this->ensureUniqueFilenameInPrefix($filesystem, self::EDI_PREFIX, $filename);
-    }
-
-    private function ensureUniqueFilenameInPrefix(FilesystemOperator $filesystem, string $prefix, string $filename): string
-    {
-        if (!$filesystem->fileExists($prefix . $filename)) {
-            return $filename;
-        }
-
-        $dotPos = strrpos($filename, '.');
-        $stem = $dotPos !== false ? substr($filename, 0, $dotPos) : $filename;
-        $ext = $dotPos !== false ? substr($filename, $dotPos) : '';
-
-        do {
-            $candidate = $stem . '-' . bin2hex(random_bytes(4)) . $ext;
-        } while ($filesystem->fileExists($prefix . $candidate));
-
-        return $candidate;
     }
 
     private function writeExportCopy(string $directory, string $filename, string $content): void
@@ -364,7 +317,8 @@ class BillingClaimBatch
                     }
                 }
                 continue;
-            } elseif (!$this->bat_content) {
+            }
+            if (!$this->bat_content) {
                 die("Error:<br />\nInput must begin with 'ISA'; " . "found '" . text($elems[0]) . "' instead");
             }
 

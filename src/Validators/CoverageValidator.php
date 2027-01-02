@@ -155,10 +155,9 @@ class CoverageValidator extends BaseValidator
                                     // or because we have a name match
                                     if ($results->getData()[0]['ss'] === $values['subscriber_ss']) {
                                         throw new InvalidValueException("Subscriber social security number must not match patient social security number for non-self relationship", "Record::INVALID_SUBSCRIBER_SSN");
-                                    } else {
-                                        // Note: we do not throw an exception on the name match here as there can be a subscriber name ie John Smith who is covered by someone who is NOT themselves also named John Smith
-                                        // for example a father and son with the same name.  This is a rare case but it does happen.
                                     }
+                                    // Note: we do not throw an exception on the name match here as there can be a subscriber name ie John Smith who is covered by someone who is NOT themselves also named John Smith
+                                    // for example a father and son with the same name.  This is a rare case but it does happen.
                                 }
                             }
                         }
@@ -166,6 +165,7 @@ class CoverageValidator extends BaseValidator
                     });
                 $context->required('subscriber_DOB')->datetime('Y-m-d');
                 $context->required('subscriber_street')->lengthBetween(2, 255);
+                $context->optional('subscriber_street_line_2')->allowEmpty(true)->lengthBetween(1, 255);
                 $context->required('subscriber_postal_code')->lengthBetween(2, 255);
                 $context->required('subscriber_city')->lengthBetween(2, 255);
                 $context->required('subscriber_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
@@ -177,6 +177,7 @@ class CoverageValidator extends BaseValidator
                 $context->optional('policy_type')->allowEmpty(true)->inArray(InsurancePolicyTypes::POLICY_TYPES);
                 $context->optional('subscriber_employer')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_street')->lengthBetween(2, 255);
+                $context->optional('subscriber_employer_street_line_2')->allowEmpty(true)->lengthBetween(1, 255);
                 $context->optional('subscriber_employer_postal_code')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
                 $context->optional('subscriber_employer_country')->listOption(OEGlobalsBag::getInstance()->getString('country_list'));

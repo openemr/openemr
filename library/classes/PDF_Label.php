@@ -41,6 +41,10 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
+namespace OpenEMR\Pdf;
+
+use FPDF;
+
 class PdfLabel extends FPDF
 {
     // Private properties
@@ -118,9 +122,8 @@ class PdfLabel extends FPDF
             $a['in'] = 39.37008;
             $a['mm'] = 1000;
             return $value * $a[$dest] / $a[$src];
-        } else {
-            return $value;
         }
+        return $value;
     }
 
     // Give the line height for a given font size

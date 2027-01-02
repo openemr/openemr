@@ -8,10 +8,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\InsuranceCompany;
+use OpenEMR\Billing\X12Partner;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\InsuranceCompanyService;
 
-class C_InsuranceCompany extends Controller
+class InsuranceCompanyController extends Controller
 {
     public $icompanies;
     public $InsuranceCompany;
@@ -22,7 +25,7 @@ class C_InsuranceCompany extends Controller
         $this->icompanies = [];
         $this->template_dir = __DIR__ . "/templates/insurance_companies/";
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_company&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->assign("SUPPORT_ENCOUNTER_CLAIMS", OEGlobalsBag::getInstance()->getBoolean('support_encounter_claims'));
         $this->assign("SUPPORT_ELIGIBILITY_REQUESTS", OEGlobalsBag::getInstance()->getBoolean('enable_eligibility_requests'));
@@ -70,10 +73,10 @@ class C_InsuranceCompany extends Controller
                 ];
                 $iCompanies[] = $company;
             }
-            usort($iCompanies, fn($a, $b): int => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
+            usort($iCompanies, fn(array $a, array $b): int => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
         }
         $templateVars = [
-            'CURRENT_ACTION' => OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&"
+            'CURRENT_ACTION' => OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_company&"
             ,'icompanies' => $iCompanies
         ];
 
@@ -95,6 +98,9 @@ class C_InsuranceCompany extends Controller
         $this->icompanies[0]->populate();
 
         $_POST['process'] = "";
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&action=list");//Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_company&sub_action=list");//Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceCompanyController::class, 'C_InsuranceCompany');

@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * AMC 302f 4 STAGE1 Denominator
+ *
+ * @package OpenEMR
+ * @author  Ensoftek
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+class Amc302f4Stg1Denominator implements AmcFilterIF
+{
+    public function getTitle(): string
+    {
+        return "AMC_302f_4_STG1 Denominator";
+    }
+
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
+    {
+        //Number of unique patients seen by the EP during the EHR reporting period(Optional effective 2013 for providers who claim a scope of practice exclusion, Required effective 2014)
+        $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
+    }
+}
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc302f4Stg1Denominator::class, 'AMC_302f_4_STG1_Denominator');

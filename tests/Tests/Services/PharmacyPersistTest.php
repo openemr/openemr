@@ -21,6 +21,7 @@
 namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Rx\Pharmacy;
 use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\Attributes\Test;
@@ -48,7 +49,7 @@ final class PharmacyPersistTest extends TestCase
         // got identical code from #10326 and crashes identically when a phone
         // PhoneNumber::tryParse accepts doesn't yield a 10-digit NANP national
         // number (e.g. "555-1234").
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistShortPhone');
         $pharmacy->set_phone('555-1234');
 
@@ -72,7 +73,7 @@ final class PharmacyPersistTest extends TestCase
         // clear-then-insert in persist() every save added another WORK + FAX
         // pair, and the list view's two LEFT JOINs on phone_numbers
         // multiplied the pharmacy across (work_count * fax_count) result rows.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistDuplicate');
         $pharmacy->set_phone('5551234567');
         $pharmacy->set_fax('5559876543');
@@ -126,7 +127,7 @@ final class PharmacyPersistTest extends TestCase
         // Same contract as the matching InsuranceCompany test: persist()
         // rewrites only the WORK and FAX rows, so a row of another type keeps
         // its id across a save of the reloaded pharmacy and gains no copy.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistOtherType');
         $pharmacy->set_phone('5551234567');
         $pharmacy->set_fax('5559876543');
@@ -139,7 +140,7 @@ final class PharmacyPersistTest extends TestCase
         $cellService->type = PhoneType::CELL->value;
         $cellId = $cellService->insert(['phone' => '5550001111'], $pharmacyId);
 
-        $reloaded = new \Pharmacy($pharmacyId);
+        $reloaded = new Pharmacy($pharmacyId);
         $reloaded->set_phone('5551112222');
         $reloaded->persist();
 
@@ -157,7 +158,7 @@ final class PharmacyPersistTest extends TestCase
     #[Test]
     public function testSetNumberRejectsTypesPersistCannotClear(): void
     {
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $this->expectException(\InvalidArgumentException::class);
         $pharmacy->set_number('5550001111', PhoneType::CELL);
     }
@@ -167,7 +168,7 @@ final class PharmacyPersistTest extends TestCase
     {
         // Same contract as the matching InsuranceCompany test: saving the
         // reloaded pharmacy keeps one row per type, holding the newest number.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistReloadDuplicates');
         $pharmacy->set_phone('5551234567');
         $pharmacy->set_fax('5559876543');
@@ -182,7 +183,7 @@ final class PharmacyPersistTest extends TestCase
         $service->type = PhoneType::FAX->value;
         $service->insert(['phone' => '5554445555'], $pharmacyId);
 
-        (new \Pharmacy($pharmacyId))->persist();
+        (new Pharmacy($pharmacyId))->persist();
 
         $this->assertSame(
             [
@@ -201,7 +202,7 @@ final class PharmacyPersistTest extends TestCase
     {
         // Same contract as the matching InsuranceCompany test: a number
         // persist() cannot store leaves the saved one in place.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistUnstorableReplacement');
         $pharmacy->set_phone('5551234567');
         $pharmacy->persist();
@@ -209,7 +210,7 @@ final class PharmacyPersistTest extends TestCase
         $this->assertTrue(is_int($pharmacyId) || is_string($pharmacyId));
         $this->createdIds[] = $pharmacyId;
 
-        $reloaded = new \Pharmacy($pharmacyId);
+        $reloaded = new Pharmacy($pharmacyId);
         $reloaded->set_phone('555-1234');
         $reloaded->persist();
 
@@ -227,7 +228,7 @@ final class PharmacyPersistTest extends TestCase
     {
         // Same contract as the matching InsuranceCompany test: a saved row
         // the loader cannot read survives the save.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistUnloadableRow');
         $pharmacy->set_fax('5559876543');
         $pharmacy->persist();
@@ -241,7 +242,7 @@ final class PharmacyPersistTest extends TestCase
             [PhoneNumberService::COUNTRY_CODE, '', '555', '1234', PhoneType::WORK->value, $pharmacyId]
         );
 
-        (new \Pharmacy($pharmacyId))->persist();
+        (new Pharmacy($pharmacyId))->persist();
 
         $this->assertSame(
             [
@@ -260,7 +261,7 @@ final class PharmacyPersistTest extends TestCase
     {
         // Same contract as the matching InsuranceCompany test: an unloadable
         // newest row is not overwritten by an older loadable one.
-        $pharmacy = new \Pharmacy();
+        $pharmacy = new Pharmacy();
         $pharmacy->set_name('test-fixture-LegacyPersistUnloadableNewestRow');
         $pharmacy->set_phone('5551234567');
         $pharmacy->persist();
@@ -274,7 +275,7 @@ final class PharmacyPersistTest extends TestCase
             [PhoneNumberService::COUNTRY_CODE, '', '555', '1234', PhoneType::WORK->value, $pharmacyId]
         );
 
-        $reloaded = new \Pharmacy($pharmacyId);
+        $reloaded = new Pharmacy($pharmacyId);
         $this->assertSame('', $reloaded->get_phone());
         $reloaded->persist();
 

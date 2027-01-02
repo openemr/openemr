@@ -16,9 +16,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 
 /** @var array<string,mixed> $groupData */
 /** @var int|string $groupId */
@@ -92,17 +94,18 @@ use OpenEMR\Core\OEGlobalsBag;
         </div>
     </div>
 </div>
+    <?php (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent(); ?>
 <script>
 
     $('#addEvent').on('click', function(){
         top.restoreSession();
-        var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir()); ?> + '/main/calendar/add_edit_event.php?group=true&groupid=' + <?php echo js_url($groupId); ?>;
-        dlgopen(url, '_blank', 775, 500);
+        var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/main/calendar/add_edit_event.php?' . QueryString::buildUntyped(['group' => 'true', 'groupid' => $groupId])); ?>;
+        dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 553 : 500);
     });
 
     function goToEvent(url) {
         top.restoreSession();
-        dlgopen(url, '_blank', 775, 500);
+        dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 561 : 500);
     }
 </script>
 <?php } ?>

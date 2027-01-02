@@ -18,6 +18,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Cqm\QRDAXml;
 
 require_once("../interface/globals.php");
 require_once("qrda_category1_functions.php");

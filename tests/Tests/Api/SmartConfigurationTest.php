@@ -19,11 +19,6 @@ final class SmartConfigurationTest extends TestCase
 
     private ApiTestClient $testClient;
 
-    /**
-     * @var string
-     */
-    private $baseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";

@@ -313,7 +313,7 @@ if ($popup) {
  <tr>
   <td class='text'>
     <?php if ($from_page === "cdr_report") { ?>
-   <a href='../../reports/cqm.php?report_id=<?php echo attr_url((string) $report_id); ?>' class='btn btn-secondary' onclick='top.restoreSession()'><span><?php echo xlt("Return To Report Results"); ?></span></a>
+   <a href='<?php echo attr('../../reports/cqm.php?' . QueryString::build(['report_id' => $report_id])); ?>' class='btn btn-secondary' onclick='top.restoreSession()'><span><?php echo xlt("Return To Report Results"); ?></span></a>
     <?php } else { ?>
    <a href="./patient_select_help.php" target=_new onclick='top.restoreSession()'>[<?php echo xlt('Help'); ?>]&nbsp;</a>
     <?php } ?>
@@ -325,7 +325,7 @@ if ($popup) {
   </td>
   <td>
     <?php if ($from_page === "cdr_report") { ?>
-        <?php echo "<a href='patient_select.php?" . QueryString::build(['from_page' => 'cdr_report', 'pass_id' => $pass_id, 'report_id' => (string) $report_id, 'itemized_test_id' => (string) $itemized_test_id, 'numerator_label' => $numerator_label, 'print_patients' => '1', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
+        <?php echo "<a href='" . attr('patient_select.php?' . QueryString::build(['from_page' => 'cdr_report', 'pass_id' => $pass_id, 'report_id' => (string) $report_id, 'itemized_test_id' => (string) $itemized_test_id, 'numerator_label' => $numerator_label, 'print_patients' => '1', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
     <?php } ?> &nbsp;
   </td>
   <td class='text' align='right'><?php

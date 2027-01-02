@@ -11,6 +11,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Reminder\Maviq;
+
 use OpenEMR\Common\Utils\XmlUtils;
 
 class RestResponse
@@ -36,3 +38,6 @@ class RestResponse
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(RestResponse::class, 'RestResponse');

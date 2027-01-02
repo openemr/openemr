@@ -14,14 +14,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\PortalSessionPidGuard;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PaymentProcessing\PaymentPagePatients;
 use OpenEMR\PaymentProcessing\PaymentProcessing;
 
 // Will start the (patient) portal OpenEMR session/cookie.
@@ -46,6 +50,17 @@ CsrfUtils::checkCsrfInput(INPUT_GET, key: 'csrf_token', subject: 'sphere', dieOn
 
 if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
     die(xlt("Feature not activated"));
+}
+
+// The response is for the patient who is signed in to the portal, or in the clinic for a patient
+// whose payment page was opened in this session.
+$responsePid = CurrentRequest::get()->query->getString('patient_id_cc');
+if ($isPortal) {
+    PortalSessionPidGuard::assertMatchesSession($responsePid, $pid);
+} elseif (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
+    AccessDeniedHelper::deny('ACL check failed for acct/bill/write: Sphere payment response');
+} elseif (PaymentPagePatients::find($responsePid) === null) {
+    AccessDeniedHelper::deny('Sphere payment response: payment page was not opened for this patient');
 }
 ?>
 

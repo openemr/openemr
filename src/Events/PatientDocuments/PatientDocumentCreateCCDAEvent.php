@@ -13,7 +13,6 @@
 namespace OpenEMR\Events\PatientDocuments;
 
 use DateTime;
-use OpenEMR\Services\Search\DateSearchField;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class PatientDocumentCreateCCDAEvent extends Event
@@ -61,13 +60,6 @@ class PatientDocumentCreateCCDAEvent extends Event
      * @var DateTime The start date from which to include clinically relevant data for the generated CCDA.  Null if all data from the start of the system is relevant.
      */
     private $dateFrom;
-
-    /**
-     * If a dateFromSearchField is populated it will take precedence over the dateFrom field
-     *
-     * @var DateSearchField Complex date search field - The start date from which to include clinically relevant data for the generated CCDA.  Null if all data from the start of the system is relevant.
-     */
-    private $dateFromSearchField;
 
     /**
      * @var DateTime The end date to include clinically relevant data for the generated CCDA.  Null if there is no end date.

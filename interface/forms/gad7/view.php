@@ -15,11 +15,16 @@
 require_once("gad7.inc.php");  // common strings, require_once(globals.php), other includes etc
 
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Forms\Gad7Labels;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'gad7');
 
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $labels = new Gad7Labels();
@@ -34,14 +39,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 </head>
 <body class="body_top">
 <?php // read in the values from the filled in form held in db
-$obj = formFetch("form_gad7", $_GET["id"]); ?>
+$obj = formFetch("form_gad7", $formId); ?>
 <script>
 // get scores from previous saving of the form
 var gad7_score = 0;
 
 </script>
 <SCRIPT
-  src="<?php echo $rootdir;?>/forms/gad7/gad7_javasrc.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+  src="<?php echo attr($rootdir . '/forms/gad7/gad7_javasrc.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
  </script>
 
 <SCRIPT>
@@ -84,7 +89,7 @@ return ( conf );
 }
 </script>
 
-<form method=post action="<?php echo $rootdir;?>/forms/gad7/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?>" name="my_form" >
+<form method=post action="<?php echo attr($rootdir . '/forms/gad7/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')])); ?>" name="my_form" >
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <br></br>
 <span   ><font size=4><?php echo text($labels->formName); ?></font></span>

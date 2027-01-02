@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 
@@ -362,11 +363,15 @@ function edih_disp_x12trans(): string
     if ($qs === 'claim') {
         if ($ft === 'f997') {
             if ($trace && $rsptype) {
-                $fname = csv_file_by_trace($trace, $ft, $rsptype);
-                if ($fname) {
-                    $str_htm .= edih_display_text($fname, $rsptype, $trace, $err);
+                // The trace starts with the acknowledgment ISA13. The rejection data starts with
+                // the submitted ISA13 from TA1, which identifies the submitted file.
+                $icn = $err === '' ? $trace : substr($err, 0, 9);
+                if ($err !== '' && !ctype_digit($icn)) {
+                    $str_htm .= "<p>The acknowledgment has no TA1 segment, so the submitted file for " . text($trace) . " is unknown.</p>";
+                } elseif ($fname = csv_file_by_trace($icn, $ft, $rsptype)) {
+                    $str_htm .= edih_display_text($fname, $rsptype, $icn, $err !== '', $err);
                 } else {
-                    $str_htm .= "<p>Did not find " . text($trace) . " in the " . text($rsptype) . " claims table.</p>";
+                    $str_htm .= "<p>Did not find " . text($icn) . " in the " . text($rsptype) . " claims table.</p>";
                 }
 
                 // $fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
@@ -704,8 +709,6 @@ function edih_disp_clmhist(): string
 
 /**
  * function to check whether an era payment has been processed and applied
- *
- * @uses sqlQuery()
  */
 function edih_disp_era_processed(): string
 {
@@ -715,9 +718,10 @@ function edih_disp_era_processed(): string
     if ($ckno) {
         $srchval = 'ePay - ' . $ckno;
         // reference like '%".$srchval."%'"
-        $row = sqlQuery("SELECT reference, pay_total, global_amount FROM ar_session WHERE reference = ?", [$srchval]);
-        if (!empty($row)) {
-            $str_html .= "trace {$row['reference']} total \${$row['pay_total']}";
+        /** @var array{reference: string, pay_total: string, global_amount: string}|false $row */
+        $row = QueryUtils::querySingleRow("SELECT reference, pay_total, global_amount FROM ar_session WHERE reference = ?", [$srchval]);
+        if ($row !== false) {
+            $str_html .= "trace " . text($row['reference']) . " total $" . text($row['pay_total']);
             if ($row['global_amount'] === '0' || $row['global_amount'] === '0.00') {
                 $str_html .= " fully allocated";
             } else {

@@ -38,6 +38,11 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      */
     protected $batch;
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.
@@ -151,10 +156,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         if ($success) {
             $this->printToScreen(xl('HCFA Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
-            if ($this->batch->getClaims() !== []) {
-                $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
-            }
+            $this->printToScreen($this->batchFailureMessage($this->batch));
             return;
         }
 

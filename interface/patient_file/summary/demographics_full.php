@@ -36,6 +36,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\UpdateEvent;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Validators\LbfValidation;
 
 
 /** @var string $date_init */

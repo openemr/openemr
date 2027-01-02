@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated;
 
+use OpenEMR\Rx\Prescription;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Prescription;
 use ReflectionClass;
 
 #[Group('isolated')]

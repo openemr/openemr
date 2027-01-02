@@ -14,14 +14,20 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Core;
+
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\ControllerActionArguments;
 use OpenEMR\Core\ControllerInterface;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\CacheDirectory;
+use Smarty;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -31,7 +37,8 @@ use Twig\Environment as TwigEnvironment;
 class Controller extends Smarty implements ControllerInterface
 {
     /**
-     * Valid controller names mapped to class suffixes.
+     * Valid controller names mapped to the name each controller class and file
+     * is built from: <name>Controller, in controllers/C_<name>.class.php.
      *
      * TODO: Once controllers move to src/ with PSR-4 autoloading, this can be
      * replaced by checking class_exists() and instanceof ControllerInterface.
@@ -78,6 +85,7 @@ class Controller extends Smarty implements ControllerInterface
     protected $template_dir;
     public string $_current_action; // seems to be unneeded in practice
     public bool $_state;
+    /** @var array<string, mixed> Query parameters every link() carries */
     public $_args = [];
     protected $form;
     protected TwigEnvironment $twig;
@@ -189,15 +197,22 @@ class Controller extends Smarty implements ControllerInterface
     /**
      * Legacy routing that extracts controller/action from parameter order.
      *
+     * It logs each use since 8.7.0, and a release no earlier than 8.8.0 removes it.
+     * URLs should name the route instead: controller=...&action=....
+     *
      * @deprecated Use dispatch() instead for order-independent routing.
      * @param non-empty-array<string|int, mixed> $qarray
      */
     public function act(array $qarray): string
     {
-        // Extract controller (first key) and action (second key) from positional params
-        $keys = array_keys($qarray);
-        $controller = (string) $keys[0];
-        $positionalAction = (string) ($keys[1] ?? 'default');
+        [$controller, $positionalAction] = self::positionalRoute($qarray);
+
+        // Emit first: many actions send a file and exit. The log entry says which link to fix.
+        ServiceContainer::getLogger()->warning('Deprecated positional controller.php URL', [
+            'controller' => $controller,
+            'action' => $positionalAction,
+        ]);
+        Deprecation::emit('positional controller.php URLs are deprecated; use controller.php?controller=...&action=....');
 
         // Build params for dispatch()
         $params = ['controller' => $controller, 'action' => $positionalAction];
@@ -217,6 +232,34 @@ class Controller extends Smarty implements ControllerInterface
     }
 
     /**
+     * Read the route from the first two keys, as positional URLs give it.
+     *
+     * @param array<string|int, mixed> $query
+     * @return array{string, string} controller, action
+     */
+    private static function positionalRoute(array $query): array
+    {
+        $keys = array_keys($query);
+        return [(string) ($keys[0] ?? ''), (string) ($keys[1] ?? 'default')];
+    }
+
+    /**
+     * Read the route of the current request, whichever form its URL uses.
+     *
+     * @return array{string, string} controller, action
+     */
+    private static function currentRoute(): array
+    {
+        $query = CurrentRequest::get()->query->all();
+        if (!isset($query['controller'])) {
+            return self::positionalRoute($query);
+        }
+        $controller = $query['controller'];
+        $action = $query['action'] ?? null;
+        return [is_string($controller) ? $controller : '', is_string($action) ? $action : 'default'];
+    }
+
+    /**
      * Dispatch to a controller action using explicit 'controller' and 'action' parameters.
      *
      * This method provides order-independent routing and arguments. URLs should use:
@@ -232,7 +275,8 @@ class Controller extends Smarty implements ControllerInterface
         if (!isset(self::VALID_CONTROLLERS[$controllerParam])) {
             throw new BadRequestHttpException("Missing or invalid 'controller' parameter");
         }
-        $className = "C_" . self::VALID_CONTROLLERS[$controllerParam];
+        $baseName = self::VALID_CONTROLLERS[$controllerParam];
+        $className = $baseName . "Controller";
 
         // ACL check
         $this->checkControllerAcl($controllerParam);
@@ -245,7 +289,7 @@ class Controller extends Smarty implements ControllerInterface
         }
 
         // Load controller file
-        $controllerFile = OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/$className.class.php";
+        $controllerFile = OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_$baseName.class.php";
         if (!$this->i_once($controllerFile)) {
             throw new NotFoundHttpException("Unable to load controller: $className");
         }
@@ -322,43 +366,38 @@ class Controller extends Smarty implements ControllerInterface
         return '';
     }
 
-    protected function link($action = "default", $inlining = false): string
+    /**
+     * Link back to this controller for $action, carrying $this->_args and
+     * $params in the query string.
+     *
+     * When $inlining, the current action, which names a sub-controller, is kept
+     * and $action is passed to it as sub_action. The result is URL-encoded, not
+     * HTML- or JS-escaped.
+     *
+     * @param array<string, mixed> $params
+     */
+    protected function link(string $action = 'default', bool $inlining = false, array $params = []): string
     {
-         $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
-         $link = array_shift($url_parts);
-         // print_r($url_parts);
+        $path = explode('?', CurrentRequest::get()->server->getString('REQUEST_URI'), 2)[0];
+        [$controller, $currentAction] = self::currentRoute();
+        $route = $inlining
+            ? ['controller' => $controller, 'action' => $currentAction, 'sub_action' => $action]
+            : ['controller' => $controller, 'action' => $action];
 
-        $inline_arg = '';
-        $first_part = $url_parts[0] ?? '';
-        if (!str_contains($first_part, "=")) {
-            $inline_arg = $first_part;
-            $url_parts[0] = $action;
-        } else {
-            array_unshift($url_parts, $action);
-        }
-
-        if ($inlining) {
-            $link .= "&" . urlencode($inline_arg);
-            $link .= "&action=" . urlencode((string) $url_parts[0]);
-        } else {
-            $link .= "&" . urlencode((string) $url_parts[0]);
-        }
-
-        foreach ($this->_args as $arg_name => $arg) {
-            $link .= "&" . urlencode((string) $arg_name) . "=" . urlencode((string) $arg);
-        }
-
-            $link .= "&";
-            return  $link;
+        return $path . '?' . QueryString::buildUntyped(array_merge($route, $this->_args, $params));
     }
 
     /**
-     * @param mixed $action
-     * @param mixed $inlining
+     * @param string $action
+     * @param bool $inlining
      */
     #[\Deprecated('use link(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
     protected function _link($action = "default", $inlining = false): string // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
     {
-        return $this->link($action, $inlining);
+        // Callers of the old name append "key=value" to the result, so it still ends in "&".
+        return $this->link($action, $inlining) . '&';
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Controller::class, 'Controller');

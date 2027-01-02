@@ -10,9 +10,11 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Hl7\ParserHl7V2;
 
-class C_Hl7 extends Controller
+class Hl7Controller extends Controller
 {
     public function __construct()
     {
@@ -37,3 +39,6 @@ class C_Hl7 extends Controller
         return;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Hl7Controller::class, 'C_Hl7');

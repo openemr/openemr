@@ -19,6 +19,7 @@
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,7 +37,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
 ?>
 <?php $edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');?>
-<?php $edit_encounter = AclMain::aclCheckCore("groups", "glog", false, 'write');?>
+<?php $edit_encounter = AclMain::aclCheckCore("groups", "glog", false, 'write') && FormAclGuard::mayAdd('newGroupEncounter');?>
 <?php $view = AclMain::aclCheckCore("groups", "gadd", false, 'view');?>
 
 <?php require 'header.php'; ?>
@@ -271,7 +272,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
     function refreshme() {
         top.restoreSession();
-        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?> + '/interface/therapy_groups/index.php?method=groupParticipants&group_id=' + <?php echo js_url($groupId); ?> + '&csrf_token_form=' + <?php echo js_url($csrfToken); ?>;
+        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/therapy_groups/index.php?' . QueryString::build(['method' => 'groupParticipants', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken])); ?>;
     }
 
     function newGroup(){

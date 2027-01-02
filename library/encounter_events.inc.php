@@ -9,7 +9,9 @@
  * @author    Eldho Chacko <eldho@zhservices.com>
  * @author    Paul Simon K <paul@zhservices.com>
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -317,8 +319,10 @@ function check_event_exist($eid)
 // $args is mainly filled with content from the POST http var
 /**
  * @param array<mixed> $args
+ * @param bool $track false leaves out the Flow Board row, whose listeners hear of the appointment.
+ *                    A caller that inserts inside a transaction adds it after the commit.
  */
-function InsertEvent($args, $from = 'general')
+function InsertEvent($args, string $from = 'general', bool $track = true): ?int
 {
     $pc_recurrtype = '0';
     if (!empty($args['form_repeat']) || !empty($args['days_every_week'])) {
@@ -333,9 +337,9 @@ function InsertEvent($args, $from = 'general')
     $form_room = empty($args['form_room']) ? '' : $args['form_room'];
     $form_gid = empty($args['form_gid']) ? '' : $args['form_gid'];
     ;
-    if ($from == 'general') {
+    if ($from === 'general') {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $pc_eid = sqlInsert(
+        $pc_eid = QueryUtils::sqlInsert(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, pc_time, pc_hometext, " .
             "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
@@ -350,14 +354,15 @@ function InsertEvent($args, $from = 'general')
         );
 
             // Manage tracker status.
-        if (!empty($form_pid)) {
+        if ($track && !in_array($form_pid, ['', '0'], true)) {
             manage_tracker_status($args['event_date'], $args['starttime'], $pc_eid, $form_pid, $session->get('authUser'), $args['form_apptstatus'], $args['form_room']);
         }
 
             OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); // used by manage tracker module to set correct encounter in tracker when check in
 
             return $pc_eid;
-    } elseif ($from == 'payment') {
+    }
+    if ($from === 'payment') {
         sqlStatement(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
@@ -375,6 +380,7 @@ function InsertEvent($args, $from = 'general')
             $args['followup_interval'] ?? null]
         );
     }
+    return null;
 }
 //================================================================================================================
 /**

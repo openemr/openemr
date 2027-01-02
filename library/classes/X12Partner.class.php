@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
 class X12Partner extends ORDataObject
@@ -549,3 +551,6 @@ class X12Partner extends ORDataObject
         return $this->x12_attachment_endpoint;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(X12Partner::class, 'X12Partner');

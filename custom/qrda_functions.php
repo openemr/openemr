@@ -266,12 +266,10 @@ function getPatData($patient_id)
 
 function getUsrDataCheck($provider_id)
 {
-    $userRow = [];
     if ($provider_id != "") {
-        $userRow = sqlQuery("SELECT facility, facility_id, federaltaxid, npi, phone,fname, lname FROM users WHERE id= ?", [$provider_id]);
+        return sqlQuery("SELECT facility, facility_id, federaltaxid, npi, phone,fname, lname FROM users WHERE id= ?", [$provider_id]);
     }
-
-    return $userRow;
+    return [];
 }
 
 function getFacilDataChk($facility_id)

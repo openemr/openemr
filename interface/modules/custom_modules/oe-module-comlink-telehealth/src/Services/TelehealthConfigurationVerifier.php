@@ -17,13 +17,10 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Util\TelehealthAuthUtils;
-use GuzzleHttp\Client;
 use Psr\Log\LoggerInterface;
 
 class TelehealthConfigurationVerifier
 {
-    private readonly Client $httpClient;
-
     private readonly TeleHealthRemoteRegistrationService $telehealthRegistration;
 
 
@@ -33,7 +30,6 @@ class TelehealthConfigurationVerifier
         private readonly TeleHealthUserRepository $userRepository,
         private readonly TelehealthGlobalConfig $config
     ) {
-        $this->httpClient = new Client();
         $this->telehealthRegistration = $this->provisioningService->getRemoteRegistrationService();
     }
 
@@ -94,12 +90,10 @@ class TelehealthConfigurationVerifier
             $didActivate = $this->telehealthRegistration->resumeUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());
             if ($didActivate) {
                 return $providerTelehealthSettings;
-            } else {
-                throw new TelehealthProvisioningServiceRequestException("Could not activate user " . $user['id'] . ' with username ' . $user['username']);
             }
-        } else {
-            throw new TelehealthProvisioningServiceRequestException("Could not suspend user " . $user['id'] . ' with username ' . $user['username']);
+            throw new TelehealthProvisioningServiceRequestException("Could not activate user " . $user['id'] . ' with username ' . $user['username']);
         }
+        throw new TelehealthProvisioningServiceRequestException("Could not suspend user " . $user['id'] . ' with username ' . $user['username']);
     }
 
     private function getVerifyBridgeSettings(TeleHealthUser $user): array

@@ -14,10 +14,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\ProcedureOrder;
 
-use Document;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Documents\UploadedDocumentStore;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\ProcedureOrder\RequisitionException;
 use OpenEMR\Services\ProcedureOrder\RequisitionFiling;
 use PHPUnit\Framework\Attributes\DataProvider;

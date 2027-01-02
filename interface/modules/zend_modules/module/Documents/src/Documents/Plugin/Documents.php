@@ -16,6 +16,7 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
@@ -44,12 +45,12 @@ class Documents extends AbstractPlugin
     {
         // Load the document's owning pid first so retrieve_action()'s
         // pid-vs-document check actually runs. An empty $patient_id string
-        // trips an escape hatch in C_Document::retrieve_action() that
+        // trips an escape hatch in DocumentController::retrieve_action() that
         // collapses the ownership assertion to 0===0 — defense in depth
         // against a controller that forgets its own ownership gate.
-        $d = new \Document((int) $documentId);
+        $d = new Document((int) $documentId);
         $foreignId = (int) $d->get_foreign_id();
-        $obj = new \C_Document();
+        $obj = new \DocumentController();
         $obj->onReturnRetrieveKey();
         $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
         return is_string($content) ? $content : '';
@@ -83,7 +84,7 @@ class Documents extends AbstractPlugin
         foreach ($result as $row) {
             $documentId = is_numeric($row['id']) ? (int) $row['id'] : 0;
             // Reading one the user may not open would end the request, and with it the whole page.
-            if (!(new \Document($documentId))->can_access()) {
+            if (!(new Document($documentId))->can_access()) {
                 continue;
             }
             $content = self::getDocument($documentId);

@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+class Amc302eNumerator implements AmcFilterIF
+{
+    public function getTitle(): string
+    {
+        return "AMC_302e Numerator";
+    }
+
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
+    {
+        // Have at least one entry or an indication that no problems are known for the
+        // patient recorded as structured data.
+        //  (true if an entry in lists_touch or an active entry in lists)
+        $firstCheck = sqlQuery("SELECT * FROM `lists_touch` WHERE `pid`=? AND `type`=?", [$patient->id,'allergy']);
+        $secondCheck = sqlQuery("SELECT * FROM `lists` WHERE `activity`='1' AND `pid`=? AND `type`=?", [$patient->id,'allergy']);
+        return !(empty($firstCheck)) || !(empty($secondCheck));
+    }
+}
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc302eNumerator::class, 'AMC_302e_Numerator');

@@ -18,7 +18,6 @@ use Application\Listener\Listener;
 use Application\Model\ApplicationTable;
 use Application\Plugin\CommonPlugin;
 use Carecoordination\Model\CarecoordinationTable;
-use Document;
 use Documents\Controller\DocumentsController;
 use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
@@ -34,6 +33,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\ClinicalDocumentImportGuard;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
@@ -448,7 +448,6 @@ class CarecoordinationController extends AbstractActionController
         // the caller is binding a target pid; isAuditMasterAccessible()
         // already proved the caller is patient-authorized for pidInt.
         $writePid = $storedPid > 0 ? $storedPid : $pidInt;
-
         if ($setval === 'approve') {
             if ($verifiedDocId <= 0) {
                 AccessDeniedHelper::deny('CarecoordinationController::revandapprove approve: audit_master has no linked document');
@@ -489,7 +488,9 @@ class CarecoordinationController extends AbstractActionController
             return $this->redirect()->toRoute('carecoordination', [
                 'controller' => 'Carecoordination',
                 'action' => 'upload']);
-        } elseif ($setval === 'discard') {
+        }
+
+        if ($setval === 'discard') {
             $this->getCarecoordinationTable()->discardCCDAData(['audit_master_id' => $amidInt]);
             [$authUser, $authProvider] = $this->auditIdentity();
             EventAuditLogger::getInstance()->newEvent(

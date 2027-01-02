@@ -1,8 +1,22 @@
 <?php
 
+/**
+ * Locates and loads eCQM measure definitions.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\Filesystem\Filesystem;
 
 class MeasureService
 {
@@ -64,6 +78,9 @@ class MeasureService
         ];
     }
 
+    /**
+     * @return list<array<mixed>>
+     */
     public static function fetchAllMeasuresArray($measures = []): array
     {
         $measureObjects = [];
@@ -73,14 +90,26 @@ class MeasureService
         return $measureObjects;
     }
 
+    /**
+     * Reads a measure definition, decoded or as raw JSON text.
+     *
+     * @return ($assoc is true ? array<mixed> : string)
+     * @throws \Symfony\Component\Filesystem\Exception\IOException when the measure file cannot be read
+     * @throws \JsonException when the measure file is not valid JSON
+     * @throws \UnexpectedValueException when the measure file does not hold a JSON object or array
+     */
     public static function fetchMeasureJson($measure, $assoc = true)
     {
         $measureFiles = MeasureService::fetchMeasureFiles($measure);
-        $json = file_get_contents($measureFiles['measure']);
-        if ($assoc) {
-            return json_decode($json, true);
+        $json = (new Filesystem())->readFile($measureFiles['measure']);
+        if (!$assoc) {
+            return $json;
         }
-        return $json;
+        $decoded = Json::decode($json);
+        if (!is_array($decoded)) {
+            throw new \UnexpectedValueException('Measure file does not hold a JSON object: ' . $measureFiles['measure']);
+        }
+        return $decoded;
     }
 
     /**

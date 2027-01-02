@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -441,7 +442,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 </head>
 <body onload="<?php echo $body_onload_code; ?>" >
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
-        <form name='new_transaction' method='post' action='add_transaction.php?transid=<?php echo attr_url((string) $transid); ?>' onsubmit='return validate(this)'>
+        <form name='new_transaction' method='post' action='<?php echo attr('add_transaction.php?' . QueryString::buildUntyped(['transid' => $transid])); ?>' onsubmit='return validate(this)'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type='hidden' name='mode' value='add' />
             <input type='hidden' name='<?php echo attr(ReferralFormLoaded::REPLY_DATE_FIELD); ?>' value='<?php echo attr(is_array($trow) && is_string($trow['reply_date'] ?? null) ? $trow['reply_date'] : ''); ?>' />

@@ -253,16 +253,10 @@ $endDate = $_GET['endDate'] ?? date('m/d/Y');
                 echo '<div class="alert alert-danger" role="alert">' . xlt("End date must be after start date!") . '</div>';
                 exit;
             }
-        }
-        if (isset($_GET['archive'])) {
-        }
-
-        if (isset($_GET['search'])) {
             // Delete all entries older than 60 days
             $until = date('Y-m-d', strtotime('-60 days'));
             $sql = "DELETE FROM `weno_download_log` WHERE `created_at` < ?";
             sqlStatement($sql, [$until . ' 00:00:00']);
-
             $sql = "SELECT `id`, `value`, `status`, `created_at` FROM `weno_download_log` WHERE `created_at` BETWEEN ? AND ? ORDER BY `created_at` DESC, `id` DESC";
             $result = sqlStatement($sql, [$fmtStartDate . ' 00:00:00', $fmtEndDate . ' 23:59:59']);
             // Display logs in a table

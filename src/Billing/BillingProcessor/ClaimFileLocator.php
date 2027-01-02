@@ -22,6 +22,8 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 class ClaimFileLocator
 {
@@ -29,6 +31,7 @@ class ClaimFileLocator
 
     public function __construct(
         private readonly ?ManagerInterface $storageManager = null,
+        private readonly Filesystem $localFilesystem = new Filesystem(),
     ) {
     }
 
@@ -106,8 +109,11 @@ class ClaimFileLocator
         }
 
         if ($contents === null && $localPath !== null) {
-            $read = file_get_contents($localPath);
-            $contents = $read === false ? null : $read;
+            try {
+                $contents = $this->localFilesystem->readFile($localPath);
+            } catch (IOException) {
+                $contents = null;
+            }
         }
 
         if ($contents === null) {

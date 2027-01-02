@@ -21,7 +21,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/DbRow/Signable.p
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Factory.php';
 
-class Encounter_Signable extends DbRow_Signable implements SignableIF
+class EncounterSignable extends DbRowSignable implements SignableIF
 {
     public function __construct(private $_encounterId)
     {
@@ -43,7 +43,7 @@ class Encounter_Signable extends DbRow_Signable implements SignableIF
         $data = [];
         $res = sqlStatement($encStatement, [ $this->_encounterId ]);
         while ($encRow = sqlFetchArray($res)) {
-            $formFactory = new Form_Factory($encRow['id'], $encRow['formdir'], $this->_encounterId);
+            $formFactory = new FormFactory($encRow['id'], $encRow['formdir'], $this->_encounterId);
             $signable = $formFactory->createSignable();
             $data[] = $signable->getData();
         }
@@ -53,11 +53,12 @@ class Encounter_Signable extends DbRow_Signable implements SignableIF
 
     public function isLocked()
     {
-        $locked = false;
         if (OEGlobalsBag::getInstance()->getBoolean('lock_esign_all')) {
-            $locked = parent::isLocked();
+            return parent::isLocked();
         }
-
-        return $locked;
+        return false;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterSignable::class, 'ESign\\Encounter_Signable');

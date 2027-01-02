@@ -1,0 +1,100 @@
+---
+name: remark-breaks
+version: 4.0.0
+type: npm
+summary: remark plugin to add break support, without needing spaces
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][license] © [Titus Wormer][author]
+
+    <!-- Definitions -->
+
+    [build-badge]: https://github.com/remarkjs/remark-breaks/workflows/main/badge.svg
+
+    [build]: https://github.com/remarkjs/remark-breaks/actions
+
+    [coverage-badge]: https://img.shields.io/codecov/c/github/remarkjs/remark-breaks.svg
+
+    [coverage]: https://codecov.io/github/remarkjs/remark-breaks
+
+    [downloads-badge]: https://img.shields.io/npm/dm/remark-breaks.svg
+
+    [downloads]: https://www.npmjs.com/package/remark-breaks
+
+    [size-badge]: https://img.shields.io/bundlejs/size/remark-breaks
+
+    [size]: https://bundlejs.com/?q=remark-breaks
+
+    [sponsors-badge]: https://opencollective.com/unified/sponsors/badge.svg
+
+    [backers-badge]: https://opencollective.com/unified/backers/badge.svg
+
+    [collective]: https://opencollective.com/unified
+
+    [chat-badge]: https://img.shields.io/badge/chat-discussions-success.svg
+
+    [chat]: https://github.com/remarkjs/remark/discussions
+
+    [npm]: https://docs.npmjs.com/cli/install
+
+    [esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [esmsh]: https://esm.sh
+
+    [health]: https://github.com/remarkjs/.github
+
+    [contributing]: https://github.com/remarkjs/.github/blob/main/contributing.md
+
+    [support]: https://github.com/remarkjs/.github/blob/main/support.md
+
+    [coc]: https://github.com/remarkjs/.github/blob/main/code-of-conduct.md
+
+    [license]: license
+
+    [author]: https://wooorm.com
+
+    [hast]: https://github.com/syntax-tree/hast
+
+    [mdast-break]: https://github.com/syntax-tree/mdast#break
+
+    [rehype]: https://github.com/rehypejs/rehype
+
+    [remark]: https://github.com/remarkjs/remark
+
+    [typescript]: https://www.typescriptlang.org
+
+    [unified]: https://github.com/unifiedjs/unified
+
+    [unified-transformer]: https://github.com/unifiedjs/unified#transformer
+
+    [wiki-xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+
+    [api-remark-breaks]: #unifieduseremarkbreaks
+notices: []

@@ -18,6 +18,7 @@ namespace MedExApi;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\VersionService;
@@ -243,7 +244,7 @@ class Practice extends Base
         if (!is_array($data)) {
          //   return false; //throw new InvalidProductException('Invalid practice information');
         }
-        $this->curl->setUrl($this->MedEx->getUrl('custom/addpractice&token=' . $token));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/addpractice', ['token' => $token]));
         $this->curl->setData($fields2);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
@@ -282,7 +283,7 @@ class Practice extends Base
             $fields3['MedEx_lastupdated']   = $urow['MedEx_lastupdated'];
             $fields3['ME_providers']        = $urow['ME_providers'];
         }
-        $this->curl->setUrl($this->MedEx->getUrl('custom/sync_responses&token=' . $token . '&id=' . $urow['MedEx_id']));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/sync_responses', ['token' => $token, 'id' => $urow['MedEx_id']]));
         $this->curl->setData($fields3);
         $this->curl->makeRequest();
         $responses = $this->curl->getResponse();
@@ -298,7 +299,7 @@ class Practice extends Base
         $sqlUPDATE = "UPDATE medex_prefs SET MedEx_lastupdated=utc_timestamp()";
         sqlStatement($sqlUPDATE);
         if ($tell_MedEx['DELETE_MSG']) {
-            $this->curl->setUrl($this->MedEx->getUrl('custom/remMessaging&token=' . $token . '&id=' . $urow['MedEx_id']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/remMessaging', ['token' => $token, 'id' => $urow['MedEx_id']]));
             $this->curl->setData($tell_MedEx['DELETE_MSG']);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -308,10 +309,11 @@ class Practice extends Base
         } else {
             $response['success']['message'] = xlt("No new messages on") . " MedEx.";
         }
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -991,12 +993,7 @@ class Events extends Base
                                     " . $frequency . "
                                     " . $no_dupes . "
                                 ORDER BY cal.pc_eventDate,cal.pc_startTime";
-                try {
-                    $result = sqlStatement($sql_GOGREEN, $escapedArr);
-                } catch (\Throwable) {
-                    $this->MedEx->logging->log_this($sql_GOGREEN);
-                    exit;
-                }
+                $result = sqlStatement($sql_GOGREEN, $escapedArr);
                 while ($appt = sqlFetchArray($result)) {
                     [$response, $results] = $this->MedEx->checkModality($event, $appt, $icon);
                     if ($results == false) {
@@ -1180,14 +1177,15 @@ class Events extends Base
      */
     private function process_deletes($token, array $data)
     {
-        $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls&token=' . $token));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls', ['token' => $token]));
         $this->curl->setData($data);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -1212,7 +1210,7 @@ class Events extends Base
                                 WHERE msg_pc_eid=? AND campaign_uid=? AND msg_type=? AND msg_reply='To Send'";
             sqlQuery($sqlUPDATE, [$appt['reply'],$appt['extra'],$appt['pc_eid'],$appt['C_UID'], $appt['M_type']]);
             if (count($data['appts']) > '100') {
-                $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
+                $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts', ['token' => $token]));
                 $this->curl->setData($data);
                 $this->curl->makeRequest();
                 $response = $this->curl->getResponse();
@@ -1223,15 +1221,16 @@ class Events extends Base
         // when the count lands exactly on a batch boundary, the last batch has already
         // gone out and $response holds its reply
         if ($data['appts'] !== []) {
-            $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts', ['token' => $token]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
         }
-
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -1386,14 +1385,13 @@ class Events extends Base
         define('REPEAT_EVERY_YEAR', 3);
         define('REPEAT_EVERY_WORK_DAY', 4);
         define('REPEAT_DAYS_EVERY_WEEK', 6);
-
         if ($t == REPEAT_EVERY_DAY) {
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + $f), $y));
-        } elseif ($t == REPEAT_EVERY_WORK_DAY) {
+        }
+        if ($t == REPEAT_EVERY_WORK_DAY) {
             // a workday is defined as Mon,Tue,Wed,Thu,Fri
             // repeating on every or Nth work day means to not include
             // weekends (Sat/Sun) in the increment... tricky
-
             // ugh, a day-by-day loop seems necessary here, something where
             // we can check to see if the day is a Sat/Sun and increment
             // the frequency count so as to ignore the weekend. hmmmm....
@@ -1404,7 +1402,6 @@ class Events extends Base
                     $f++;
                 }
             }
-
             // and finally make sure we haven't landed on a end week days
             // adjust as necessary
             $nextWorkDOW = date('w', mktime(0, 0, 0, $m, ($d + $f), $y));
@@ -1418,13 +1415,18 @@ class Events extends Base
                 $f++;
             }
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + $f), $y));
-        } elseif ($t == REPEAT_EVERY_WEEK) {
+        }
+        if ($t == REPEAT_EVERY_WEEK) {
             return date('Y-m-d', mktime(0, 0, 0, $m, ($d + (7 * $f)), $y));
-        } elseif ($t == REPEAT_EVERY_MONTH) {
+        }
+        if ($t == REPEAT_EVERY_MONTH) {
             return date('Y-m-d', mktime(0, 0, 0, ($m + $f), $d, $y));
-        } elseif ($t == REPEAT_EVERY_YEAR) {
+        }
+        if ($t == REPEAT_EVERY_YEAR) {
             return date('Y-m-d', mktime(0, 0, 0, $m, $d, ($y + $f)));
-        } elseif ($t == REPEAT_DAYS_EVERY_WEEK) {
+        }
+
+        if ($t == REPEAT_DAYS_EVERY_WEEK) {
             $old_appointment_date = date('Y-m-d', mktime(0, 0, 0, $m, $d, $y));
             $next_appointment_date = getTheNextAppointment($old_appointment_date, $f);
             return $next_appointment_date;
@@ -3114,7 +3116,7 @@ class Display extends Base
             $fields['list_hits']  = $responseA['list_hits'];
         }
 
-        $this->curl->setUrl($this->MedEx->getUrl('custom/SMS_bot&token=' . $logged_in['token'] . "&r=" . $logged_in['display']));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/SMS_bot', ['token' => $logged_in['token'], 'r' => $logged_in['display']]));
         $this->curl->setData($fields);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
@@ -3176,7 +3178,7 @@ class Display extends Base
                 $data['list'][] = $hit;
                 $pid_list[] = $hit['pid'];
             }
-            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat&token=' . $logged_in['token']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat', ['token' => $logged_in['token']]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -3185,14 +3187,15 @@ class Display extends Base
         } else {
             $sqlSync = "SELECT * FROM patient_data WHERE pid=?";
             $data = sqlQuery($sqlSync, [$pid]);
-            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat&token=' . $logged_in['token']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat', ['token' => $logged_in['token']]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
         }
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return $this->lastError;
@@ -3512,7 +3515,8 @@ class Setup extends Base
         $response = $this->curl->getResponse();
         if (isset($response['success'])) {
             return $response;
-        } elseif (isset($response['error'])) {
+        }
+        if (isset($response['error'])) {
             $this->lastError = $response['error'];
         }
         return false;
@@ -3531,7 +3535,7 @@ class MedEx
     public $display;
     public $setup;
     private $cookie;
-    private $url;
+    private readonly string $url;
 
     public function __construct($url, $sessionFile = 'cookiejar_MedExAPI')
     {
@@ -3650,9 +3654,12 @@ class MedEx
         $info['running'] = $back['running'];
         return $info;
     }
-    public function getUrl($method): string
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function getUrl(string $method, array $params = []): string
     {
-        return $this->url . $method;
+        return QueryString::appendUntyped($this->url . $method, $params);
     }
 
     public function checkModality($event, $appt, $icon = ''): array

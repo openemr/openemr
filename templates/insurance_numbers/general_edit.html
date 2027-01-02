@@ -30,7 +30,7 @@
         {foreach name=inums item=num_set from=$provider->get_insurance_numbers()}
             <tr>
                 <td valign="middle">
-                    <a href="{$CURRENT_ACTION}action=edit&id={$num_set->get_id()|attr_url}&showform=true" onclick="top.restoreSession()">
+                    <a href="{$CURRENT_ACTION}sub_action=edit&id={$num_set->get_id()|attr_url}&showform=true" onclick="top.restoreSession()">
                         {$num_set->get_insurance_company_name()|text}&nbsp;
                     </a>
                 </td>
@@ -46,7 +46,7 @@
 
         <tr>
           <td style="border-style:none;" colspan="5">
-            <a href="{$CURRENT_ACTION}action=edit&id=&provider_id={$provider->get_id()|attr_url}&showform=true" class="btn btn-secondary btn-add" onclick="top.restoreSession()">{xlt t='Add New'}</a>
+            <a href="{$CURRENT_ACTION}sub_action=edit&id=&provider_id={$provider->get_id()|attr_url}&showform=true" class="btn btn-secondary btn-add" onclick="top.restoreSession()">{xlt t='Add New'}</a>
         </td>
       </tr>
     </table>
@@ -117,7 +117,7 @@
                         {xlt t='Save'}
                     </a>
                 {/if}
-                <a href="controller.php?practice_settings&insurance_numbers&action=list" class="btn btn-link btn-cancel" onclick="top.restoreSession()">
+                <a href="controller.php?controller=practice_settings&action=insurance_numbers&sub_action=list" class="btn btn-link btn-cancel" onclick="top.restoreSession()">
                     {xlt t='Cancel'}
                 </a>
             </div>

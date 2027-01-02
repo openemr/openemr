@@ -191,7 +191,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $fhirCodeType The code to lookup
      * @return the code value if found, otherwise null
      */
-    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, string $fhirCodeType): ?string
+    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, string $fhirCodeType): string
     {
         $codeValue = null;
 

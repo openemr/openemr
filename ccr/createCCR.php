@@ -7,14 +7,18 @@
  * @link      https://www.open-emr.org
  * @author    Garden State Health Systems <http://www.gshsys.com/>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010 Garden State Health Systems <http://www.gshsys.com/>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -135,17 +139,21 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
 
     $ccr->preserveWhiteSpace = false;
     $ccr->formatOutput = true;
-
     if ($raw == "yes") {
         // simply send the xml to a textarea (nice debugging tool)
         echo "<textarea rows='35' cols='500' style='width:95%' readonly>";
         echo $ccr->saveXml();
         echo "</textarea>";
         return;
-    } elseif ($raw == "hybrid") {
-// send a file that contains a hybrid file of the raw xml and the xsl stylesheet
+    }
+
+    if ($raw == "hybrid") {
+        // send a file that contains a hybrid file of the raw xml and the xsl stylesheet
         createHybridXML($ccr);
-    } elseif ($raw == "pure") {
+        return;
+    }
+
+    if ($raw == "pure") {
 // send a zip file that contains a separate xml data file and xsl stylesheet
         if (! (class_exists('ZipArchive'))) {
                         displayError(xl("ERROR: Missing ZipArchive PHP Module"));
@@ -189,16 +197,18 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
 
         displayError(xl("ERROR: Unable to Create Zip Archive."));
         return;
-    } elseif (str_starts_with((string) $raw, "send")) {
+    }
+
+    if (str_starts_with((string) $raw, "send")) {
         $recipient = trim(stripslashes(substr((string) $raw, 5)));
         $ccd_out = $ccr->saveXml();
         $result = transmitCCD($pid, $ccd_out, $recipient, $requested_by, "CCR");
         echo htmlspecialchars($result, ENT_NOQUOTES);
         return;
-    } else {
-        header("Content-type: application/xml");
-            echo $ccr->saveXml();
     }
+
+    header("Content-type: application/xml");
+    echo $ccr->saveXml();
 }
 
 function viewCCD($ccr, $raw = "no", $requested_by = ""): void
@@ -372,8 +382,8 @@ function createHybridXML($ccr): void
     echo $main_xml;
 }
 
-if ($_POST['ccrAction']) {
-    $raw = $_POST['raw'];
+if (InputString::of(CurrentRequest::get()->request, 'ccrAction')) {
+    $raw = InputString::of(CurrentRequest::get()->request, 'raw');
   /* If transmit requested, fail fast if the recipient address fails basic validation */
     if (str_starts_with((string) $raw, "send")) {
         $send_to = trim(stripslashes(substr((string) $raw, 5)));
@@ -382,8 +392,8 @@ if ($_POST['ccrAction']) {
             return;
         }
 
-        createCCR($_POST['ccrAction'], $raw, $_POST['requested_by']);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw, InputString::of(CurrentRequest::get()->request, 'requested_by'));
     } else {
-        createCCR($_POST['ccrAction'], $raw);
+        createCCR(InputString::of(CurrentRequest::get()->request, 'ccrAction'), $raw);
     }
 }

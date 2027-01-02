@@ -16,6 +16,7 @@
  */
 
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Pdf\PdfLabel;
 
 require_once("../globals.php");
 

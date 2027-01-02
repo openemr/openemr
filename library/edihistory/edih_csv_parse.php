@@ -1064,6 +1064,7 @@ function edih_997_csv_data($obj997): array
             $rspsttype = '';
             $bht03syn = '';
             $err_seg = '';
+            $errorTrace = '';
             $ptname = '';
             $svcdate = '';
             $have_pt = false;
@@ -1094,6 +1095,10 @@ function edih_997_csv_data($obj997): array
                     $rspsttype = csv_file_type($sar[1]);
                     $rspstn = $sar[2];
                     $bht03syn = sprintf("%s%04d", $isaicn, $rspstn);
+                    // Preserve the submitted transaction identity for highlighting;
+                    // retain the historical trace separately for metadata lookup.
+                    $errorTrace = (is_string($bticn) && strlen($bticn) === 9 ? $bticn : '         ')
+                        . $rspstn;
                     $iserr = false;
                     $err_seg = '';
                     $have_pt = false;
@@ -1109,7 +1114,7 @@ function edih_997_csv_data($obj997): array
                     $loopid = '2100';
                     $ctx_ct = 0;
                     //
-                    $err_seg .= ($err_seg) ? '' : $bht03syn . '*IK3*';    // ISA13+ST02 * invalid segment ID
+                    $err_seg .= ($err_seg) ? '' : $errorTrace . '*IK3';     // ISA13+ST02 * invalid segment ID
                     $err_seg .= (isset($sar[1])) ? '*' . $sar[1] : '*';
                     $err_seg .= (isset($sar[2])) ? '*' . $sar[2] : '*';   // segment position
                     //$err_seg .= (isset($sar[3])) ? '*'.$sar[3] : '*';   // loop, first 4 characters
@@ -1191,24 +1196,23 @@ function edih_997_csv_data($obj997): array
                     $sar = explode($de, (string) $seg);
                     if ($sar[1] == 'A') {
                         continue;
-                    } else {
-                        $rej_ct++;
-                        //
-                        $cdx = count($ret_ar[$icn]['claim']);
-                        //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
-                        $ret_ar[$icn]['claim'][$cdx]['PtName'] = $ptname;
-                        $ret_ar[$icn]['claim'][$cdx]['RspDate'] = $svcdate;
-                        //
-                        $ret_ar[$icn]['claim'][$cdx]['Trace'] = $bht03syn;
-                        $ret_ar[$icn]['claim'][$cdx]['Status'] = $sar[1];
-                        $ret_ar[$icn]['claim'][$cdx]['Control'] = $icn;
-                        $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
-                        $ret_ar[$icn]['claim'][$cdx]['RspType'] = $rspsttype;
-                        //
-                        $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg;
-                        //
-                        // AK502 = Code indicating implementation error found based on the syntax editing of a transaction set
                     }
+                    $rej_ct++;
+                    //
+                    $cdx = count($ret_ar[$icn]['claim']);
+                    //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
+                    $ret_ar[$icn]['claim'][$cdx]['PtName'] = $ptname;
+                    $ret_ar[$icn]['claim'][$cdx]['RspDate'] = $svcdate;
+                    //
+                    $ret_ar[$icn]['claim'][$cdx]['Trace'] = $bht03syn;
+                    $ret_ar[$icn]['claim'][$cdx]['Status'] = $sar[1];
+                    $ret_ar[$icn]['claim'][$cdx]['Control'] = $icn;
+                    $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
+                    $ret_ar[$icn]['claim'][$cdx]['RspType'] = $rspsttype;
+                    //
+                    $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg;
+                    //
+                    // AK502 = Code indicating implementation error found based on the syntax editing of a transaction set
                 }
 
                 //

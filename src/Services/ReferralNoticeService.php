@@ -21,10 +21,10 @@ declare(strict_types=1);
 namespace OpenEMR\Services;
 
 use Doctrine\DBAL\Exception as DbalException;
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Referral\ReferralDirectNoticeEvent;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;

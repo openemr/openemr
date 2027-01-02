@@ -28,11 +28,12 @@ class ExportTableDataFilterer
         $xpathColumnsToExclude = $metaNode->xpath("//table[@name='" . $tableDef->table . "']/column[@exclude='true']");
         if (!empty($xpathColumnsToExclude)) {
             $columns = $tableDef->getColumnNames();
-            $hashMap = array_combine($columns, $columns);
+            // Quote the names, because some may be reserved words. They come from the table itself.
+            $hashMap = array_combine($columns, array_map(static fn(string $column): string => "`$column`", $columns));
             foreach ($xpathColumnsToExclude as $excludeColumn) {
                 $columnName = (string)($excludeColumn->attributes()['name']) ?? "";
                 if (!empty($columnName) && !empty($hashMap[$columnName])) {
-                    $hashMap[$columnName] = "null as " . $columnName;
+                    $hashMap[$columnName] = "null as `$columnName`";
                 }
             }
             $selectClause = implode(',', $hashMap);

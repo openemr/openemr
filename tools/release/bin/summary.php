@@ -73,7 +73,7 @@ use Twig\Loader\FilesystemLoader;
             return 1;
         }
 
-        $templateDir = dirname(__DIR__) . '/templates';
+        $templateDir = __DIR__ . '/../templates';
         $templateFile = "{$type}-summary.md.twig";
         if (!file_exists("{$templateDir}/{$templateFile}")) {
             $output->writeln("<error>Template not found: {$templateFile}</error>");

@@ -467,7 +467,9 @@ final readonly class CalendarViewModel
         if (($event['patient_has_picture'] ?? null) === false) {
             return $webroot . '/public/images/patient-picture-default.png';
         }
-        return $webroot . '/controller.php?document&retrieve&' . QueryString::build([
+        return $webroot . '/controller.php?' . QueryString::build([
+            'controller' => 'document',
+            'action' => 'retrieve',
             'patient_id' => $patientIdAttr,
             'document_id' => '-1',
             'as_file' => 'false',

@@ -9,10 +9,14 @@
  */
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\TreeMenu\TreeMenu;
+use OpenEMR\Common\TreeMenu\TreeMenuDhtml;
+use OpenEMR\Common\TreeMenu\TreeNode;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 
-class C_DocumentCategory extends Controller
+class DocumentCategoryController extends Controller
 {
     public $document_categories;
     public $tree;
@@ -24,8 +28,8 @@ class C_DocumentCategory extends Controller
         parent::__construct();
         $this->document_categories = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . ($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&document_category&");
-        $this->link = OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document_category&";
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=document_category&");
+        $this->link = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document_category&";
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->assign("V_JS_INCLUDES", OEGlobalsBag::getInstance()->get('v_js_includes'));
 
@@ -42,12 +46,14 @@ class C_DocumentCategory extends Controller
     {
         $icon         = 'folder.gif';
         $expandedIcon = 'folder-expanded.gif';
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
         $this->_last_node = null;
         $rnode = $this->arrayRecurse($this->tree->tree);
 
-        $menu->addItem($rnode);
-        $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu = new TreeMenuDhtml($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
         $this->assign("tree_html", $treeMenu->toHTML());
         $this->assign('add_node', (($this->getTemplateVars('add_node') ?? false) == true));
         $this->assign('edit_node', (($this->getTemplateVars('edit_node') ?? false) == true));
@@ -150,6 +156,15 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
+    /**
+     * Tree node link to add a child under category $id. CategoryTreeMenu.js
+     * derives the edit and delete links from it.
+     */
+    private function nodeLink(int|string $id): string
+    {
+        return $this->link('add_node', true, ['parent_id' => $id]);
+    }
+
     private function &arrayRecurse($array)
     {
         if (!is_array($array)) {
@@ -162,11 +177,11 @@ class C_DocumentCategory extends Controller
         foreach ($array as $id => $ar) {
             if (is_array($ar) || !empty($id)) {
                 if ($node == null) {
-                    $rnode = new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                 } else {
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 }
 
                 if (is_array($ar)) {
@@ -175,12 +190,12 @@ class C_DocumentCategory extends Controller
             } else {
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
-                    $node->addItem(new HTML_TreeNode(['text' => $info['value'], 'link' => $this->link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $node->addItem(new TreeNode(['text' => $info['value'], 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     //there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     //this conditional tree could be more efficient but working with trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
-                        $node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $node->addItem(new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }
@@ -189,3 +204,6 @@ class C_DocumentCategory extends Controller
         return $node;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentCategoryController::class, 'C_DocumentCategory');

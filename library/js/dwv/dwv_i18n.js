@@ -1,4 +1,14 @@
-// original file available at https://github.com/ivmartel/dwv/blob/e6ea132ba2bac98546a1b27476e7ebe27bfeb02d/src/utils/i18n.js
+/**
+ * Translations for the DICOM viewer, through i18next.
+ *
+ * Derived from dwv, which is GPL 3: https://github.com/ivmartel/dwv/blob/e6ea132ba2bac98546a1b27476e7ebe27bfeb02d/src/utils/i18n.js
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    ivmartel <ivmartel@gmail.com>
+ * @author    Victor Kofia <victor.kofia@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // namespaces
 var dwv = dwv || {};

@@ -304,7 +304,7 @@ final class RequisitionPageAccessTest extends TestCase
         ]);
 
         $this->assertPrinted($response, 'an order requested with a form post');
-        $documents = $http->get($this->baseUrl . '/controller.php?document&list&patient_id=' . self::$pid);
+        $documents = $http->get($this->baseUrl . '/controller.php?controller=document&action=list&patient_id=' . self::$pid);
         $this->assertSame(200, $documents->getStatusCode(), 'the document list opens');
         $this->assertStringContainsString('Lab Report', (string)$documents->getBody(), 'the document list shows its categories');
         $this->assertStringNotContainsString('_order_' . self::$order . '.pdf', (string)$documents->getBody(), 'no requisition is filed');

@@ -1,4 +1,4 @@
-{include file="phpgacl/header.tpl"} 
+{include file="phpgacl/header.tpl"}
   </head>
 <body>
 {include file="phpgacl/navigation.tpl"}

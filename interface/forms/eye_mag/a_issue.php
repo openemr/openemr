@@ -29,6 +29,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -37,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
 use OpenEMR\Services\CodeTypesService;
+use Symfony\Component\HttpFoundation\Response;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
@@ -104,9 +106,10 @@ if (!($session->get('providerID') ?? '') && $providerID) {
 $irow = [];
 $subtype = '';
 if ($issue) {
-    $irow = sqlQuery("SELECT * FROM lists WHERE id = ?", [
-        $issue
-    ]);
+    $irow = QueryUtils::querySingleRow('SELECT * FROM lists WHERE id = ? AND pid = ?', [$issue, $pid]);
+    if ($irow === false) {
+        AccessDeniedHelper::deny('Eye exam issue to show is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+    }
 } elseif ($thistype ?? '') {
     $irow['type'] = $thistype;
     $irow['subtype'] = $subtype;
@@ -333,17 +336,15 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 url: url, // the url where we want to POST
                 data: formData // our data object
             }).done(function(result) {
-                f.form_title.value = '';
-                f.form_diagnosis.value = '';
-                f.form_begin.value = '';
-                f.form_end.value = '';
-                f.form_referredby.value = '';
-                f.form_reaction.value = '';
-                f.form_classification.value = '';
-                f.form_comments.value = '';
-                f.form_outcome.value = '';
-                f.form_destination.value = '';
-                f.issue.value = '';
+                // Another user holds the form: say so, and keep what the user typed.
+                if (result === 'Code 400') {
+                    parent.code_400();
+                    return;
+                }
+                [
+                    'form_title', 'form_diagnosis', 'form_begin', 'form_end', 'form_referredby', 'form_reaction',
+                    'form_classification', 'form_comments', 'form_outcome', 'form_destination', 'issue',
+                ].forEach(name => { f[name].value = ''; });
                 parent.populate_form(result);
             });
         }
@@ -448,11 +449,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("medical_problem", "csv")])) ?> + '&search_term=' + encodeURIComponent(term), '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("diagnosis", "csv")])) ?> + '&search_term=' + encodeURIComponent(term), '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -560,14 +561,14 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
 
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'opener', 'dialog'  ]); ?>
 
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
+    <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/impplan_store.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/eye_base.php?' . QueryString::buildUntyped(['enc' => $encounter, 'providerID' => $providerID])); ?>"></script>
 </head>
 
 <body>
     <div id="page" style="text-align: justify; text-justify: newspaper;">
-        <form method='POST' name='theform' id='theform' action='a_issue.php?pid=<?php echo attr($pid); ?>&encounter=<?php echo attr($encounter); ?>' onsubmit='return validate();'>
+        <form method='POST' name='theform' id='theform' action='<?php echo attr('a_issue.php?' . QueryString::buildUntyped(['pid' => $pid, 'encounter' => $encounter])); ?>' onsubmit='return validate();'>
             <input type="hidden" name="form_id" id="form_id" value="<?php echo attr($form_id); ?>" />
             <input type="hidden" name="issue" id="issue" value="<?php echo attr($issue); ?>" />
             <input type="hidden" name="uniqueID" id="uniqueID" value="<?php echo attr($uniqueID); ?>" />

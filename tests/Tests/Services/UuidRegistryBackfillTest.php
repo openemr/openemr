@@ -178,15 +178,18 @@ final class UuidRegistryBackfillTest extends TestCase
         self::resetAuditLogger();
         try {
             UuidRegistry::createMissingUuidsForTables(['patient_data', 'insurance_data']);
+            EventAuditLogger::getInstance()->flushPendingQuerySummary();
             QueryUtils::clearSchemaCache();
             $before = self::lastLogId();
 
             UuidRegistry::createMissingUuidsForTables(['patient_data', 'insurance_data']);
+            EventAuditLogger::getInstance()->flushPendingQuerySummary();
 
             self::assertSame($before, self::lastLogId(), 'the backfill wrote to the audit log');
 
             // The same settings do audit an ordinary read, so the check above can fail.
             QueryUtils::fetchRecords('SELECT `id` FROM `patient_data` LIMIT 1');
+            EventAuditLogger::getInstance()->flushPendingQuerySummary();
             self::assertGreaterThan($before, self::lastLogId());
         } finally {
             foreach ($saved as $name => $value) {

@@ -15,6 +15,11 @@ reviews:
     - openemr-release-bot[bot]
     - openemr-reserved-word-bot[bot]
     - github-actions[bot]
+  path_filters:
+  # The Dependency Licenses check generates one record per dependency. They
+  # are copies of upstream license texts, and there are enough of them to put
+  # a PR over CodeRabbit's file limit, which skips the whole review.
+  - "!.licenses/**"
   path_instructions:
   - path: "**"
     instructions: |

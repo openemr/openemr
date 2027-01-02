@@ -40,7 +40,10 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\CopyMode;
@@ -51,12 +54,15 @@ use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
+use OpenEMR\Forms\EyeMag\VisitDocumentTask;
+use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("php/" . $form_name . "_functions.php");
@@ -327,18 +333,25 @@ if ($providerID == '0') {
 // If the DB shows a uniqueID ie. an owner, and the save request uniqueID does not = the uniqueID in the DB,
 // ask if the new user wishes to take ownership?
 // If yes, any other's attempt to save fields/form are denied and the return code says you are not the owner...
-if (($_REQUEST['unlock'] ?? null) === '1') {
-    // we are releasing the form, by closing the page or clicking on ACTIVE FORM, so unlock it.
-    // if it's locked and they own it ($REQUEST[LOCKEDBY] == LOCKEDBY), they can unlock it
-    $query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
-    $lock = sqlQuery($query, [$form_id]);
-    if (($lock['LOCKED'] > '')) { // && ($_REQUEST['LOCKEDBY'] == $lock['LOCKEDBY'])) {
-        $query = "update form_eye_locking set LOCKED='',LOCKEDBY='' where id=?";
-        sqlQuery($query, [$form_id]);
-    }
+if ($request->request->getString('unlock') === '1') {
+    // The page releases the form as it closes, or when the user clicks ACTIVE FORM. It sends the
+    // LOCKEDBY it holds, so a lock that another page has taken since then stays in place.
+    QueryUtils::sqlStatementThrowException(
+        "UPDATE form_eye_locking SET LOCKED = '', LOCKEDBY = '' WHERE id = ? AND COALESCE(LOCKEDBY, '') IN (?, '')",
+        [(int) $form_id, $request->request->getString('LOCKEDBY')]
+    );
 
     exit;
-} elseif (($_REQUEST['acquire_lock'] ?? null) === "1") {
+}
+
+// The page releases its lock as it closes, when another chart may already be open, so check the
+// form's patient only after that. A drawing names its form in the id parameter instead of form_id.
+EncounterFormAccess::assertFormBelongsToSessionPatient(
+    $form_id !== '' ? (int) $form_id : EncounterFormAccess::requestId($request->query, 'id'),
+    $form_folder
+);
+
+if ($request->request->getString('acquire_lock') === '1') {
     // we are taking over the form's active state, others will go read-only
     $query = "UPDATE form_eye_locking set LOCKED='1',LOCKEDBY=? where id=?";// " and LOCKEDBY=?";
     $result = sqlQuery($query, [$_REQUEST['uniqueID'], $form_id ]);
@@ -359,7 +372,8 @@ if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
         echo "Code 400";
         // or return a JSON encoded string with current LOCK ID?
         exit;
-    } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
+    }
+    if ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
         // then they are taking ownership - all others get locked...
         // new LOCKEDBY becomes our uniqueID LOCKEDBY
         $_REQUEST['LOCKED'] = '1';
@@ -526,13 +540,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
             $DOCS['pcp']['phone2']  = ProviderPhone::alternate($DOC1);
             // does the fax already exist?
-            $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
-            $FAX_PCP = sqlQuery($query, [$_REQUEST['pcp'], $pid, $encounter]);
-            if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
+            $FAX_PCP = VisitDocumentTask::findFax($request->request->all()['pcp'] ?? null, $pid, $encounter);
+            if ($FAX_PCP !== null) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['pcp']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_pcp'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_PCP['DOC_ID'] . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_PCP['COMPLETED_DATE'] . ".'>
+                                                <a href='" . attr($webRoot . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])) . "'
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_PCP)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
@@ -563,13 +576,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['ref']['phonew2'] = ProviderPhone::alternate($DOC2);
 
             // does the fax already exist?
-            $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
-            $FAX_REF = sqlQuery($query, [$_REQUEST['rDOC'], $pid, $encounter]);
-            if ($FAX_REF['ID'] > '') { // it is here already, make them print and manually fax it.  Show icon
+            $FAX_REF = VisitDocumentTask::findFax($request->request->all()['rDOC'] ?? null, $pid, $encounter);
+            if ($FAX_REF !== null) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['ref']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_ref'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_REF['DOC_ID'] . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_REF['COMPLETED_DATE'] . ".'>
+                                                <a href='" . attr($webRoot . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])) . "'
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_REF)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
@@ -608,20 +620,27 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $panelType = $form_type;
         $r_PMSFH = $_REQUEST['r_PMSFH'] ?? '';
         if ($deletion == 1 && $issue !== '') {
-            eye_mag_row_delete("issue_encounter", "list_id = '" . add_escape_custom($issue) . "'");
-            eye_mag_row_delete("lists", "id = '" . add_escape_custom($issue) . "'");
+            // The issue popup sends no form_id, so it may still show another patient's issue.
+            if (QueryUtils::fetchSingleValue('SELECT id FROM lists WHERE id = ? AND pid = ?', 'id', [$issue, $pid]) === null) {
+                AccessDeniedHelper::deny('Eye exam issue to delete is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+            }
+
+            eye_mag_row_delete("issue_encounter", "list_id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
+            eye_mag_row_delete("lists", "id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
         }
-
-        if ($form_type === 'ROS') { // ROS
+        if ($form_type === 'ROS') {
+            // ROS
             $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
             sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'SOCH') { // SocHx
+        }
+        if ($form_type === 'SOCH') {
+            // SocHx
             $newdata = [];
             $fres = sqlStatement("SELECT * FROM layout_options " .
                 "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
@@ -647,16 +666,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     }
                 }
             }
-
             if ($_REQUEST['occupation'] > '') {
                 $query = "UPDATE patient_data set occupation=? where pid=?";
                 sqlStatement($query, [$_REQUEST['occupation'], $pid]);
             }
-
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'FH') {
+        }
+
+        if ($form_type === 'FH') {
             // Write only the family history columns the panel posted; the
             // ones it has no field for (mental illness, suicide) keep
             // whatever the History screen holds.
@@ -774,7 +793,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                             `erx_uploaded` = '0',
                             `modifydate` = NOW(),
                             `subtype` = ?
-                        WHERE `id` = ?
+                        WHERE `id` = ? AND `pid` = ?
                         SQL,
                 [
                     $form_type,
@@ -796,6 +815,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     $_REQUEST['form_reaction'],
                     $subtype,
                     $issue,
+                    $pid,
                 ]
             );
             if ($text_type == "medication" && $form_end != '') {
@@ -870,8 +890,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
-        $query = "UPDATE lists SET diagnosis = ? WHERE id = ?";
-        sqlStatement($query, [$_POST['code'], $_POST['issue']]);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE lists SET diagnosis = ? WHERE id = ? AND pid = ?',
+            [$request->request->getString('code'), $request->request->getString('issue'), $pid]
+        );
         exit;
     }
 
@@ -933,27 +955,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // Scope the tracker lookup to the session pid; the previous
             // $_POST['pid'] read is redundant with the patient context that
             // already drives every other query in this file.
-            // QueryUtils calls throw SqlQueryException on error; funnel them
-            // through HelpfulDie so this block matches the surrounding
-            // sqlStatement()/HelpfulDie() behavior in the rest of the file.
-            try {
-                $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
-                if ($tracker !== false) {
-                    QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
-                    # Add a tracker item.
-                    $sql = "INSERT INTO `patient_tracker_element` " .
-                        "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
-                        "VALUES (?,NOW(),?,?,?,?)";
-                    QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
-                    $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
-                    QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
-                }
-            } catch (\OpenEMR\Common\Database\SqlQueryException $e) {
-                ServiceContainer::getLogger()->error(
-                    'eye_mag save: patient_tracker update failed',
-                    ['exception' => $e]
-                );
-                HelpfulDie("Failed to update patient tracker");
+            $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
+            if ($tracker !== false) {
+                QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
+                # Add a tracker item.
+                $sql = "INSERT INTO `patient_tracker_element` " .
+                    "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
+                    "VALUES (?,NOW(),?,?,?,?)";
+                QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
+                $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
+                QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
             }
             echo "saved";
             exit;

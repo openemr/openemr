@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -83,7 +84,7 @@ if (is_string($layoutAcoSpec) && $layoutAcoSpec !== '' && !AclMain::aclCheckAcoS
         ?>
         <span class='text'>
   <br />
-  <a href='../encounter/trend_form.php?formname=<?php echo attr_url($lbf_form_id); ?>' onclick='top.restoreSession()'>
+  <a href='<?php echo attr('../encounter/trend_form.php?' . QueryString::buildUntyped(['formname' => $lbf_form_id])); ?>' onclick='top.restoreSession()'>
         <?php echo xlt('Click here to view and graph'); ?>
   </a>
   </span>
