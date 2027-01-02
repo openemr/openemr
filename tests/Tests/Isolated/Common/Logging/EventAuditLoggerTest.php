@@ -25,6 +25,7 @@ use OpenEMR\Common\Logging\AuditQueryDetail;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\EventCategory;
+use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
