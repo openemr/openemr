@@ -48,6 +48,12 @@ function edih_997_errdata($obj997): array
     //
     foreach ($segments as $seg) {
         $sar = [];
+        if (is_string($seg) && str_starts_with($seg, 'ISA')) {
+            // TA1 belongs to its own interchange
+            $sub_icn = '';
+            continue;
+        }
+
         if (strncmp((string) $seg, 'TA1' . $de, 4) == 0) {
             $sar = explode($de, (string) $seg);
             //
@@ -88,6 +94,8 @@ function edih_997_errdata($obj997): array
             //
             $diag['err'][$idx]['subtype'] = 'f' . $subtype;
             $diag['err'][$idx]['substn'] = $substn;
+            $diag['err'][$idx]['sub_icn'] = $sub_icn;
+            $diag['err'][$idx]['gsn'] = $fg_id;
             //
             $diag['err'][$idx]['ik3segid'] = $sar[1] ?? '';
             $diag['err'][$idx]['ik3segpos'] = $sar[2] ?? '';
@@ -227,7 +235,8 @@ function edih_997_err_report($err_array): string
     foreach ($err_array['err'] as $k => $v) {
         //
         $ct = $k + 1;
-        $icn = $sub_icn ?? '';
+        $err = is_array($v) ? $v : [];
+        $icn = $err['sub_icn'] ?? '';
         $stn = $v['substn'] ?? '';
         $rtp = $v['subtype'] ?? '';
         //
@@ -235,9 +244,10 @@ function edih_997_err_report($err_array): string
         $str_html .= "Error " . text($ct) . " ";
         $str_html .= ($stn) ? "<em>ST</em> " . text($stn) . " <br />" : "<br />";
         //
-        if ($icn && $stn && is_string($rtp) && $rtp) {
-            $trc = sprintf("%s%04d", $icn, $stn);
-            $pt_info = edih_rsp_st_match($trc, $rtp);
+        $gsn = $err['gsn'] ?? '';
+        if (is_string($icn) && $icn && is_string($stn) && $stn && is_string($rtp) && $rtp && is_string($gsn)) {
+            $trc = sprintf("%s%04s", $icn, $stn);
+            $pt_info = edih_rsp_st_match($trc, $rtp, $gsn);
             if ($pt_info !== []) {
                 $pt_name = $pt_info['pt_name'];
                 $clm01 = $pt_info['clm01'];

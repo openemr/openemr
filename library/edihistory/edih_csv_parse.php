@@ -942,10 +942,11 @@ function edih_278_csv_data($obj278)
  * Note, we assume each batch ST envelope contains a single transaction.
  * Manual inspection is required if more than one transaction in an ST block,
  *
- * The 997/999 parse script creates a BHT03 reference by concatenating the
+ * The 997/999 parse script creates a reference by concatenating the
  * submitted ISA13 (TA101 of the response) and the ST02 from the AK2 segment.
- * Claim rows that keep the BHT03 written in the file are found through the
- * submitted file.
+ * The transaction is read from the submitted file, and only claim rows of that
+ * file and transaction are used. No match is returned if several files, sets
+ * or patients qualify.
  *  return array ['pt_name'] ['clm01'] ['svcdate'] ['batch_name'] ['stn']
  *
  * @uses csv_file_type()
@@ -953,17 +954,16 @@ function edih_278_csv_data($obj278)
  *
  * @param string $rsp_trace concatenate submitted ISA13 and ST02 for source file
  * @param string $file_type type of source file
+ * @param string $gsn AK102, the functional group of the rejected transaction
  */
-function edih_rsp_st_match($rsp_trace, $file_type): array
+function edih_rsp_st_match($rsp_trace, $file_type, string $gsn = ''): array
 {
     //
     $info_ar = [];
     //
-    if (strlen((string) $rsp_trace) === 13) {
-        $bticn = substr((string) $rsp_trace, 0, 9);
-        $stn = substr((string) $rsp_trace, -4);
-        $btsrch = $rsp_trace;
-    } else {
+    $bticn = substr((string) $rsp_trace, 0, 9);
+    $stn = substr((string) $rsp_trace, 9);
+    if (strlen((string) $rsp_trace) < 13 || !ctype_digit($bticn)) {
         // debug
         csv_edihist_log('edih_rsp_st_match() invalid trace argument ' . $rsp_trace);
         return $info_ar;
@@ -979,36 +979,55 @@ function edih_rsp_st_match($rsp_trace, $file_type): array
     }
 
     //
-    $batch_srch = csv_search_record($ft, 'claim', ['s_val' => $rsp_trace, 's_col' => 4, 'r_cols' => 'All'], '1');
-    if (!$batch_srch) {
-        // A 278 row, and an 837 row with a 13 character BHT03, keep the BHT03
-        // of the file: read it from the submitted file and match its row.
-        $table = csv_parameters($ft)['files_csv'] ?? null;
-        $filename = is_string($table) && is_file($table) ? csv_file_by_controlnum($ft, $bticn) : '';
-        $x12 = $filename !== '' ? csv_check_x12_obj($filename, $ft) : false;
-        $bht03 = $x12 === false ? '' : $x12->edih_transaction_bht03($bticn, $stn);
-        if ($x12 !== false && $bht03 !== '') {
-            $rows = csv_search_record($ft, 'claim', ['s_val' => $bht03, 's_col' => 4, 'r_cols' => 'All'], false);
-            foreach ($rows ?: [] as $row) {
-                if (is_array($row) && ($row[5] ?? '') === $x12->edih_filename()) {
-                    $batch_srch = [$row];
-                    break;
-                }
-            }
+    $table = csv_parameters($ft)['files_csv'] ?? null;
+    if (!is_string($table) || !is_file($table)) {
+        return $info_ar;
+    }
+
+    // csv_search_record() compares with ==, so every hit is compared again as a string
+    $header = csv_table_header($ft, 'file');
+    $icn_col = array_search('Control', $header, true);
+    $name_col = array_search('FileName', $header, true);
+    $filenames = [];
+    foreach (csv_search_record($ft, 'file', ['s_val' => $bticn, 's_col' => $icn_col, 'r_cols' => 'All'], false) ?: [] as $row) {
+        if (is_array($row) && ($row[$icn_col] ?? null) === $bticn && is_string($row[$name_col] ?? null)) {
+            $filenames[] = $row[$name_col];
         }
     }
 
-    if ($batch_srch) {
-        $info_ar['pt_name'] = $batch_srch[0][0]; // $batch_srch['PtName'];
-        $info_ar['clm01'] = ($ft === 'f837') ? $batch_srch[0][2] : $batch_srch[0][4]; // $batch_srch['CLM01'] : $batch_srch['BHT03'];
-        $info_ar['svcdate'] = $batch_srch[0][1]; // ($rtp == 'f270') ? $batch_srch['ReqDate'] : $batch_srch['SvcDate'];
-        $info_ar['batch_name'] = $batch_srch[0][5]; // $batch_srch['FileName'];
+    $filenames = array_values(array_unique($filenames));
+    $x12 = count($filenames) === 1 ? csv_check_x12_obj($filenames[0], $ft) : false;
+    $txn = $x12 === false ? null : $x12->edih_submitted_transaction($bticn, $stn, $gsn);
+    if ($x12 === false || $txn === null || $txn['bht03'] === '') {
+        return $info_ar;
+    }
+
+    // the key the importer stored for this transaction
+    $literal = $ft === 'f278' || ($ft === 'f837' && strlen($txn['bht03']) === 13);
+    $key = $literal ? $txn['bht03'] : sprintf('%s%04d', $bticn, $txn['stn']);
+
+    $found = [];
+    foreach (csv_search_record($ft, 'claim', ['s_val' => $key, 's_col' => 4, 'r_cols' => 'All'], false) ?: [] as $row) {
+        if (!is_array($row) || ($row[4] ?? null) !== $key || ($row[5] ?? null) !== $x12->edih_filename()) {
+            continue;
+        }
+
+        if ($ft === 'f837' && !in_array($row[2] ?? null, $txn['claims'] ?: [''], true)) {
+            continue;
+        }
+
+        $match = [
+            'pt_name' => $row[0],
+            'clm01' => $ft === 'f837' ? $row[2] : $row[4],
+            'svcdate' => $row[1],
+            'batch_name' => $row[5],
+        ];
+        $found[serialize($match)] = $match;
     }
 
     //
-    return $info_ar;
+    return count($found) === 1 ? array_values($found)[0] : $info_ar;
 }
-
 
 
 /** Extract csv file data rows from 997/999 files
@@ -1088,6 +1107,7 @@ function edih_997_csv_data($obj997): array
             $errorTrace = '';
             $submittedIcn = '';
             $rspstn = '';
+            $rspgsn = '';
             $svcdate = '';
             // match 997/999 response to sent file ISA control
             $ret_ar[$icn]['file'][$fdx]['Trace'] = $st['trace'] ?: '';
@@ -1206,7 +1226,7 @@ function edih_997_csv_data($obj997): array
                     // retrieve the patient of the submitted transaction
                     $ptname = 'Unknown';
                     if ($submittedIcn !== '') {
-                        $pt_info = edih_rsp_st_match(sprintf('%s%04d', $submittedIcn, $rspstn), $rspsttype);
+                        $pt_info = edih_rsp_st_match(sprintf('%s%04s', $submittedIcn, $rspstn), $rspsttype, $rspgsn);
                         $name = $pt_info['pt_name'] ?? '';
                         if (is_string($name) && $name !== '') {
                             $ptname = $name;

@@ -191,6 +191,241 @@ final class Edih999ClaimLinkTest extends TestCase
         self::assertStringContainsString('PATIENT, RIGHT', $html);
     }
 
+    #[IgnoreDeprecations]
+    public function testErrorReportUsesTheSubmittedControlNumberOfEachError(): void
+    {
+        $this->submit('837', [
+            'first.txt' => ['987654321', ['1' => [['0001', 'FIRST', 'CLM1']]]],
+            'second.txt' => ['987654322', ['1' => [['0001', 'SECOND', 'CLM2']]]],
+        ], [
+            ['PATIENT, ONE', '9876543210001', 'first.txt', 'CLM1'],
+            ['PATIENT, TWO', '9876543220001', 'second.txt', 'CLM2'],
+        ]);
+        $this->writeAck(
+            $this->interchange('123456789', 'TA1*987654321*240101*1200*A*000~')
+            . $this->interchange('123456780', 'TA1*987654322*240101*1200*A*000~')
+        );
+
+        $html = edih_997_error('ack.999');
+
+        self::assertStringContainsString('PATIENT, ONE', $html);
+        self::assertStringContainsString('PATIENT, TWO', $html);
+    }
+
+    #[IgnoreDeprecations]
+    public function testErrorReportDoesNotCarryTheControlNumberToAnInterchangeWithoutTa1(): void
+    {
+        $this->submit('837', ['first.txt' => ['987654321', ['1' => [['0001', 'FIRST', 'CLM1']]]]], [
+            ['PATIENT, ONE', '9876543210001', 'first.txt', 'CLM1'],
+        ]);
+        $this->writeAck(
+            $this->interchange('123456789', 'TA1*987654321*240101*1200*A*000~')
+            . $this->interchange('123456780', '')
+        );
+
+        $html = edih_997_error('ack.999');
+
+        self::assertSame(1, substr_count($html, 'PATIENT, ONE'));
+    }
+
+    /**
+     * Transaction sets by functional group, claim rows as name, key, file and
+     * CLM01, then the AK102 and AK202 of the rejection and the expected name.
+     *
+     * @return array<string, array{string, array<string, array{string, array<int|string, list<array{string, string, string}>>}>, list<array{string, string, string, string}>, string, string, string}>
+     */
+    public static function ambiguityProvider(): array
+    {
+        $icn = '987654321';
+        $one = static fn (string $bht03): array => [$icn, ['1' => [['0001', $bht03, 'CLM1']]]];
+        $twoSets = static fn (string $first, string $second, string $clm = 'CLM2'): array
+            => [$icn, ['1' => [['0001', $first, 'CLM1'], ['0002', $second, $clm]]]];
+        $shared = static fn (string $second): array => [
+            ['WRONG, PATIENT', 'REFERENCE0013', 'a.txt', 'CLM1'],
+            ['PATIENT, RIGHT', 'REFERENCE0013', 'a.txt', $second],
+        ];
+        $groups = [$icn, ['1' => [['0001', 'GROUPONE', '']], '2' => [['0001', 'GROUPTWO', '']]]];
+        $groupRows = [['WRONG, PATIENT', 'GROUPONE', 'a.txt', ''], ['PATIENT, RIGHT', 'GROUPTWO', 'a.txt', '']];
+        $long = [$icn, ['1' => [['10001', 'LONG', 'CLM1'], ['0001', 'SHORT', 'CLM2']]]];
+        $longRows = [
+            ['PATIENT, LONG', $icn . '10001', 'a.txt', 'CLM1'],
+            ['PATIENT, SHORT', $icn . '0001', 'a.txt', 'CLM2'],
+        ];
+
+        return [
+            'two files share the ISA13' => [
+                '837',
+                ['a.txt' => $one('FIRST'), 'b.txt' => $one('SECOND')],
+                [['WRONG, PATIENT', $icn . '0001', 'a.txt', 'CLM1']],
+                '1', '0001', 'Unknown',
+            ],
+            'two 837 sets share the BHT03' => [
+                '837', ['a.txt' => $twoSets('REFERENCE0013', 'REFERENCE0013')], $shared('CLM2'),
+                '1', '0002', 'PATIENT, RIGHT',
+            ],
+            'two 837 sets share the BHT03 and the CLM01' => [
+                '837', ['a.txt' => $twoSets('REFERENCE0013', 'REFERENCE0013', 'CLM1')], $shared('CLM1'),
+                '1', '0002', 'Unknown',
+            ],
+            'BHT03 1E3 is not 1000' => [
+                '278', ['a.txt' => $twoSets('1000', '1E3')],
+                [['WRONG, PATIENT', '1000', 'a.txt', ''], ['PATIENT, RIGHT', '1E3', 'a.txt', '']],
+                '1', '0002', 'PATIENT, RIGHT',
+            ],
+            'literal BHT03 of another file equals the key' => [
+                '278', ['a.txt' => $one('AUTHREF278')],
+                [['WRONG, PATIENT', $icn . '0001', 'other.txt', ''], ['PATIENT, RIGHT', 'AUTHREF278', 'a.txt', '']],
+                '1', '0001', 'PATIENT, RIGHT',
+            ],
+            'literal BHT03 of another set equals the key' => [
+                '278', ['a.txt' => $twoSets($icn . '0002', 'AUTHREF278')],
+                [['WRONG, PATIENT', $icn . '0002', 'a.txt', ''], ['PATIENT, RIGHT', 'AUTHREF278', 'a.txt', '']],
+                '1', '0002', 'PATIENT, RIGHT',
+            ],
+            'second functional group' => ['278', ['a.txt' => $groups], $groupRows, '2', '0001', 'PATIENT, RIGHT'],
+            'functional group not in the file' => ['278', ['a.txt' => $groups], $groupRows, '3', '0001', 'Unknown'],
+            'ST02 0001 after ST02 10001' => ['837', ['a.txt' => $long], $longRows, '1', '0001', 'PATIENT, SHORT'],
+            'literal BHT03 with ST02 0001 after 10001' => [
+                '278', ['a.txt' => [$icn, ['1' => [['10001', 'LONGREF', ''], ['0001', 'SHORTREF', '']]]]],
+                [['WRONG, PATIENT', 'LONGREF', 'a.txt', ''], ['PATIENT, RIGHT', 'SHORTREF', 'a.txt', '']],
+                '1', '0001', 'PATIENT, RIGHT',
+            ],
+            'ST02 10001' => ['837', ['a.txt' => $long], $longRows, '1', '10001', 'PATIENT, LONG'],
+        ];
+    }
+
+    /**
+     * @param array<string, array{string, array<int|string, list<array{string, string, string}>>}> $files
+     * @param list<array{string, string, string, string}> $rows
+     */
+    #[IgnoreDeprecations]
+    #[DataProvider('ambiguityProvider')]
+    public function testRejectionNamesTheRightPatientOrNone(
+        string $type,
+        array $files,
+        array $rows,
+        string $gsn,
+        string $stn,
+        string $expected
+    ): void {
+        $this->submit($type, $files, $rows);
+        $gs = $type === '837' ? 'HC' : 'HI';
+        $this->writeAck($this->interchange('123456789', 'TA1*987654321*240101*1200*A*000~', $gs, $type, $gsn, $stn));
+
+        $data = edih_997_csv_data(new X12File($this->site . '/documents/edi/history/f997/ack.999'));
+        $html = edih_997_error('ack.999');
+
+        self::assertSame($expected, $this->firstClaim($data)['PtName']);
+        self::assertStringNotContainsString('WRONG', $html);
+        if ($expected !== 'Unknown') {
+            self::assertStringContainsString($expected, $html);
+        }
+    }
+
+    #[IgnoreDeprecations]
+    public function testTransactionWithoutBhtDoesNotBorrowTheNextOne(): void
+    {
+        file_put_contents(
+            $this->site . '/documents/edi/a.txt',
+            self::ISA . '987654321*0*T*:~GS*HC*S*R*20240101*1200*1*X*005010~'
+                . 'ST*837*0001*005010~SE*5*0001~ST*837*0002*005010~BHT*0019*00*REFERENCE0013*20240101*1200~'
+                . 'CLM*CLM2*1~SE*4*0002~GE*2*1~IEA*1*987654321~'
+        );
+        $this->writeTables('837', ['a.txt' => '987654321'], [['WRONG, PATIENT', 'REFERENCE0013', 'a.txt', 'CLM2']]);
+        $this->writeAck($this->interchange('123456789', 'TA1*987654321*240101*1200*A*000~'));
+
+        $data = edih_997_csv_data(new X12File($this->site . '/documents/edi/history/f997/ack.999'));
+
+        self::assertSame('Unknown', $this->firstClaim($data)['PtName']);
+    }
+
+    #[IgnoreDeprecations]
+    public function testPatientIsUnknownWhenTheSubmittedFileIsGone(): void
+    {
+        $this->writeTables('837', ['gone.txt' => '987654321'], [['WRONG, PATIENT', '9876543210001', 'gone.txt', '']]);
+
+        self::assertSame([], edih_rsp_st_match('9876543210001', 'f837'));
+    }
+
+    public function testAFileWithoutEnvelopesHasNoSubmittedTransaction(): void
+    {
+        self::assertNull((new X12File())->edih_submitted_transaction('987654321', '0001'));
+    }
+
+    /**
+     * @param array<string, array{string, array<int|string, list<array{string, string, string}>>}> $files
+     * @param list<array{string, string, string, string}> $rows
+     */
+    private function submit(string $type, array $files, array $rows): void
+    {
+        $gs = $type === '837' ? 'HC' : 'HI';
+        $dir = $this->site . '/documents/edi/' . ($type === '837' ? '' : "history/f$type/");
+        $controls = [];
+        foreach ($files as $name => [$icn, $groups]) {
+            $body = '';
+            foreach ($groups as $gsn => $sets) {
+                $body .= "GS*$gs*S*R*20240101*1200*$gsn*X*005010~";
+                foreach ($sets as [$stn, $bht03, $clm]) {
+                    $claim = $clm === '' ? '' : "CLM*$clm*1~";
+                    $count = $clm === '' ? 3 : 4;
+                    $body .= "ST*$type*$stn*005010~BHT*0019*00*$bht03*20240101*1200~{$claim}SE*$count*$stn~";
+                }
+
+                $body .= 'GE*' . count($sets) . "*$gsn~";
+            }
+
+            file_put_contents($dir . $name, self::ISA . "$icn*0*T*:~{$body}IEA*" . count($groups) . "*$icn~");
+            $controls[$name] = $icn;
+        }
+
+        $this->writeTables($type, $controls, $rows);
+    }
+
+    /**
+     * @param array<string, string> $controls ISA13 by file name
+     * @param list<array{string, string, string, string}> $rows
+     */
+    private function writeTables(string $type, array $controls, array $rows): void
+    {
+        $files = [['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner']];
+        foreach ($controls as $name => $icn) {
+            $files[] = ['20240101', $name, $icn, '1', 'PARTNER'];
+        }
+
+        $this->writeCsv("files_f$type", $files);
+        $header = csv_table_header("f$type", 'claim');
+        $claims = [$header];
+        foreach ($rows as [$name, $key, $file, $clm]) {
+            $claims[] = array_map(static fn (mixed $column): string => match ($column) {
+                'PtName' => $name,
+                'BHT03' => $key,
+                'FileName' => $file,
+                'CLM01' => $clm,
+                default => '',
+            }, array_values($header));
+        }
+
+        $this->writeCsv("claims_f$type", $claims);
+    }
+
+    private function interchange(
+        string $icn,
+        string $ta1,
+        string $gs = 'HC',
+        string $type = '837',
+        string $gsn = '1',
+        string $stn = '0001'
+    ): string {
+        return self::ISA . "$icn*0*T*:~{$ta1}GS*FA*S*R*20240101*1200*1*X*005010X231A1~"
+            . "ST*999*0001~AK1*$gs*$gsn~AK2*$type*$stn~IK3*BHT*2**8~IK5*R~AK9*R*1*1*0~SE*7*0001~"
+            . "GE*1*1~IEA*1*$icn~";
+    }
+
+    private function writeAck(string $content): void
+    {
+        file_put_contents($this->site . '/documents/edi/history/f997/ack.999', $content);
+    }
+
     /**
      * Write a submitted file and its claim table. The other rows use the
      * acknowledgment ISA13 as a key, or the same BHT03 in another file.
