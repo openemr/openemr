@@ -18,7 +18,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\StatementEntry;
 
-require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 $routedRequest = CurrentRequest::get();
 // Keep the boundary-safe web root consistent for session setup, bootstrap, and dispatch
 // (e.g. a sibling Alias such as /var/www/html-openemr beside /var/www/html).
@@ -32,5 +32,5 @@ if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getCoreSession();
 }
 
-require_once dirname(__DIR__) . '/interface/globals.php';
+require_once __DIR__ . '/../interface/globals.php';
 StatementEntry::dispatch(CurrentRequest::get(), OEGlobalsBag::getInstance()->getWebRoot(), $patientPortalSession);
