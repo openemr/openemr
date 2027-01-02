@@ -467,4 +467,182 @@ final class LogTablesSinkTest extends TestCase
 
         self::assertSame($legacyRecompute, $capturedLogCommentData['checksum_api']);
     }
+
+    public function testARefusedLogInsertIsWrittenOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('refused', 1045);
+            }
+
+            public function getSQLState(): string
+            {
+                return '28000';
+            }
+        };
+        $refused = new \Doctrine\DBAL\Exception\ConnectionException($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($refused);
+
+        $fallback = $this->createMock(Connection::class);
+        $fallback->expects($this->exactly(2))
+            ->method('insert')
+            ->willReturn(1);
+        $fallback->method('lastInsertId')->willReturn('7');
+
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static fn (): Connection => $fallback,
+        );
+        $sink->record($this->createEvent());
+    }
+
+    public function testARefusedAccountIsReusedForTheNextEvent(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('refused', 1045);
+            }
+
+            public function getSQLState(): string
+            {
+                return '28000';
+            }
+        };
+        $refused = new \Doctrine\DBAL\Exception\ConnectionException($driver, null);
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($refused);
+        $opens = 0;
+        $fallback = $this->createMock(Connection::class);
+        $fallback->expects($this->exactly(4))
+            ->method('insert')
+            ->willReturn(1);
+        $fallback->method('lastInsertId')->willReturn('7');
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: function () use (&$opens, $fallback): Connection {
+                $opens++;
+
+                return $fallback;
+            },
+        );
+        $sink->record($this->createEvent());
+        $sink->record($this->createEvent());
+        self::assertSame(1, $opens);
+    }
+
+    public function testALostQueryResponseIsNotRetriedOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('Lost connection during query', 2013);
+            }
+
+            public function getSQLState(): string
+            {
+                return 'HY000';
+            }
+        };
+        $lost = new \Doctrine\DBAL\Exception\DriverException($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($lost);
+
+        $fallbackCalled = false;
+        $fallback = $this->createMock(Connection::class);
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static function () use (&$fallbackCalled, $fallback): Connection {
+                $fallbackCalled = true;
+
+                return $fallback;
+            },
+        );
+
+        try {
+            $sink->record($this->createEvent());
+            self::fail('Expected lost query response to propagate.');
+        } catch (\Doctrine\DBAL\Exception\DriverException) {
+            self::assertFalse($fallbackCalled);
+        }
+    }
+
+    public function testAConnectionLostErrorIsNotRetriedOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('MySQL server has gone away', 2006);
+            }
+
+            public function getSQLState(): string
+            {
+                return 'HY000';
+            }
+        };
+        $lost = new \Doctrine\DBAL\Exception\ConnectionLost($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($lost);
+
+        $fallbackCalled = false;
+        $fallback = $this->createMock(Connection::class);
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static function () use (&$fallbackCalled, $fallback): Connection {
+                $fallbackCalled = true;
+
+                return $fallback;
+            },
+        );
+
+        try {
+            $sink->record($this->createEvent());
+            self::fail('Expected ConnectionLost to propagate.');
+        } catch (\Doctrine\DBAL\Exception\ConnectionLost) {
+            self::assertFalse($fallbackCalled);
+        }
+    }
+
+    public function testLockedAuditAccountErrorCodes4151And3118TriggerFallback(): void
+    {
+        foreach ([4151, 3118] as $code) {
+            $driver = new class ($code) extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+                public function __construct(int $code)
+                {
+                    parent::__construct('Account is locked', $code);
+                }
+
+                public function getSQLState(): string
+                {
+                    return 'HY000';
+                }
+            };
+            $locked = new \Doctrine\DBAL\Exception\DriverException($driver, null);
+            $this->assertTrue(
+                LogTablesSink::isConnectFailure($locked),
+                'Expected account-lock code ' . $code . ' to be treated as a connect failure',
+            );
+        }
+    }
+
+    public function testAdditionalPreExecutionRefusalCodesAreConnectFailures(): void
+    {
+        foreach ([1130, 1203, 1226, 1698, 1820, 1862, 2026, 3159] as $code) {
+            $failure = new class ('refused', $code) extends \RuntimeException implements \Doctrine\DBAL\Exception {
+            };
+            $this->assertTrue(
+                \OpenEMR\Common\Logging\Audit\LogTablesSink::isConnectFailure($failure),
+                'Expected MySQL/MariaDB code ' . $code . ' to be treated as a pre-execution connect failure',
+            );
+        }
+    }
 }

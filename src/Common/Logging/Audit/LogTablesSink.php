@@ -18,8 +18,9 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use OpenEMR\BC\ServiceContainer;
 
-readonly class LogTablesSink implements SinkInterface
+class LogTablesSink implements SinkInterface
 {
     /**
      * CRITICAL: The connection must be separate from the one used for other
@@ -30,8 +31,15 @@ readonly class LogTablesSink implements SinkInterface
      * If $crypto is set, the api body data will be stored encrypted and
      * marked as such. If null, they will be blanked out.
      */
+    private ?Connection $application = null;
+
+    /**
+     * @param null|\Closure(): Connection $fallback opened with the application
+     *        account only when the dedicated account cannot connect
+     */
     public function __construct(
-        private Connection $conn,
+        private readonly Connection $conn,
+        private readonly ?\Closure $fallback = null,
     ) {
     }
 
@@ -57,8 +65,8 @@ readonly class LogTablesSink implements SinkInterface
             'menu_item_id' => $event->menuItemId,
             'ccda_doc_id' => $event->ccdaDocId,
         ];
-        $this->conn->insert('log', $logData);
-        $lastLogId = $this->conn->lastInsertId();
+        $conn = $this->insertLog($logData);
+        $lastLogId = $conn->lastInsertId();
 
         $checksum = hash('sha3-512', implode('', array_values($logData)));
 
@@ -94,11 +102,128 @@ readonly class LogTablesSink implements SinkInterface
             'checksum_api' => $checksumGenerateApi,
             'version' => '4',
         ];
-        $this->conn->insert('log_comment_encrypt', $logCommentData);
+        $conn = $this->insertCompanion($conn, 'log_comment_encrypt', $logCommentData);
 
         // 3. if api log entry, then insert insert associated entry into api_log
         if ($api !== null) {
-            $this->conn->insert('api_log', $apiLogData);
+            $this->insertCompanion($conn, 'api_log', $apiLogData);
         }
+    }
+
+    /**
+     * The first insert is the reconnect. A connection failure has not written
+     * a row, so the same event is written once on the application account.
+     *
+     * @param array<string, mixed> $logData
+     */
+    private function insertLog(array $logData): Connection
+    {
+        if ($this->application instanceof Connection) {
+            $this->application->insert('log', $logData);
+
+            return $this->application;
+        }
+        try {
+            $this->conn->insert('log', $logData);
+
+            return $this->conn;
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            if ($this->fallback === null || !self::isConnectFailure($failure)) {
+                throw $failure;
+            }
+            self::logRefusal($failure);
+        }
+
+        $fallback = $this->openFallback();
+        $fallback->insert('log', $logData);
+
+        return $fallback;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function insertCompanion(Connection $conn, string $table, array $data): Connection
+    {
+        try {
+            $conn->insert($table, $data);
+
+            return $conn;
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            if ($conn !== $this->conn || $this->fallback === null || !self::isConnectFailure($failure)) {
+                throw $failure;
+            }
+            self::logRefusal($failure);
+        }
+
+        $fallback = $this->application instanceof Connection ? $this->application : $this->openFallback();
+        $fallback->insert($table, $data);
+
+        return $fallback;
+    }
+
+    private function openFallback(): Connection
+    {
+        if ($this->fallback === null) {
+            throw new \RuntimeException('The audit database account could not be used.');
+        }
+        $opened = ($this->fallback)();
+        $this->application = $opened;
+
+        return $opened;
+    }
+
+    private static function logRefusal(\Doctrine\DBAL\Exception $failure): void
+    {
+        ServiceContainer::getLogger()->error('The audit database account could not be used', [
+            'exception' => $failure::class,
+            'code' => $failure->getCode(),
+        ]);
+    }
+
+    /**
+     * True only for errors known to fail before statement execution.
+     * ConnectionLost (2006/4031) and 2013 (lost response during query) are
+     * excluded because an INSERT may already have committed.
+     */
+    public static function isConnectFailure(\Doctrine\DBAL\Exception $failure): bool
+    {
+        // 1142 is a missing table privilege. The server rejects the statement
+        // before it writes a row, so the application account can still log it.
+        // 3118 (MySQL) and 4151 (MariaDB 11.8+) are ER_ACCOUNT_HAS_BEEN_LOCKED.
+        // 1130 (host not allowed), 1203/1226 (max user connections), 1698 (auth
+        // plugin), 1820/1862 (expired password), and 2026/3159 (TLS refusal) all
+        // reject the connection or statement before any row is written.
+        $codes = [
+            '1044',
+            '1045',
+            '1049',
+            '1130',
+            '1142',
+            '1203',
+            '1226',
+            '1698',
+            '1820',
+            '1862',
+            '2002',
+            '2003',
+            '2026',
+            '3118',
+            '3159',
+            '4151',
+        ];
+        for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
+                return false;
+            }
+            if ($current instanceof \Doctrine\DBAL\Exception\ConnectionException) {
+                return true;
+            }
+            if (in_array((string) $current->getCode(), $codes, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

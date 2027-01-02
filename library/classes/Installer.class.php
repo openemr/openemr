@@ -9,10 +9,12 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2010 Andrew Moore <amoore@cpan.org>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -29,6 +31,8 @@ use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
 use OpenEMR\Common\Installer\SiteCopySource;
+use OpenEMR\Common\Logging\Audit\AuditDatabaseCredential;
+use OpenEMR\Common\Logging\Audit\AuditLogGrantPlan;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
@@ -429,6 +433,8 @@ class Installer implements InstallerInterface
      */
     public function grant_privileges(): bool
     {
+        // Schema import drops and recreates tables. Administrators can narrow
+        // the application account afterward with openemr:audit-account-narrow.
         return $this->execute_sql("GRANT ALL PRIVILEGES ON " . $this->escapeDatabaseName($this->dbname) . ".* TO '" . $this->escapeSql($this->login) . "'@'" . $this->escapeSql($this->loginhost) . "'");
     }
 
@@ -732,6 +738,16 @@ class Installer implements InstallerInterface
                     array_map($this->unlinkFile(...), $files);
                 }
             }
+            // A cloned or copied site must never inherit the source site's audit database credentials.
+            if (is_string($destination_directory)) {
+                foreach (['audit-db.php', 'audit-db.json'] as $auditCredFile) {
+                    $credPath = $destination_directory . '/documents/logs_and_misc/' . $auditCredFile;
+                    if (is_file($credPath) && !$this->unlinkFile($credPath)) {
+                        $this->error_message = "unable to remove copied audit credential: '$credPath'.";
+                        return false;
+                    }
+                }
+            }
         }
 
         return true;
@@ -840,6 +856,11 @@ $config = ' . $configMarker . '; /////////////
             opcache_invalidate($this->conffile, true);
         }
         // @codeCoverageIgnoreEnd
+
+        $siteDir = dirname($this->conffile);
+        if ($siteDir !== '' && $siteDir !== '.') {
+            \OpenEMR\BC\DatabaseConnectionOptions::forget($siteDir);
+        }
 
         return true;
     }
@@ -1469,6 +1490,204 @@ $config = ' . $configMarker . '; /////////////
         return true;
     }
 
+
+    /**
+     * Create the insert-only audit account with the root connection.
+     *
+     * CREATE USER is exclusive, so an account that already exists keeps
+     * its password. The credential file is written only when this process
+     * can store it. Otherwise the application account still appends.
+     */
+    public function installAuditAccount(): bool
+    {
+        $bag = \OpenEMR\Core\OEGlobalsBag::getInstance();
+        $base = $bag->getString('OE_SITES_BASE');
+        if ($base !== '') {
+            $siteDir = $base . '/' . $this->site;
+        } else {
+            $siteDir = $bag->getString('OE_SITE_DIR');
+            if ($siteDir === '') {
+                return false;
+            }
+        }
+        $existingCredential = AuditDatabaseCredential::read($siteDir);
+        if ($existingCredential instanceof AuditDatabaseCredential) {
+            if ($this->no_root_db_access) {
+                return true;
+            }
+            if (
+                !AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)
+                || !AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)
+            ) {
+                $this->logger->warning('Unable to reapply grants for the existing audit database account: unsupported account or database name');
+
+                return false;
+            }
+            $reapplied = false;
+            $this->disconnect();
+            if (!$this->root_database_connection()) {
+                $this->logger->warning('Unable to reapply grants for the existing audit database account: the root login failed');
+            } elseif ($this->auditAccountAlreadyExists($existingCredential->user, $this->loginhost) !== true) {
+                // With sql_mode cleared, MariaDB lets GRANT create a missing
+                // account with no password. Never grant to an account that
+                // this method cannot see.
+                $this->logger->warning('Unable to reapply grants: the stored audit database account does not exist on the database server');
+                $this->disconnect();
+            } else {
+                $reapplied = true;
+                $tables = $this->applicationTableNames();
+                $existingPlan = new AuditLogGrantPlan(
+                    database: $this->dbname,
+                    applicationUser: $this->login,
+                    applicationHost: $this->loginhost,
+                    auditUser: $existingCredential->user,
+                    auditHost: $this->loginhost,
+                );
+                foreach (
+                    $existingPlan->grantStatements(
+                        in_array('log_chain_anchor', $tables, true),
+                        in_array('log_chain_link', $tables, true),
+                        in_array('log_chain_epoch', $tables, true),
+                        in_array('log_chain_pending', $tables, true),
+                    ) as $statement
+                ) {
+                    if ($this->execute_sql($statement, false) === false) {
+                        $this->logger->warning('Unable to reapply grants for the existing audit database account');
+                        $reapplied = false;
+                        break;
+                    }
+                }
+                $this->disconnect();
+            }
+            $this->user_database_connection();
+
+            return $reapplied;
+        }
+        if ($this->no_root_db_access) {
+            return false;
+        }
+        if (!AuditDatabaseCredential::canStore($siteDir)) {
+            return false;
+        }
+        if (!AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
+            return false;
+        }
+
+        $auditUser = 'oe_audit_' . substr(hash('sha256', $this->dbname), 0, 12);
+        $plan = new AuditLogGrantPlan(
+            database: $this->dbname,
+            applicationUser: $this->login,
+            applicationHost: $this->loginhost,
+            auditUser: $auditUser,
+            auditHost: $this->loginhost,
+        );
+        $this->disconnect();
+        if (!$this->root_database_connection()) {
+            $this->user_database_connection();
+
+            return false;
+        }
+        if ($this->auditAccountAlreadyExists($auditUser, $this->loginhost) !== false) {
+            $this->disconnect();
+            $this->user_database_connection();
+
+            return false;
+        }
+        $tables = $this->applicationTableNames();
+        $includeChainAnchor = in_array('log_chain_anchor', $tables, true);
+        $includeChainLink = in_array('log_chain_link', $tables, true);
+        $includeChainEpoch = in_array('log_chain_epoch', $tables, true);
+        $includeChainPending = in_array('log_chain_pending', $tables, true);
+
+        $password = bin2hex(random_bytes(24));
+        $requireClause = '';
+        if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
+            $requireClause = 'REQUIRE X509';
+        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+            $requireClause = 'REQUIRE SSL';
+        }
+        $created = $this->execute_sql($plan->createAccountStatement($password, $requireClause), false);
+        if ($created === false) {
+            $this->disconnect();
+            $this->user_database_connection();
+
+            return false;
+        }
+        foreach ($plan->grantStatements($includeChainAnchor, $includeChainLink, $includeChainEpoch, $includeChainPending) as $statement) {
+            if ($this->execute_sql($statement, false) === false) {
+                $this->execute_sql($plan->dropAccountStatement(), false);
+                $this->disconnect();
+                $this->user_database_connection();
+
+                return false;
+            }
+        }
+        $stored = true;
+        try {
+            AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
+        } catch (\RuntimeException $failure) {
+            $stored = false;
+            $this->logger->error('Unable to store the audit database account', ['exception' => $failure]);
+            $this->execute_sql($plan->dropAccountStatement(), false);
+        }
+        $this->disconnect();
+        $this->user_database_connection();
+
+        return $stored;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function applicationTableNames(): array
+    {
+        $result = $this->execute_sql(
+            "SHOW FULL TABLES FROM `" . $this->dbname . "` WHERE Table_type = 'BASE TABLE'",
+            false,
+        );
+        if (!$result instanceof \mysqli_result) {
+            return [];
+        }
+        $names = [];
+        while (true) {
+            $row = $this->mysqliFetchArray($result, MYSQLI_NUM);
+            if (!is_array($row)) {
+                break;
+            }
+            $name = $row[0] ?? null;
+            if (is_string($name)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * True when the audit account is already present, false when it is
+     * absent, null when the server did not answer.
+     */
+    protected function auditAccountAlreadyExists(string $user, string $host): ?bool
+    {
+        $escapedUser = $this->escapeSql($user);
+        $escapedHost = $this->escapeSql($host);
+        $check = $this->execute_sql(
+            "SELECT user FROM mysql.user WHERE user = '{$escapedUser}' AND host = '{$escapedHost}'",
+            false
+        );
+        if ($check === false) {
+            $check = $this->execute_sql(
+                "SELECT user FROM mysql.global_priv WHERE user = '{$escapedUser}' AND host = '{$escapedHost}'",
+                false
+            );
+        }
+        if (!$check instanceof \mysqli_result) {
+            return null;
+        }
+
+        return $this->mysqliNumRows($check) > 0;
+    }
+
     /** Validate settings, prepare the database and commit the site configuration. */
     public function quick_install(): bool
     {
@@ -1589,6 +1808,12 @@ $config = ' . $configMarker . '; /////////////
         $this->logger->debug('Writing configuration file (uncommitted)');
         if (! $this->write_configuration_file(configured: false)) {
             return false;
+        }
+
+        // The application connection cannot create a user. Root can.
+        // A failure here leaves the application account appending.
+        if (!$this->installAuditAccount()) {
+            $this->logger->warning('Unable to configure the dedicated audit database account; the application account will continue appending audit rows.');
         }
 
         // Load the version information, globals settings,
@@ -1849,7 +2074,7 @@ $config = ' . $configMarker . '; /////////////
 
         try {
             while (($file = readdir($dir)) !== false) {
-                if ($file === '.' || $file === '..') {
+                if (in_array($file, ['.', '..', 'audit-db.php', 'audit-db.json'], true)) {
                     continue;
                 }
                 $source = $src . '/' . $file;
