@@ -608,169 +608,178 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         $form_pid = $_POST['form_pid'];
         $form_encounter = $_POST['form_encounter'];
 
-      // Get the posting date from the form as yyyy-mm-dd.
-        $dosdate = substr($this_bill_date, 0, 10);
-        if (preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", (string) $_POST['form_date'], $matches)) {
-            $dosdate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
-        }
+        QueryUtils::inOuterTransaction(function () use (
+            $form_pid,
+            &$form_encounter,
+            $this_bill_date,
+            $session,
+            $discountReasons,
+            $recorder
+        ): void {
+          // Get the posting date from the form as yyyy-mm-dd.
+            $dosdate = substr($this_bill_date, 0, 10);
+            if (preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", (string) $_POST['form_date'], $matches)) {
+                $dosdate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
+            }
 
-      // If there is no associated encounter (i.e. this invoice has only
-      // prescriptions) then assign an encounter number of the service
-      // date, with an optional suffix to ensure that it's unique.
-      //
-        if (! $form_encounter) {
-            $form_encounter = substr($dosdate, 0, 4) . substr($dosdate, 5, 2) . substr($dosdate, 8, 2);
-            $tmp = '';
-            while (true) {
-                $ferow = sqlQuery("SELECT id FROM form_encounter WHERE " .
-                "pid = ? AND encounter = ?", [$form_pid, $form_encounter . $tmp]);
-                if (empty($ferow)) {
-                    break;
+          // If there is no associated encounter (i.e. this invoice has only
+          // prescriptions) then assign an encounter number of the service
+          // date, with an optional suffix to ensure that it's unique.
+          //
+            if (! $form_encounter) {
+                $form_encounter = substr($dosdate, 0, 4) . substr($dosdate, 5, 2) . substr($dosdate, 8, 2);
+                $tmp = '';
+                while (true) {
+                    $ferow = QueryUtils::querySingleRow("SELECT id FROM form_encounter WHERE " .
+                    "pid = ? AND encounter = ?", [$form_pid, $form_encounter . $tmp]);
+                    if (empty($ferow)) {
+                        break;
+                    }
+                    $tmp = $tmp ? $tmp + 1 : 1;
                 }
-                $tmp = $tmp ? $tmp + 1 : 1;
+                $form_encounter .= $tmp;
             }
-            $form_encounter .= $tmp;
-        }
 
-        // Delete any TAX rows from billing because they will be recalculated.
-        sqlStatement("UPDATE billing SET activity = 0 WHERE " .
-          "pid = ? AND encounter = ? AND " .
-          "code_type = 'TAX'", [$form_pid,$form_encounter]);
+            // Delete any TAX rows from billing because they will be recalculated.
+            QueryUtils::sqlStatementThrowException("UPDATE billing SET activity = 0 WHERE " .
+              "pid = ? AND encounter = ? AND " .
+              "code_type = 'TAX'", [$form_pid,$form_encounter]);
 
-        $form_amount = $_POST['form_amount'];
-        $lines = $_POST['line'];
+            $form_amount = $_POST['form_amount'];
+            $lines = $_POST['line'];
 
-        for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
-            $line = $lines[$lino];
-            $code_type = $line['code_type'];
-            $id        = $line['id'];
-            $amount    = sprintf('%01.2f', trim((string) $line['amount']));
+            for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
+                $line = $lines[$lino];
+                $code_type = $line['code_type'];
+                $id        = $line['id'];
+                $amount    = sprintf('%01.2f', trim((string) $line['amount']));
 
 
-            if ($code_type == 'PROD') {
-                // Product sales. The fee and encounter ID may have changed.
-                $query = "update drug_sales SET fee = ?, " .
-                "encounter = ?, billed = 1 WHERE " .
-                "sale_id = ?";
-                sqlQuery($query, [$amount,$form_encounter,$id]);
-            } elseif ($code_type == 'TAX') {
-                // In the SL case taxes show up on the invoice as line items.
-                // Otherwise we gotta save them somewhere, and in the billing
-                // table with a code type of TAX seems easiest.
-                // They will have to be stripped back out when building this
-                // script's input form.
-                BillingUtilities::addBilling(
-                    $form_encounter,
-                    'TAX',
-                    'TAX',
-                    'Taxes',
-                    $form_pid,
-                    0,
-                    0,
-                    '',
-                    '',
-                    $amount,
-                    '',
-                    '',
-                    1
-                );
-            } else {
-                // Because there is no insurance here, there is no need for a claims
-                // table entry and so we do not call updateClaim().  Note we should not
-                // eliminate billed and bill_date from the billing table!
-                $query = "UPDATE billing SET fee = ?, billed = 1, " .
-                "bill_date = ? WHERE id = ?";
-                sqlQuery($query, [$amount, $this_bill_date, $id]);
-            }
-        }
-
-      // Post discount.
-        if ($_POST['form_discount']) {
-            $amount = '0.00';
-            if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
-                $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
-            } else {
-                $form_discount = trim((string) $_POST['form_discount']) ?? 0;
-                if ($form_discount < 100) {
-                    $total_discount = $form_discount * $form_amount / (100 - $form_discount);
-                    $amount = sprintf('%01.2f', $total_discount);
+                if ($code_type == 'PROD') {
+                    // Product sales. The fee and encounter ID may have changed.
+                    $query = "update drug_sales SET fee = ?, " .
+                    "encounter = ?, billed = 1 WHERE " .
+                    "sale_id = ?";
+                    QueryUtils::sqlStatementThrowException($query, [$amount,$form_encounter,$id]);
+                } elseif ($code_type == 'TAX') {
+                    // In the SL case taxes show up on the invoice as line items.
+                    // Otherwise we gotta save them somewhere, and in the billing
+                    // table with a code type of TAX seems easiest.
+                    // They will have to be stripped back out when building this
+                    // script's input form.
+                    BillingUtilities::addBilling(
+                        $form_encounter,
+                        'TAX',
+                        'TAX',
+                        'Taxes',
+                        $form_pid,
+                        0,
+                        0,
+                        '',
+                        '',
+                        $amount,
+                        '',
+                        '',
+                        1
+                    );
+                } else {
+                    // Because there is no insurance here, there is no need for a claims
+                    // table entry and so we do not call updateClaim().  Note we should not
+                    // eliminate billed and bill_date from the billing table!
+                    $query = "UPDATE billing SET fee = ?, billed = 1, " .
+                    "bill_date = ? WHERE id = ?";
+                    QueryUtils::sqlStatementThrowException($query, [$amount, $this_bill_date, $id]);
                 }
             }
-            $memo = CheckoutDiscountReason::memo(
-                // all(), not get(): get() throws on an array value, and memo() handles any value.
-                CurrentRequest::get()->request->all()['form_discount_reason'] ?? null,
-                $discountReasons,
-                xl('Discount')
-            );
-            $recorder->recordActivity([
-                'patientId' => $form_pid,
-                'encounterId' => $form_encounter,
-                'codeType' => '',
-                'code' => '',
-                'modifier' => '',
-                'payerType' => '0',
-                'postUser' => $session->get('authUserID'),
-                'sessionId' => '0',
-                'memo' => $memo,
-                'payAmount' => '0.0',
-                'adjustmentAmount' => $amount,
-            ]);
-        }
 
-      // Post payment.
-        if ($_POST['form_amount']) {
-            $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
-            $form_source = trim((string) $_POST['form_source']);
-            $paydesc = trim((string) $_POST['form_method']);
-            // Fetching the existing code and modifier
-                $ResultSearchNew = sqlStatement(
-                    "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
-                    "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
-                    [$form_pid,$form_encounter]
+          // Post discount.
+            if ($_POST['form_discount']) {
+                $amount = '0.00';
+                if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
+                    $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
+                } else {
+                    $form_discount = trim((string) $_POST['form_discount']) ?? 0;
+                    if ($form_discount < 100) {
+                        $total_discount = $form_discount * $form_amount / (100 - $form_discount);
+                        $amount = sprintf('%01.2f', $total_discount);
+                    }
+                }
+                $memo = CheckoutDiscountReason::memo(
+                    // all(), not get(): get() throws on an array value, and memo() handles any value.
+                    CurrentRequest::get()->request->all()['form_discount_reason'] ?? null,
+                    $discountReasons,
+                    xl('Discount')
                 );
-            if ($RowSearch = sqlFetchArray($ResultSearchNew)) {
-                              $Codetype = $RowSearch['code_type'];
-                $Code = $RowSearch['code'];
-                $Modifier = $RowSearch['modifier'];
-            } else {
-                              $Codetype = '';
-                $Code = '';
-                $Modifier = '';
+                $recorder->recordActivity([
+                    'patientId' => $form_pid,
+                    'encounterId' => $form_encounter,
+                    'codeType' => '',
+                    'code' => '',
+                    'modifier' => '',
+                    'payerType' => '0',
+                    'postUser' => $session->get('authUserID'),
+                    'sessionId' => '0',
+                    'memo' => $memo,
+                    'payAmount' => '0.0',
+                    'adjustmentAmount' => $amount,
+                ]);
             }
-              $session_id = sqlInsert(
-                  "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
-                  " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
-                  " VALUES ('0',?,?,now(),?,?,'','patient','COPAY',?,?,'patient_payment',now())",
-                  [$session->get('authUserID'),$form_source,$dosdate,$amount,$form_pid,$paydesc]
-              );
 
-            $recorder->recordActivity([
-                'patientId' => $form_pid,
-                'encounterId' => $form_encounter,
-                'codeType' => $Codetype,
-                'code' => $Code,
-                'modifier' => $Modifier,
-                'payerType' => '0',
-                'postUser' => $session->get('authUserID'),
-                'sessionId' => $session_id,
-                'payAmount' => $amount,
-                'adjustmentAmount' => '0.0',
-                'accountCode' => 'PCP',
-            ]);
-        }
+          // Post payment.
+            if ($_POST['form_amount']) {
+                $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
+                $form_source = trim((string) $_POST['form_source']);
+                $paydesc = trim((string) $_POST['form_method']);
+                // Fetching the existing code and modifier
+                    $RowSearch = QueryUtils::querySingleRow(
+                        "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
+                        "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
+                        [$form_pid,$form_encounter]
+                    );
+                if (is_array($RowSearch)) {
+                                  $Codetype = $RowSearch['code_type'];
+                    $Code = $RowSearch['code'];
+                    $Modifier = $RowSearch['modifier'];
+                } else {
+                                  $Codetype = '';
+                    $Code = '';
+                    $Modifier = '';
+                }
+                  $session_id = QueryUtils::sqlInsert(
+                      "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
+                      " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
+                      " VALUES ('0',?,?,now(),?,?,'','patient','COPAY',?,?,'patient_payment',now())",
+                      [$session->get('authUserID'),$form_source,$dosdate,$amount,$form_pid,$paydesc]
+                  );
 
-      // If applicable, set the invoice reference number.
-        if (isset($_POST['form_irnumber'])) {
-            $invoice_refno = trim((string) $_POST['form_irnumber']);
-        } else {
-            $invoice_refno = BillingUtilities::updateInvoiceRefNumber();
-        }
-        if ($invoice_refno) {
-            sqlStatement("UPDATE form_encounter " .
-            "SET invoice_refno = ? " .
-            "WHERE pid = ? AND encounter = ?", [$invoice_refno,$form_pid,$form_encounter]);
-        }
+                $recorder->recordActivity([
+                    'patientId' => $form_pid,
+                    'encounterId' => $form_encounter,
+                    'codeType' => $Codetype,
+                    'code' => $Code,
+                    'modifier' => $Modifier,
+                    'payerType' => '0',
+                    'postUser' => $session->get('authUserID'),
+                    'sessionId' => $session_id,
+                    'payAmount' => $amount,
+                    'adjustmentAmount' => '0.0',
+                    'accountCode' => 'PCP',
+                ]);
+            }
 
+          // If applicable, set the invoice reference number.
+            if (isset($_POST['form_irnumber'])) {
+                $invoice_refno = trim((string) $_POST['form_irnumber']);
+            } else {
+                $invoice_refno = BillingUtilities::updateInvoiceRefNumber();
+            }
+            if ($invoice_refno) {
+                QueryUtils::sqlStatementThrowException("UPDATE form_encounter " .
+                "SET invoice_refno = ? " .
+                "WHERE pid = ? AND encounter = ?", [$invoice_refno,$form_pid,$form_encounter]);
+            }
+
+        });
         normal_generate_receipt($form_pid, $form_encounter);
         exit();
     }
