@@ -102,4 +102,13 @@ final class PatientPaymentAllocatorTest extends TestCase
         $this->assertSame(-20.0, $allocation['allocatedAmount']);
         $this->assertSame(0.0, $allocation['remainingAmount']);
     }
+
+    #[Test]
+    public function testSubCentFloatingPointRemainderIsNotAllocated(): void
+    {
+        $allocation = PatientPaymentAllocator::allocateLine(100, 0, 0, 0, 1.4E-14);
+
+        $this->assertSame(0.0, $allocation['allocatedAmount']);
+        $this->assertSame(1.4E-14, $allocation['remainingAmount']);
+    }
 }
