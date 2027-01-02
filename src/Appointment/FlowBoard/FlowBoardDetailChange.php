@@ -36,9 +36,14 @@ final readonly class FlowBoardDetailChange
      * @param ?int $categoryId the new visit type, or null to keep it
      * @param ?int $providerId the new provider, or null to keep it
      */
-    public function apply(int $eventId, ?int $categoryId, ?int $providerId): FlowBoardChangeResult
+    /**
+     * @param ?string $shownDate the date (Y-m-d) the board showed the appointment on, or null
+     *                           when the board didn't say; an appointment since moved to
+     *                           another date is not changed
+     */
+    public function apply(int $eventId, ?int $categoryId, ?int $providerId, ?string $shownDate = null): FlowBoardChangeResult
     {
-        $saved = $this->store->atomically(function () use ($eventId, $categoryId, $providerId): FlowBoardChangeResult|FlowBoardAppointment {
+        $saved = $this->store->atomically(function () use ($eventId, $categoryId, $providerId, $shownDate): FlowBoardChangeResult|FlowBoardAppointment {
             // Read locked, so the checks below hold for the row that is written.
             $appointment = $this->store->appointment($eventId);
             if ($appointment === null) {
@@ -46,6 +51,9 @@ final readonly class FlowBoardDetailChange
             }
             if ($appointment->repeating) {
                 return FlowBoardChangeResult::Repeating;
+            }
+            if ($shownDate !== null && $appointment->date !== $shownDate) {
+                return FlowBoardChangeResult::Changed;
             }
 
             // Only what changes is written. An unchanged value is kept even when no longer active.

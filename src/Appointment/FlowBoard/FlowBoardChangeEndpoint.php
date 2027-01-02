@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\FlowBoard;
 
+use Composer\Pcre\Preg;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -42,6 +43,16 @@ final readonly class FlowBoardChangeEndpoint
         // Read the fields raw: InputBag's getters throw on an array value (eid[]=1).
         $body = $request->request->all();
         $eventId = $body['eid'] ?? null;
+        // The date the board showed the appointment on (Ymd): a change doesn't reach an
+        // appointment since moved to another date. A board loaded before the date was sent
+        // doesn't say.
+        $shownDate = null;
+        if (array_key_exists('date', $body)) {
+            $shownDate = self::shownDate($body['date']);
+            if ($shownDate === null) {
+                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+        }
         $status = $body['status'] ?? null;
         $room = $body['room'] ?? null;
         $category = $body['category'] ?? null;
@@ -67,6 +78,7 @@ final readonly class FlowBoardChangeEndpoint
                 (int) $eventId,
                 is_string($category) ? (int) $category : null,
                 is_string($provider) ? (int) $provider : null,
+                $shownDate,
             ));
         }
 
@@ -79,7 +91,7 @@ final readonly class FlowBoardChangeEndpoint
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
 
-        return self::respondTo($this->change->apply((int) $eventId, $status, $room, $user));
+        return self::respondTo($this->change->apply((int) $eventId, $status, $room, $user, $shownDate));
     }
 
     /**
@@ -104,7 +116,20 @@ final readonly class FlowBoardChangeEndpoint
             FlowBoardChangeResult::ProviderGroup => self::failure('provider_group', JsonResponse::HTTP_CONFLICT),
             FlowBoardChangeResult::Refused => self::failure('refused', JsonResponse::HTTP_CONFLICT),
             FlowBoardChangeResult::NotAllowed => self::failure('access', JsonResponse::HTTP_FORBIDDEN),
+            FlowBoardChangeResult::Changed => self::failure('changed', JsonResponse::HTTP_CONFLICT),
         };
+    }
+
+    /**
+     * A posted board date (Ymd) as Y-m-d, or null when it isn't a real date.
+     */
+    private static function shownDate(mixed $value): ?string
+    {
+        if (!is_string($value) || !Preg::isMatch('/^[0-9]{8}$/', $value)) {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Ymd', $value);
+        return $date !== false && $date->format('Ymd') === $value ? $date->format('Y-m-d') : null;
     }
 
     private static function failure(string $reason, int $status): JsonResponse

@@ -152,4 +152,28 @@ final class FlowBoardChangeTest extends TestCase
         $this->assertSame([], $store->createdEncounters);
         $this->assertSame([], $store->saved);
     }
+
+    public function testAStatusChangeOnTheDateTheBoardShowedIsSaved(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $result = self::change($store)->apply(768, '@', null, 'admin', '2026-11-30');
+
+        $this->assertSame(FlowBoardChangeResult::Saved, $result);
+        $this->assertCount(1, $store->saved);
+    }
+
+    public function testAStatusChangeFromABoardShowingTheOldDateIsRefused(): void
+    {
+        // Shown on 2026-11-28 (today), moved to 2026-11-30 since: no status, and no arrival
+        // encounter for a check-in, lands on the new date.
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $result = self::change($store)->apply(768, '@', null, 'admin', '2026-11-28');
+
+        $this->assertSame(FlowBoardChangeResult::Changed, $result);
+        $this->assertSame([], $store->saved);
+        $this->assertSame([], $store->createdEncounters);
+        $this->assertSame(0, $store->unlockedReads);
+    }
 }

@@ -308,6 +308,14 @@ function flowBoardMarkChanges(root, previous) {
         body.set('csrf_token_form', settings.csrfToken);
         body.set('eid', eid);
         body.set(kind, value);
+        // The date the board showed the appointment on (YYYYMMDD), so a change from a board
+        // left open while the appointment moved to another date is refused.
+        var row = badge.closest('tr');
+        var dateCell = row ? row.querySelector('[data-flb-date]') : null;
+        var date = dateCell ? dateCell.getAttribute('data-flb-date') : null;
+        if (date) {
+            body.set('date', date);
+        }
         if (window.top && typeof window.top.restoreSession === 'function') {
             window.top.restoreSession();
         }
@@ -316,7 +324,18 @@ function flowBoardMarkChanges(root, previous) {
         return fetch(settings.url, { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (response) {
                 if (!response.ok) {
-                    throw new Error('Flow Board change failed: ' + response.status);
+                    var error = new Error('Flow Board change failed: ' + response.status);
+                    // The reason, when the answer is JSON ({saved: false, reason}).
+                    return (typeof response.json === 'function' ? response.json() : Promise.resolve(null))
+                        .catch(function () {
+                            return null;
+                        })
+                        .then(function (data) {
+                            if (data && typeof data.reason === 'string') {
+                                error.reason = data.reason;
+                            }
+                            throw error;
+                        });
                 }
                 delete pendingSaves[key];
                 // The badge, and the row's value the filters read, show what was saved even if
@@ -354,12 +373,18 @@ function flowBoardMarkChanges(root, previous) {
                 redrawAfterSave = true;
                 window.refreshMe(true);
             })
-            .catch(function () {
+            .catch(function (error) {
                 delete pendingSaves[key];
                 badgesFor(eid, kind).forEach(function (shown) {
                     shown.disabled = false;
                 });
-                toast(settings.text.failed);
+                // Moved to another date since the board showed it: say so and show the board
+                // as it now is. Not redrawAfterSave: nothing was saved.
+                var changed = !!error && error.reason === 'changed';
+                toast(changed && settings.text.changed ? settings.text.changed : settings.text.failed);
+                if (changed && typeof window.refreshMe === 'function') {
+                    window.refreshMe(true);
+                }
             });
     }
 
