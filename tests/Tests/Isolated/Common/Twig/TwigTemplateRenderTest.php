@@ -19,6 +19,7 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use Dom\HTMLDocument;
 use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
@@ -209,6 +210,25 @@ final class TwigTemplateRenderTest extends TestCase
             . "If you modified this template, update fixtures with: composer update-twig-fixtures\n"
             . "Review the changes with `git diff` before committing."
         );
+    }
+
+    #[Test]
+    public function calendarSearchLabelsBothEndsOfTheDateRange(): void
+    {
+        $html = self::twigEnvironment()->render('calendar/default/user/ajax_search.html.twig', [
+            'FORM_ACTION' => '/calendar/search',
+            'DATE_START' => '03/01/2026',
+            'DATE_END' => '03/31/2026',
+        ]);
+        $document = HTMLDocument::createFromString($html);
+
+        foreach (['start' => 'Start Date:', 'end' => 'End Date:'] as $name => $caption) {
+            $input = $document->querySelector('input[name="' . $name . '"]');
+            self::assertNotNull($input);
+            self::assertNotEmpty($input->id);
+            $label = $document->querySelector('label[for="' . $input->id . '"]');
+            self::assertSame($caption, $label?->textContent);
+        }
     }
 
     #[Test]
