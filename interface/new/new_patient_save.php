@@ -31,6 +31,23 @@ if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
 }
 
+$patientFormUnreadable = false;
+try {
+    \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
+} catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
+    \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
+        'exception' => $rawPostFailure,
+    ]);
+    $patientFormUnreadable = true;
+}
+if ($patientFormUnreadable) {
+    (new \OpenEMR\Common\Http\RequestTerminator())->error(
+        \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST,
+        xlt('Save did not complete. Please contact your administrator.'),
+    );
+}
+
+
 // Validation for non-unique external patient identifier.
 if (!empty($_POST["pubpid"])) {
     $form_pubpid = trim((string) $_POST["pubpid"]);

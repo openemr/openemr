@@ -181,9 +181,13 @@ final class RawPostParserIsolatedTest extends TestCase
         );
         $parsed = $parser->parse();
 
-        $expected = [];
-        parse_str($body, $expected);
-        $this->assertSame($expected, $parsed);
+        $this->assertSame([
+            'formaction' => 'save',
+            'fld' => [
+                1 => ['id' => 'field_a', 'type' => 'text'],
+                2 => ['id' => 'field_b'],
+            ],
+        ], $parsed);
     }
 
     public function testThrowsWhenBodyShorterThanContentLength(): void
@@ -215,18 +219,14 @@ final class RawPostParserIsolatedTest extends TestCase
         $this->assertSame(['foo' => '1', 'bar' => '2'], $parser->parse());
     }
 
-    public function testRejectsBracketBareAutoIndexedKeys(): void
+    public function testARepeatedEmptyBracketKeepsEachValue(): void
     {
-        // foo[]=1&foo[]=2 would produce a different shape after
-        // array_replace_recursive than native parse_str, so reject up front.
         $parser = new RawPostParser(
             $this->readerFor('foo[]=1&foo[]=2'),
             'application/x-www-form-urlencoded',
         );
 
-        $this->expectException(RawPostParserException::class);
-        $this->expectExceptionMessage('bracket-bare');
-        $parser->parse();
+        $this->assertSame(['foo' => ['1', '2']], $parser->parse());
     }
 
     /**
@@ -303,6 +303,14 @@ final class RawPostParserIsolatedTest extends TestCase
         }
     }
 
+    public function testPostedStringReadsTheRestoredArray(): void
+    {
+        $post = ['i1policy_number' => 'POL1', 'i1provider' => ['123']];
+        $this->assertSame('POL1', RawPostParser::postedString($post, 'i1policy_number'));
+        $this->assertNull(RawPostParser::postedString($post, 'i1provider'));
+        $this->assertNull(RawPostParser::postedString($post, 'i1subscriber_DOB'));
+    }
+
     public function testFromGlobalsReadsContentLengthFromTheCurrentRequest(): void
     {
         $this->publishServer([
@@ -334,6 +342,45 @@ final class RawPostParserIsolatedTest extends TestCase
         $this->assertSame([], RawPostParser::fromGlobals()->parse());
     }
 
+    public function testSplitsOnlyOnConfiguredArgSeparatorInput(): void
+    {
+        $semicolonOnly = RawPostParser::parseBodyWithSeparators('a=1;b=2&c=3', ';');
+        $this->assertSame(['a' => '1', 'b' => '2&c=3'], $semicolonOnly);
+
+        $both = RawPostParser::parseBodyWithSeparators('a=1;b=2&c=3', ';&');
+        $this->assertSame(['a' => '1', 'b' => '2', 'c' => '3'], $both);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function edgeCasePayloadsProvider(): array
+    {
+        return [
+            'dots and spaces in top-level keys' => ['foo.bar=1&foo bar=2'],
+            'leading spaces in top-level key' => [' foo=bar'],
+            'empty bracket auto-indexing' => ['foo[]=1&foo[]=2'],
+            'explicit int key then empty bracket' => ['foo[5]=a&foo[]=b'],
+            'numeric string array keys' => ['a[0]=x&a[01]=y'],
+            'unclosed bracket' => ['foo[bar=1'],
+            'nested brackets' => ['a[b][c]=1'],
+            'empty values and missing equals' => ['a=&b'],
+            'NUL byte truncation in key' => ['a%00b=1'],
+            'URL-encoded plus, space, and bracket' => ['a+b=c+d&e%20f=g%20h&k%5B0%5D=v'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('edgeCasePayloadsProvider')]
+    public function testDifferentialParityAgainstPhpParseStrOnEdgeCases(string $raw): void
+    {
+        $expected = [];
+        parse_str($raw, $expected);
+
+        $actual = RawPostParser::parseBodyWithSeparators($raw);
+
+        $this->assertSame($expected, $actual);
+    }
+
     protected function tearDown(): void
     {
         CurrentRequest::reset();
@@ -346,5 +393,20 @@ final class RawPostParserIsolatedTest extends TestCase
     private function publishServer(array $server): void
     {
         CurrentRequest::set(new HttpRestRequest(server: $server));
+    }
+
+    public function testRawNulByteIsRefused(): void
+    {
+        $this->expectException(RawPostParserException::class);
+        $this->expectExceptionMessage('NUL byte');
+        RawPostParser::parseBodyWithSeparators("mode=ModifyPayments\0&mode=FinishPayments");
+    }
+
+    public function testEncodedNulByteIsStillParsed(): void
+    {
+        $this->assertSame(
+            ['note' => "a\0b", 'next' => '1'],
+            RawPostParser::parseBodyWithSeparators('note=a%00b&next=1', '&')
+        );
     }
 }

@@ -21,9 +21,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
@@ -38,6 +37,24 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
 }
+
+$postedFields = [];
+$patientFormUnreadable = false;
+try {
+    $postedFields = \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
+} catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
+    \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
+        'exception' => $rawPostFailure,
+    ]);
+    $patientFormUnreadable = true;
+}
+if ($patientFormUnreadable) {
+    (new \OpenEMR\Common\Http\RequestTerminator())->error(
+        \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST,
+        xlt('Save did not complete. Please contact your administrator.'),
+    );
+}
+
 
 // Validation for non-unique external patient identifier.
 $alertmsg = '';
@@ -124,7 +141,11 @@ if (!empty($addressFieldsToSave)) {
  * Parse demographics data to listeners who want data that is not directly available in
  * the patient_data table on update
  */
-OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
+// PatientBeforeCreatedAuxEvent merges posted data over the server pid.
+// A restored field named pid must not send Weno to a different chart.
+$listenerPost = $_POST;
+unset($listenerPost['pid']);
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $listenerPost, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
 
 
 newHistoryData($pid);
@@ -137,12 +158,12 @@ if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
         $insuranceTypes[3] = 'tertiary';
     }
 
-    $post = CurrentRequest::get()->request;
     $insuranceNotice = '';
     foreach ($insuranceTypes as $n => $insuranceType) {
         // The form names each insurance field i<n><field>, and its select lists form_i<n><field>.
-        $field = static fn(string $name): ?string => InputString::of($post, "i{$n}{$name}");
-        $select = static fn(string $name): ?string => InputString::of($post, "form_i{$n}{$name}");
+        // Read the restored $_POST. The request bag still holds the truncated body.
+        $field = static fn(string $name): ?string => RawPostParser::postedString($postedFields, "i{$n}{$name}");
+        $select = static fn(string $name): ?string => RawPostParser::postedString($postedFields, "form_i{$n}{$name}");
 
         try {
             newInsuranceData(
