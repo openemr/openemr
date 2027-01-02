@@ -337,82 +337,113 @@ function popup_close() {
                     }
                 }
 
-                [$patient_id, $timestamp, $ref_id] = $deletion->paymentParts();
-                // if (empty($ref_id)) $ref_id = -1;
+                [$patient_id, $timestamp, $session_ids] = $deletion->paymentParts();
                 $timestamp = decorateString('....-..-.. ..:..:..', $timestamp);
                 $payres = QueryUtils::sqlStatementThrowException("SELECT * FROM payments WHERE " .
                 "pid = ? AND dtime = ?", [$patient_id, $timestamp]);
+                /** @var list<array{id: int, encounter: int}> $paymentRows */
+                $paymentRows = [];
                 while ($payrow = QueryUtils::fetchArrayFromResultSet($payres)) {
-                    if ($payrow['encounter']) {
-                        $ref_id = -1;
-                        // Match the receipt to the ledger session using the session reference,
-                        // payment method, and posting date in addition to the amount.
-                        // Do not void a different same-amount session if the match is ambiguous.
-                        $tpmt = $payrow['amount1'] + $payrow['amount2'];
-                        $seres = QueryUtils::sqlStatementThrowException("SELECT " .
-                        "SUM(pay_amount) AS pay_amount, session_id " .
-                        "FROM ar_activity " .
-                        "LEFT JOIN ar_session ON ar_session.id = ar_activity.session_id " .
-                        "WHERE ar_activity.pid = ? AND " .
-                        "ar_activity.encounter = ? AND " .
-                        "ar_activity.deleted IS NULL AND " .
-                        "ar_activity.payer_type = 0 AND " .
-                        "ar_activity.adj_amount = 0.00 AND " .
-                        "ar_session.reference = ? AND " .
-                        "ar_session.payment_method = ? AND " .
-                        "DATE(ar_session.check_date) = DATE(?) " .
-                        "GROUP BY ar_activity.session_id HAVING ABS(SUM(ar_activity.pay_amount) - ?) < 0.005",
-                        [$patient_id, $payrow['encounter'], (string) ($payrow['source'] ?? ''), (string) ($payrow['method'] ?? ''), (string) $payrow['dtime'], $tpmt]);
-                        $matchedSessionIds = [];
-                        while ($serow = QueryUtils::fetchArrayFromResultSet($seres)) {
-                            $matchedSessionIds[] = (int) $serow['session_id'];
+                    $paymentIdValue = $payrow['id'] ?? null;
+                    if (is_int($paymentIdValue)) {
+                        $paymentId = $paymentIdValue;
+                    } elseif (is_string($paymentIdValue) && ctype_digit($paymentIdValue)) {
+                        $paymentId = (int) $paymentIdValue;
+                    } else {
+                        throw new \RuntimeException(xlt('Unable to identify a payment row for deletion.'));
+                    }
+
+                    $encounterValue = $payrow['encounter'] ?? null;
+                    if (is_int($encounterValue)) {
+                        $encounterId = $encounterValue;
+                    } elseif (is_string($encounterValue) && ctype_digit($encounterValue)) {
+                        $encounterId = (int) $encounterValue;
+                    } else {
+                        throw new \RuntimeException(xlt('Unable to identify a payment encounter for deletion.'));
+                    }
+
+                    $paymentRows[] = ['id' => $paymentId, 'encounter' => $encounterId];
+                }
+
+                /** @var list<array{id: int, encounter: int, session_id: int}> $deletionRows */
+                $deletionRows = [];
+                $usedSessionIds = [];
+                if (count($paymentRows) !== count($session_ids)) {
+                    throw new \RuntimeException(xlt('Unable to match this receipt to its payment sessions.'));
+                }
+
+                foreach ($paymentRows as $paymentRow) {
+                    $matchedSessionIds = [];
+                    foreach ($session_ids as $sessionId) {
+                        if (in_array($sessionId, $usedSessionIds, true)) {
+                            continue;
                         }
 
-                        if (count($matchedSessionIds) !== 1) {
-                                throw new \RuntimeException(xlt('Unable to match this payment in ar_activity') . ": " . text($tpmt));
+                        $sessionRow = QueryUtils::querySingleRow(
+                            "SELECT session_id FROM ar_session WHERE patient_id = ? AND session_id = ?",
+                            [$patient_id, $sessionId]
+                        );
+                        if (!is_array($sessionRow)) {
+                            continue;
                         }
-                        $ref_id = $matchedSessionIds[0];
 
-                        // Delete the payment.
+                        if ($paymentRow['encounter'] === 0) {
+                            $matchedSessionIds[] = $sessionId;
+                            continue;
+                        }
+
+                        $activityRow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                                SELECT session_id
+                                FROM ar_activity
+                                WHERE pid = ?
+                                    AND encounter = ?
+                                    AND session_id = ?
+                                    AND deleted IS NULL
+                                    AND payer_type = 0
+                                    AND pay_amount != 0.00
+                                    AND adj_amount = 0.00
+                                SQL,
+                            [$patient_id, $paymentRow['encounter'], $sessionId]
+                        );
+                        if (is_array($activityRow)) {
+                            $matchedSessionIds[] = $sessionId;
+                        }
+                    }
+
+                    if (count($matchedSessionIds) !== 1) {
+                        throw new \RuntimeException(xlt('Unable to match this receipt to its payment sessions.'));
+                    }
+
+                    $sessionId = $matchedSessionIds[0];
+                    $usedSessionIds[] = $sessionId;
+                    $deletionRows[] = [
+                        'id' => $paymentRow['id'],
+                        'encounter' => $paymentRow['encounter'],
+                        'session_id' => $sessionId,
+                    ];
+                }
+
+                if (count($usedSessionIds) !== count($session_ids)) {
+                    throw new \RuntimeException(xlt('Unable to match this receipt to its payment sessions.'));
+                }
+
+                foreach ($deletionRows as $deletionRow) {
+                    if ($deletionRow['encounter'] !== 0) {
                         deleter_row_modify(
                             "ar_activity",
                             "deleted = NOW()",
-                            "pid = ? AND " .
-                            "encounter = ? AND " .
-                            "deleted IS NULL AND " .
-                            "payer_type = 0 AND " .
-                            "pay_amount != 0.00 AND " .
-                            "adj_amount = 0.00 AND " .
-                            "session_id = ?",
-                            [$patient_id, $payrow['encounter'], $ref_id]
+                            "pid = ? AND encounter = ? AND deleted IS NULL AND " .
+                            "payer_type = 0 AND pay_amount != 0.00 AND adj_amount = 0.00 AND session_id = ?",
+                            [$patient_id, $deletionRow['encounter'], $deletionRow['session_id']]
                         );
-                        if ($ref_id) {
-                            deleter_row_delete(
-                                "ar_session",
-                                "patient_id = ? AND " .
-                                "session_id = ?",
-                                [$patient_id, $ref_id]
-                            );
-                        }
-                    } else {
-                        // Encounter is 0! Seems this happens for pre-payments.
-                        $tpmt = sprintf("%01.2f", $payrow['amount1'] + $payrow['amount2']);
-                        // Patched out 09/06/17- If this is prepayment can't see need for ar_activity when prepayments not stored there? In this case passed in session id is valid.
-                        // Was causing delete of wrong prepayment session in the case of delete from checkout undo and/or front receipt delete if payment happens to be same
-                        // amount of a previous prepayment. Much tested but look here if problems in postings.
-                        //
-                        /* deleter_row_delete("ar_session",
-                        "patient_id = ? AND " .
-                        "payer_id = 0 AND " .
-                        "reference = ? AND " .
-                        "pay_total = ? AND " .
-                        "(SELECT COUNT(*) FROM ar_activity where ar_activity.session_id = ar_session.session_id) = 0 " .
-                        "ORDER BY session_id DESC LIMIT 1", [$patient_id, $payrow['source'], $tpmt]); */
-
-                        deleter_row_delete("ar_session", "session_id = ?", [$ref_id]);
                     }
-
-                    deleter_row_delete("payments", "id = ?", [$payrow['id']]);
+                    deleter_row_delete(
+                        "ar_session",
+                        "patient_id = ? AND session_id = ?",
+                        [$patient_id, $deletionRow['session_id']]
+                    );
+                    deleter_row_delete("payments", "id = ?", [$deletionRow['id']]);
                 }
             } elseif ($deletion->kind === DeletionKind::Billing) {
                 if (!AclMain::aclCheckCore('acct', 'disc')) {

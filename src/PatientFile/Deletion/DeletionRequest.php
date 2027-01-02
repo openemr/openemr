@@ -172,9 +172,9 @@ final readonly class DeletionRequest
     }
 
     /**
-     * Patient, digit timestamp, and session from a payment token.
+     * Patient, digit timestamp, and the payment session ids from a receipt token.
      *
-     * @return array{int, string, int}
+     * @return array{int, string, list<int>}
      */
     public function paymentParts(): array
     {
@@ -186,7 +186,12 @@ final readonly class DeletionRequest
             throw new \LogicException('This request is not a payment delete.');
         }
 
-        return [(int) $parts[0], $parts[1], (int) $parts[2]];
+        $sessionIds = array_map(
+            static fn(string $sessionId): int => (int) $sessionId,
+            explode(',', $parts[2]),
+        );
+
+        return [(int) $parts[0], $parts[1], $sessionIds];
     }
 
     /**
@@ -280,8 +285,8 @@ final readonly class DeletionRequest
     }
 
     /**
-     * A payment token is the patient, fourteen timestamp digits, and the
-     * session id the receipt page builds. The session may be 0.
+     * A payment token is the patient, fourteen timestamp digits, and one or
+     * more positive session ids.
      *
      * @param array<string, mixed> $parameters
      */
@@ -293,7 +298,7 @@ final readonly class DeletionRequest
         }
         if (
             $raw === false
-            || preg_match('/\A[1-9][0-9]{0,17}\.[0-9]{14}\.(?:0|[1-9][0-9]{0,17})\z/', $raw) !== 1
+            || preg_match('/\A[1-9][0-9]{0,17}\.[0-9]{14}\.[1-9][0-9]{0,17}(?:,[1-9][0-9]{0,17})*\z/', $raw) !== 1
         ) {
             return false;
         }

@@ -66,6 +66,8 @@ $cryptoGen = new CryptoGen();
 $form_pid = $_POST['form_pid'] ?? ($_GET['patient'] ?? $pid);
 $payment_id = 0;
 $session_id = 0;
+/** @var list<int> $paymentSessionIds */
+$paymentSessionIds = [];
 
 ?>
 <!DOCTYPE html>
@@ -159,6 +161,7 @@ if (!empty($_POST['form_save'])) {
                 ", payment_method = ?",
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $_REQUEST['form_prepayment'], $NameNew, $form_method]
             );
+            $paymentSessionIds[] = $payment_id;
 
          frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);// insertion to 'payments' table.
     }
@@ -197,6 +200,7 @@ if (!empty($_POST['form_save'])) {
                         " VALUES ('0',?,?,now(),now(),?,'','patient','COPAY',?,?,'patient_payment',now())",
                         [$session->get('authUserID'), $form_source, $amount, $form_pid, $form_method]
                     );
+                    $paymentSessionIds[] = $session_id;
 
                     $recorder->recordActivity([
                         'patientId' => $form_pid,
@@ -244,6 +248,7 @@ if (!empty($_POST['form_save'])) {
                               ", payment_method = ?",
                               [0, $form_pid, $session->get('authUserID'), 0, $form_source, $amount, $NameNew, $adjustment_code, $form_method]
                           );
+                    $paymentSessionIds[] = $payment_id;
 
                     //--------------------------------------------------------------------------------------------------------------------
 
@@ -370,8 +375,9 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
     "pid = ? AND dtime = ?", [$form_pid, $timestamp]);
 
     // Create key for deleting, just in case.
-    $ref_id = ($_REQUEST['radio_type_of_payment'] == 'copay') ? $session_id : $payment_id;
-    $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', $timestamp) . '.' . $ref_id;
+    $payment_key = $paymentSessionIds === []
+        ? ''
+        : $form_pid . '.' . preg_replace('/[^0-9]/', '', $timestamp) . '.' . implode(',', array_unique($paymentSessionIds));
 
     if ($_REQUEST['radio_type_of_payment'] != 'pre_payment') {
         // get facility from encounter
@@ -674,9 +680,12 @@ function toencounter(enc, datestr, topframe) {
 
                     <?php if (AclMain::aclCheckCore('admin', 'super') || AclMain::aclCheckCore('acct', 'bill')) {
                         // allowing biller to delete payments ?>
-                    <button type="button" class="btn btn-danger btn-delete" value='<?php echo xla('Delete'); ?>' onclick="deleteme()">
-                        <?php echo xlt('Delete'); ?>
-                    </button>
+                    <?php // Reprinted receipts lack the original session IDs, so they cannot be safely deleted. ?>
+                    <?php if ($payment_key !== '') { ?>
+                        <button type="button" class="btn btn-danger btn-delete" value='<?php echo xla('Delete'); ?>' onclick="deleteme()">
+                            <?php echo xlt('Delete'); ?>
+                        </button>
+                    <?php } ?>
                     <?php } ?>
                 </div>
                 <div class='mt-3 text-center' id='showonprint'>

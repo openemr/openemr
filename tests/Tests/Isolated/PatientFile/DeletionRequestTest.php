@@ -83,12 +83,13 @@ final class DeletionRequestTest extends TestCase
     public function testBillingAndPaymentExposeTheirParts(): void
     {
         $billing = DeletionRequest::parse(self::query(['billing' => '8.44']));
-        $payment = DeletionRequest::parse(self::query(['payment' => '8.20261124120000.0']));
+        $payment = DeletionRequest::parse(self::query(['payment' => '8.20261124120000.23,24']));
 
         $this->assertInstanceOf(DeletionRequest::class, $billing);
         $this->assertInstanceOf(DeletionRequest::class, $payment);
         $this->assertSame([8, 44], $billing->billingPatientAndEncounter());
-        $this->assertSame([8, '20261124120000', 0], $payment->paymentParts());
+        $this->assertSame([8, '20261124120000', [23, 24]], $payment->paymentParts());
+        $this->assertNull(DeletionRequest::parse(self::query(['payment' => '8.20261124120000.0'])));
     }
 
     /**
