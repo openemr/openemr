@@ -19,6 +19,7 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Forms\PainMap\FormPainMapController;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->request, 'id', 'painmap');

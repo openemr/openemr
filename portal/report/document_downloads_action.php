@@ -13,6 +13,7 @@
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentController;
 
 require_once(__DIR__ . "/../../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

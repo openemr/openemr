@@ -18,6 +18,9 @@ namespace OpenEMR\Core;
 
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\InsuranceCompanyController;
+use OpenEMR\Billing\InsuranceNumbersController;
+use OpenEMR\Billing\X12PartnerController;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -26,6 +29,12 @@ use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\ControllerActionArguments;
 use OpenEMR\Core\ControllerInterface;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Categories\DocumentCategoryController;
+use OpenEMR\Documents\DocumentController;
+use OpenEMR\Hl7\Hl7Controller;
+use OpenEMR\Patient\PatientFinderController;
+use OpenEMR\Rx\PharmacyController;
+use OpenEMR\Rx\PrescriptionController;
 use OpenEMR\Services\Storage\CacheDirectory;
 use Smarty;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -37,8 +46,8 @@ use Twig\Environment as TwigEnvironment;
 class Controller extends Smarty implements ControllerInterface
 {
     /**
-     * Valid controller names mapped to the name each controller class and file
-     * is built from: <name>Controller, in controllers/C_<name>.class.php.
+     * Valid controller names mapped to the name each controller file is built
+     * from: controllers/C_<name>.class.php. CONTROLLER_CLASSES names the class.
      *
      * TODO: Once controllers move to src/ with PSR-4 autoloading, this can be
      * replaced by checking class_exists() and instanceof ControllerInterface.
@@ -54,6 +63,22 @@ class Controller extends Smarty implements ControllerInterface
         'practice_settings' => 'PracticeSettings',
         'prescription' => 'Prescription',
         'x12_partner' => 'X12Partner',
+    ];
+
+    /**
+     * The class for each name in VALID_CONTROLLERS.
+     */
+    private const CONTROLLER_CLASSES = [
+        'Document' => DocumentController::class,
+        'DocumentCategory' => DocumentCategoryController::class,
+        'Hl7' => Hl7Controller::class,
+        'InsuranceCompany' => InsuranceCompanyController::class,
+        'InsuranceNumbers' => InsuranceNumbersController::class,
+        'PatientFinder' => PatientFinderController::class,
+        'Pharmacy' => PharmacyController::class,
+        'PracticeSettings' => PracticeSettingsController::class,
+        'Prescription' => PrescriptionController::class,
+        'X12Partner' => X12PartnerController::class,
     ];
 
     /**
@@ -276,7 +301,7 @@ class Controller extends Smarty implements ControllerInterface
             throw new BadRequestHttpException("Missing or invalid 'controller' parameter");
         }
         $baseName = self::VALID_CONTROLLERS[$controllerParam];
-        $className = $baseName . "Controller";
+        $className = self::CONTROLLER_CLASSES[$baseName];
 
         // ACL check
         $this->checkControllerAcl($controllerParam);

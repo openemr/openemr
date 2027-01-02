@@ -18,6 +18,7 @@ require_once(__DIR__ . '/../../globals.php');
 
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Forms\PainMap\FormPainMapController;
 
 $formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'painmap');
 

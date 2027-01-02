@@ -14,6 +14,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\TherapyGroups\Models;
+
 use OpenEMR\Core\OEGlobalsBag;
 
 class TherapyGroupsEvents

@@ -12,287 +12,287 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../ccr/createCCR.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:array_recurse\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_send\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_upload_download_log\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:get_mapped_procedure\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:get_mapped_procedure\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:image_result_indication\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:isReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:isReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:move_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:move_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:note_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:note_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:offReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:offReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:onReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:onReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:tag_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:tag_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:update_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:update_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:upload_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:upload_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:validate_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:validate_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:zip_dicom_folder\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:zip_dicom_folder\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:add_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:add_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:arrayRecurse\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:arrayRecurse\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:edit_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:edit_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Hl7Controller\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Hl7\\\\Hl7Controller\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Hl7.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:find_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:find_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PharmacyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PharmacyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PharmacyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:block_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:do_lookup\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:do_lookup\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:email_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:fax_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:getCodeTypesService\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:getCodeTypesService\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:list_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:lookup_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:lookup_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_postfooter\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_postfooter\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_preheader\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_preheader\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintplain_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintplain_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription_css\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:send_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:send_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12PartnerController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12PartnerController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12PartnerController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -397,72 +397,72 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/billing/ub04_dispose.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_data\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:get_user\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:get_user\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_data\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_user\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_user\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapController\\:\\:set_context\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapController\\:\\:set_context\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -612,82 +612,82 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuthController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuthController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/C_FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_comments\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_comments\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_date_from\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_date_from\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_date_to\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_date_to\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:get_prior_auth_number\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:get_prior_auth_number\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_comments\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_comments\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_date_from\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_date_from\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_date_to\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_date_to\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_prior_auth_number\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_prior_auth_number\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
@@ -697,1527 +697,1527 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/procedure_order/handle_deletions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormRosController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormRosController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/C_FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_abnormal_blood\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_abnormal_blood\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_abnormal_hair_growth\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_abnormal_hair_growth\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_abnormal_mammogram\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_abnormal_mammogram\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_allergies\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_allergies\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_anemia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_anemia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_anorexia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_anorexia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_anxiety\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_anxiety\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_ap\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_ap\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_apnea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_apnea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_arrythmia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_arrythmia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_arthritis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_arthritis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_asthma\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_asthma\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_belching\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_belching\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_biopsy\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_biopsy\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_bleeding_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_bleeding_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_blind_spots\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_blind_spots\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_bloating\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_bloating\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_breast_discharge\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_breast_discharge\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_breast_mass\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_breast_mass\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_change_in_vision\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_change_in_vision\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_changed_bowel\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_changed_bowel\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_chest_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_chest_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_chills\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_chills\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_constipation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_constipation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_copd\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_copd\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_cough\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_cough\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_dementia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_dementia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_depression\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_depression\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_diabetes\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_diabetes\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_diarrhea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_diarrhea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_discharge\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_discharge\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_doe\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_doe\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_double_vision\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_double_vision\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_dribbling\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_dribbling\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_dysphagia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_dysphagia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_dysuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_dysuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_edema\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_edema\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_ejaculations\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_ejaculations\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_erections\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_erections\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_excessive_tearing\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_excessive_tearing\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_eye_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_eye_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_f_flow\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_f_flow\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_f_frequency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_f_frequency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_f_hirsutism\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_f_hirsutism\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_f_symptoms\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_f_symptoms\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_fatigue\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_fatigue\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_fever\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_fever\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_fh_blood_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_fh_blood_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_flatulence\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_flatulence\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_fms\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_fms\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_food_intolerance\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_food_intolerance\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_frequency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_frequency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_frequent_colds\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_frequent_colds\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_frequent_illness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_frequent_illness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_g\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_g\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_gastro_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_gastro_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_glaucoma_history\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_glaucoma_history\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hai_status\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hai_status\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hearing_loss\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hearing_loss\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_heart_problem\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_heart_problem\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_heartburn\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_heartburn\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_heat_or_cold\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_heat_or_cold\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hematemesis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hematemesis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hematochezia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hematochezia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hematuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hematuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hemoptsyis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hemoptsyis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hepatitis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hepatitis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hesitancy\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hesitancy\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_history_murmur\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_history_murmur\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_hiv\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_hiv\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_incontinence\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_incontinence\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_insomnia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_insomnia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_intellectual_decline\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_intellectual_decline\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_intolerance\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_intolerance\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_irritability\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_irritability\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_irritation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_irritation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_jaundice\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_jaundice\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_joint_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_joint_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_lc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_lc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_legpain_cramping\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_legpain_cramping\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_lmp\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_lmp\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_loc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_loc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_m_aches\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_m_aches\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_m_redness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_m_redness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_m_stiffness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_m_stiffness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_m_warm\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_m_warm\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_mearche\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_mearche\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_memory_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_memory_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_menopause\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_menopause\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_muscle\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_muscle\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_n_headache\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_n_headache\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_n_numbness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_n_numbness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_n_weakness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_n_weakness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_nausea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_nausea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_night_sweats\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_night_sweats\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_nocturia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_nocturia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_nosebleed\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_nosebleed\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_orthopnea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_orthopnea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_p\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_p\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_p_diagnosis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_p_diagnosis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_p_medication\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_p_medication\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_palpitation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_palpitation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_paralysis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_paralysis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_peripheal\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_peripheal\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_photophobia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_photophobia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_pnd\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_pnd\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_polydypsia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_polydypsia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_polyuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_polyuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_post_nasal_drip\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_post_nasal_drip\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_psoriasis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_psoriasis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_redness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_redness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_renal_stones\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_renal_stones\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_s_acne\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_s_acne\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_s_cancer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_s_cancer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_s_disease\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_s_disease\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_s_other\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_s_other\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_seizures\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_seizures\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_shortness_of_breath\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_shortness_of_breath\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_sinus_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_sinus_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_snoring\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_snoring\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_social_difficulties\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_social_difficulties\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_sore_throat\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_sore_throat\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_sputum\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_sputum\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_stream\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_stream\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_stroke\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_stroke\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_swelling\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_swelling\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_syncope\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_syncope\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_thyroid_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_thyroid_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_tia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_tia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_tinnitus\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_tinnitus\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_urgency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_urgency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_utis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_utis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_vertigo\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_vertigo\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_vomiting\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_vomiting\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_weakness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_weakness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_weight_change\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_weight_change\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_wheezing\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_wheezing\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_blood\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_blood\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_hair_growth\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_hair_growth\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_mammogram\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_mammogram\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_allergies\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_allergies\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anemia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anemia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anorexia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anorexia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anxiety\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anxiety\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_ap\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_ap\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_apnea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_apnea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_arrythmia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_arrythmia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_arthritis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_arthritis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_asthma\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_asthma\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_belching\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_belching\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_biopsy\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_biopsy\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_bleeding_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_bleeding_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_blind_spots\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_blind_spots\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_bloating\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_bloating\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_breast_discharge\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_breast_discharge\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_breast_mass\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_breast_mass\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_change_in_vision\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_change_in_vision\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_changed_bowel\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_changed_bowel\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_chest_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_chest_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_chills\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_chills\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_constipation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_constipation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_copd\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_copd\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_cough\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_cough\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dementia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dementia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_depression\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_depression\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_diabetes\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_diabetes\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_diarrhea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_diarrhea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_discharge\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_discharge\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_doe\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_doe\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_double_vision\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_double_vision\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dribbling\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dribbling\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dysphagia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dysphagia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dysuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dysuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_edema\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_edema\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_ejaculations\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_ejaculations\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_erections\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_erections\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_excessive_tearing\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_excessive_tearing\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_eye_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_eye_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_flow\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_flow\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_frequency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_frequency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_hirsutism\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_hirsutism\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_symptoms\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_symptoms\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fatigue\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fatigue\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fever\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fever\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fh_blood_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fh_blood_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_flatulence\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_flatulence\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fms\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fms\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_food_intolerance\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_food_intolerance\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequent_colds\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequent_colds\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequent_illness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequent_illness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_g\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_g\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_gastro_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_gastro_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_glaucoma_history\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_glaucoma_history\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hai_status\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hai_status\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hearing_loss\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hearing_loss\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heart_problem\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heart_problem\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heartburn\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heartburn\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heat_or_cold\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heat_or_cold\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematemesis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematemesis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematochezia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematochezia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hemoptsyis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hemoptsyis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hepatitis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hepatitis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hesitancy\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hesitancy\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_history_murmur\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_history_murmur\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hiv\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hiv\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_incontinence\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_incontinence\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_insomnia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_insomnia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_intellectual_decline\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_intellectual_decline\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_intolerance\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_intolerance\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_irritability\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_irritability\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_irritation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_irritation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_jaundice\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_jaundice\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_joint_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_joint_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_lc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_lc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_legpain_cramping\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_legpain_cramping\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_lmp\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_lmp\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_loc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_loc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_aches\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_aches\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_redness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_redness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_stiffness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_stiffness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_warm\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_warm\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_mearche\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_mearche\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_memory_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_memory_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_menopause\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_menopause\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_muscle\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_muscle\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_headache\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_headache\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_numbness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_numbness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_weakness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_weakness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nausea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nausea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_night_sweats\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_night_sweats\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nocturia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nocturia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nosebleed\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nosebleed\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_orthopnea\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_orthopnea\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p_diagnosis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p_diagnosis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p_medication\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p_medication\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pain\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pain\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_palpitation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_palpitation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_paralysis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_paralysis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_peripheal\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_peripheal\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_photophobia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_photophobia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pnd\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pnd\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_polydypsia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_polydypsia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_polyuria\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_polyuria\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_post_nasal_drip\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_post_nasal_drip\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_psoriasis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_psoriasis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_redness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_redness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_renal_stones\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_renal_stones\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_acne\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_acne\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_cancer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_cancer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_disease\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_disease\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_other\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_other\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_seizures\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_seizures\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_shortness_of_breath\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_shortness_of_breath\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sinus_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sinus_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_snoring\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_snoring\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_social_difficulties\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_social_difficulties\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sore_throat\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sore_throat\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sputum\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sputum\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_stream\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_stream\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_stroke\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_stroke\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_swelling\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_swelling\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_syncope\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_syncope\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_thyroid_problems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_thyroid_problems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_tia\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_tia\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_tinnitus\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_tinnitus\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_urgency\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_urgency\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_utis\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_utis\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_vertigo\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_vertigo\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_vomiting\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_vomiting\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_weakness\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_weakness\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_weight_change\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_weight_change\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_wheezing\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_wheezing\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSoapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSoapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/C_FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_assessment\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_assessment\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_objective\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_objective\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_plan\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_plan\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_subjective\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_subjective\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:get_user\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:get_user\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_activity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_activity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_assessment\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_assessment\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_date\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_date\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_objective\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_objective\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_pid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_pid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_plan\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_plan\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_subjective\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_subjective\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_user\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_user\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:populate_object\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:populate_object\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:setFormId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:setFormId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -3832,57 +3832,57 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/super/edit_list.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method BaseController\\:\\:loadModel\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\BaseController\\:\\:loadModel\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ParticipantsController\\:\\:add\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:add\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ParticipantsController\\:\\:index\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:index\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:index\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:index\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:listGroups\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:listGroups\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:shortenNotes\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:shortenNotes\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:remove\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:remove\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:save\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:save\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:changeGroupStatus\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:changeGroupStatus\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroup\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroup\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:saveNewGroup\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:saveNewGroup\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];

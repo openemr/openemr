@@ -7,32 +7,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/ccda_import/import_ccda.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:search_by_FullName\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_FullName\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:search_by_fName\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_fName\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_lName\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:generatePdfObjectForPrescriptionIds\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:generatePdfObjectForPrescriptionIds\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:getDiagnosisCodesList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:getDiagnosisCodesList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
@@ -182,7 +182,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/billing/sl_eob_process.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapController\\:\\:getOptionList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapController\\:\\:getOptionList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -452,7 +452,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPainMapController\\:\\:getOptionList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PainMap\\\\FormPainMapController\\:\\:getOptionList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/painmap/C_FormPainMap.class.php',
 ];
@@ -507,22 +507,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/procedure_order/procedure_order_save_functions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:get_options\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:get_options\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:get_interpretation_list_as_hash\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:get_interpretation_list_as_hash\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:get_interpretation_list_options\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:get_interpretation_list_options\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormVitalsController\\:\\:\\$interpretationsList type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:\\$interpretationsList type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -2102,102 +2102,102 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/reports/pat_ledger.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method BaseController\\:\\:loadView\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\BaseController\\:\\:loadView\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:deleteGroup\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:deleteGroup\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareCounselorsList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareCounselorsList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareGroupParticipationList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareGroupParticipationList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareGroupTypesList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareGroupTypesList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareParticipantStatusesList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareParticipantStatusesList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareStatusesList\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareStatusesList\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:getAllCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:getCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:getCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_events_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getAllGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getAllGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroupData\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:saveNewGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:saveNewGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:updateGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:updateGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:getParticipants\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$participant with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$participant with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:getAllUsers\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:getAllUsers\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:getProvidersOfEvent\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:getProvidersOfEvent\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];

@@ -18,6 +18,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\TherapyGroups\Controllers;
+
 require_once __DIR__ . '/base_controller.php';
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/appointments.inc.php");
 
@@ -410,3 +412,6 @@ class TherapyGroupsController extends BaseController
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsController::class, 'TherapyGroupsController');

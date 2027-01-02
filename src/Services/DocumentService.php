@@ -18,6 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
@@ -176,7 +177,7 @@ class DocumentService extends BaseService
 
         $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \DocumentController(withCsrfToken: false);
+        $obj = new DocumentController(withCsrfToken: false);
         $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {

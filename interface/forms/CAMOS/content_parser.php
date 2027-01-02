@@ -14,6 +14,7 @@
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Forms\Vitals\FormVitalsController;
 
 if (!defined('CAMOS_CONTENT_PARSER_SKIP_INCLUDES')) {
     require_once(__DIR__ . "/../../forms/vitals/C_FormVitals.class.php");

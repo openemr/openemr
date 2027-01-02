@@ -37,8 +37,6 @@ final class LegacyClassNames
      * New name => old name. Each old name is deprecated and will be removed.
      */
     private const RENAMED = [
-        'FeeSheetOption' => 'fee_sheet_option',
-        'GroupStatuses' => 'Group_Statuses',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdfImg::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF_IMG',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUb04FormPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04Form_PDF',
@@ -64,6 +62,7 @@ final class LegacyClassNames
         \OpenEMR\Documents\Storage\CouchDB::class => 'CouchDB',
         \OpenEMR\Documents\Thumbnail\Thumbnail::class => 'Thumbnail',
         \OpenEMR\Documents\Thumbnail\ThumbnailGenerator::class => 'ThumbnailGenerator',
+        \OpenEMR\Forms\FeeSheet\Review\FeeSheetOption::class => 'fee_sheet_option',
         \OpenEMR\Hl7\HandlerHl7V2::class => 'Handler_HL7v2',
         \OpenEMR\Hl7\ParserHl7V2::class => 'Parser_HL7v2',
         \OpenEMR\Installer\Installer::class => 'Installer',
@@ -75,11 +74,6 @@ final class LegacyClassNames
         \OpenEMR\Rx\Prescription::class => 'Prescription',
         \OpenEMR\Rx\PrescriptionPatient::class => 'PrescriptionPatient',
         \OpenEMR\Services\Email\MyMailer::class => 'MyMailer',
-        'TherapyGroups' => 'Therapy_Groups',
-        'TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',
-        'TherapyGroupsEncounters' => 'Therapy_Groups_Encounters',
-        'TherapyGroupsEvents' => 'Therapy_Groups_Events',
-        'TherapyGroupsParticipants' => 'Therapy_groups_participants',
     ];
 
     /**

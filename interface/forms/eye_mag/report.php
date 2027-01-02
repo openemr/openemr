@@ -41,6 +41,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use OpenEMR\Forms\EyeMag\VisualFieldMarks;
 use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;

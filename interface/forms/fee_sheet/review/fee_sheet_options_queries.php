@@ -13,21 +13,8 @@
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Forms\FeeSheet\Review\FeeSheetOption;
 
-/**
- * Object representing the code,description and price for a fee sheet option
- * (typically a procedure code).
- */
-class FeeSheetOption
-{
-    public function __construct(public $code, public $code_type, public $description, public $price, public $category)
-    {
-        if ($this->price == null) {
-            $this->price = xl("Not Specified");
-        }
-    }
-    public $fee_display;
-}
 /**
  * get a list of fee sheet options
  *
@@ -57,6 +44,3 @@ function load_fee_sheet_options(string $pricelevel): array
 
     return $retval;
 }
-
-// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
-class_alias(FeeSheetOption::class, 'fee_sheet_option');

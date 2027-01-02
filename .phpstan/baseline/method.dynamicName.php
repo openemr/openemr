@@ -17,7 +17,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on DocumentCategoryController\\|DocumentController\\|Hl7Controller\\|InsuranceCompanyController\\|InsuranceNumbersController\\|PatientFinderController\\|PharmacyController\\|PracticeSettingsController\\|PrescriptionController\\|X12PartnerController\\.$#',
+    'message' => '#^Variable method call on OpenEMR\\\\Billing\\\\InsuranceCompanyController\\|OpenEMR\\\\Billing\\\\InsuranceNumbersController\\|OpenEMR\\\\Billing\\\\X12PartnerController\\|OpenEMR\\\\Core\\\\PracticeSettingsController\\|OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\|OpenEMR\\\\Documents\\\\DocumentController\\|OpenEMR\\\\Hl7\\\\Hl7Controller\\|OpenEMR\\\\Patient\\\\PatientFinderController\\|OpenEMR\\\\Rx\\\\PharmacyController\\|OpenEMR\\\\Rx\\\\PrescriptionController\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];

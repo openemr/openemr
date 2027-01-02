@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Billing;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Forms\FeeSheet\Review\FeeSheetOption;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php';
@@ -65,7 +66,7 @@ final class FeeSheetReviewOptionsTest extends TestCase
     {
         $choices = array_values(array_filter(
             load_fee_sheet_options('standard'),
-            static fn(\FeeSheetOption $option): bool => $option->category === self::CATEGORY
+            static fn(FeeSheetOption $option): bool => $option->category === self::CATEGORY
         ));
 
         $this->assertCount(4, $choices);

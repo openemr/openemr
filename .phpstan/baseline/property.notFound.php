@@ -27,7 +27,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../gacl/profiler.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property AbstractClickmapModel\\:\\:\\$hideNav\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$hideNav\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -102,22 +102,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property ParticipantsController\\:\\:\\$groupEventsModel\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:\\$groupEventsModel\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property ParticipantsController\\:\\:\\$groupModel\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:\\$groupModel\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property ParticipantsController\\:\\:\\$groupParticipantsModel\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:\\$groupParticipantsModel\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property TherapyGroupsController\\:\\:\\$counselorsModel\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:\\$counselorsModel\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];

@@ -12,6 +12,7 @@
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\DocumentController;
 
 /**
  * Function to add a document via the DocumentController class.

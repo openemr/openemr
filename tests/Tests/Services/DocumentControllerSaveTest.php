@@ -14,10 +14,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use DocumentController;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use PHPUnit\Framework\TestCase;
 
 final class DocumentControllerSaveTest extends TestCase

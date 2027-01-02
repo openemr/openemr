@@ -2,127 +2,127 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$_config has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$_config has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$_last_node has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$_last_node has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$document_categories has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$document_categories has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$documents has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$documents has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$facilityService has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$facilityService has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$manual_set_owner has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$manual_set_owner has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$patientService has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$patientService has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentController\\:\\:\\$tree has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\DocumentController\\:\\:\\$tree has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentCategoryController\\:\\:\\$_last_node has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:\\$_last_node has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentCategoryController\\:\\:\\$document_categories has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:\\$document_categories has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentCategoryController\\:\\:\\$link has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:\\$link has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property DocumentCategoryController\\:\\:\\$tree has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:\\$tree has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceCompanyController\\:\\:\\$InsuranceCompany has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:\\$InsuranceCompany has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceCompanyController\\:\\:\\$icompanies has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:\\$icompanies has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceNumbersController\\:\\:\\$insurance_numbers has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:\\$insurance_numbers has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceNumbersController\\:\\:\\$providers has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:\\$providers has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PharmacyController\\:\\:\\$pharmacies has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PharmacyController\\:\\:\\$pharmacies has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PharmacyController\\:\\:\\$totalpages has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PharmacyController\\:\\:\\$totalpages has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PracticeSettingsController\\:\\:\\$direction has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:\\$direction has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$RxList has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:\\$RxList has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$is_faxing has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:\\$is_faxing has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$is_print_to_fax has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:\\$is_print_to_fax has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$pconfig has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:\\$pconfig has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$providerid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:\\$providerid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property X12PartnerController\\:\\:\\$providers has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\X12PartnerController\\:\\:\\$providers has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -187,42 +187,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../gacl/profiler.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$activity has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$activity has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$authorized has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$authorized has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$data has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$data has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$date has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$date has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$groupname has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$groupname has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$pid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$pid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property AbstractClickmapModel\\:\\:\\$user has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:\\$user has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
@@ -262,827 +262,822 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FeeSheetOption\\:\\:\\$fee_display has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$activity has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$activity has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$comments has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$comments has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$date has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$date has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$date_from has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$date_from has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$date_to has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$date_to has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$pid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$pid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormPriorAuth\\:\\:\\$prior_auth_number has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:\\$prior_auth_number has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$abnormal_blood has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$abnormal_blood has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$abnormal_hair_growth has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$abnormal_hair_growth has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$abnormal_mammogram has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$abnormal_mammogram has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$allergies has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$allergies has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$anemia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$anemia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$anorexia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$anorexia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$anxiety has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$anxiety has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$ap has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$ap has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$apnea has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$apnea has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$arrythmia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$arrythmia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$arthritis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$arthritis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$asthma has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$asthma has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$belching has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$belching has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$biopsy has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$biopsy has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$bleeding_problems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$bleeding_problems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$blind_spots has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$blind_spots has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$bloating has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$bloating has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$breast_discharge has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$breast_discharge has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$breast_mass has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$breast_mass has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$change_in_vision has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$change_in_vision has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$changed_bowel has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$changed_bowel has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$chest_pain has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$chest_pain has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$chills has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$chills has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$constipation has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$constipation has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$copd has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$copd has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$cough has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$cough has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$date has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$date has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$date_of_onset has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$date_of_onset has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$dementia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$dementia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$depression has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$depression has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$diabetes has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$diabetes has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$diarrhea has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$diarrhea has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$discharge has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$discharge has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$doe has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$doe has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$double_vision has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$double_vision has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$dribbling has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$dribbling has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$dysphagia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$dysphagia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$dysuria has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$dysuria has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$edema has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$edema has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$ejaculations has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$ejaculations has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$erections has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$erections has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$excessive_tearing has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$excessive_tearing has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$eye_pain has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$eye_pain has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$f_flow has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$f_flow has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$f_frequency has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$f_frequency has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$f_hirsutism has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$f_hirsutism has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$f_symptoms has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$f_symptoms has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$fatigue has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$fatigue has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$fever has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$fever has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$fh_blood_problems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$fh_blood_problems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$flatulence has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$flatulence has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$fms has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$fms has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$food_intolerance has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$food_intolerance has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$frequency has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$frequency has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$frequent_colds has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$frequent_colds has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$frequent_illness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$frequent_illness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$g has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$g has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$gastro_pain has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$gastro_pain has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$glaucoma_history has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$glaucoma_history has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hai_status has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hai_status has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hearing_loss has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hearing_loss has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$heart_problem has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$heart_problem has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$heartburn has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$heartburn has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$heat_or_cold has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$heat_or_cold has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hematemesis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hematemesis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hematochezia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hematochezia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hematuria has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hematuria has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hemoptsyis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hemoptsyis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hepatitis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hepatitis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hesitancy has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hesitancy has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$history_murmur has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$history_murmur has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$hiv has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$hiv has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$incontinence has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$incontinence has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$insomnia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$insomnia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$intellectual_decline has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$intellectual_decline has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$intolerance has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$intolerance has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$irritability has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$irritability has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$irritation has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$irritation has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$jaundice has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$jaundice has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$joint_pain has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$joint_pain has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$lc has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$lc has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$legpain_cramping has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$legpain_cramping has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$lmp has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$lmp has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$loc has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$loc has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$m_aches has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$m_aches has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$m_redness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$m_redness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$m_stiffness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$m_stiffness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$m_warm has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$m_warm has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$mearche has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$mearche has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$memory_problems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$memory_problems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$menopause has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$menopause has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$muscle has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$muscle has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$n_headache has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$n_headache has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$n_numbness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$n_numbness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$n_weakness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$n_weakness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$nausea has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$nausea has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$night_sweats has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$night_sweats has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$nocturia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$nocturia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$nosebleed has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$nosebleed has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$orthopnea has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$orthopnea has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$p has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$p has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$p_diagnosis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$p_diagnosis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$p_medication has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$p_medication has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$pain has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$pain has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$palpitation has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$palpitation has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$paralysis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$paralysis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$peripheal has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$peripheal has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$photophobia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$photophobia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$pid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$pid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$pnd has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$pnd has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$polydypsia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$polydypsia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$polyuria has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$polyuria has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$post_nasal_drip has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$post_nasal_drip has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$psoriasis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$psoriasis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$redness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$redness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$renal_stones has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$renal_stones has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$s_acne has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$s_acne has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$s_cancer has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$s_cancer has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$s_disease has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$s_disease has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$s_other has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$s_other has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$seizures has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$seizures has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$shortness_of_breath has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$shortness_of_breath has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$sinus_problems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$sinus_problems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$snoring has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$snoring has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$social_difficulties has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$social_difficulties has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$sore_throat has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$sore_throat has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$sputum has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$sputum has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$stream has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$stream has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$stroke has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$stroke has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$swelling has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$swelling has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$syncope has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$syncope has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$thyroid_problems has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$thyroid_problems has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$tia has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$tia has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$tinnitus has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$tinnitus has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$urgency has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$urgency has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$utis has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$utis has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$vertigo has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$vertigo has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$vomiting has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$vomiting has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$weakness has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$weakness has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$weight_change has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$weight_change has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormROS\\:\\:\\$wheezing has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:\\$wheezing has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$activity has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$activity has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$assessment has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$assessment has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$authorized has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$authorized has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$date has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$date has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$groupname has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$groupname has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$objective has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$objective has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$pid has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$pid has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$plan has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$plan has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$subjective has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$subjective has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormSOAP\\:\\:\\$user has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:\\$user has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormVitalsController\\:\\:\\$form_id has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:\\$form_id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormVitalsController\\:\\:\\$template_dir has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:\\$template_dir has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property FormVitalsController\\:\\:\\$units_of_measurement has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:\\$units_of_measurement has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -2082,12 +2077,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Syndromicsurveillance/src/Syndromicsurveillance/Model/Syndromicsurveillance.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property TherapyGroupsController\\:\\:\\$notes_preview_proper_length has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:\\$notes_preview_proper_length has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property TherapyGroupsController\\:\\:\\$therapyGroupModel has no type specified\\.$#',
+    'message' => '#^Property OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:\\$therapyGroupModel has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
@@ -9580,6 +9575,11 @@ $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\FHIR\\\\SMART\\\\SMARTLaunchToken\\:\\:\\$intent has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/SMARTLaunchToken.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:\\$fee_display has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Gacl\\\\Gacl\\:\\:\\$config_file has no type specified\\.$#',

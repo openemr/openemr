@@ -19,6 +19,8 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Controller;
 use OpenEMR\Core\ControllerActionArguments;
+use OpenEMR\Documents\Categories\DocumentCategoryController;
+use OpenEMR\Rx\PrescriptionController;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -121,12 +123,12 @@ final class ControllerDispatchArgumentsTest extends TestCase
     public static function legacyAliasProvider(): array
     {
         return [
-            'add category' => [\DocumentCategoryController::class, 'add_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
-            'edit category' => [\DocumentCategoryController::class, 'edit_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
-            'delete category' => [\DocumentCategoryController::class, 'delete_node_action_process', ['parent_id' => '5'], ['id' => '5']],
-            'edit prescription' => [\PrescriptionController::class, 'edit_action', ['pid' => '17', 'id' => '3'], ['id' => '3', 'patient_id' => '17']],
-            'list prescriptions' => [\PrescriptionController::class, 'list_action', ['pid' => '17'], ['id' => '17']],
-            'block prescriptions' => [\PrescriptionController::class, 'block_action', ['pid' => '17'], ['id' => '17']],
+            'add category' => [DocumentCategoryController::class, 'add_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
+            'edit category' => [DocumentCategoryController::class, 'edit_node_action', ['parent_id' => '5'], ['parent_is' => '5']],
+            'delete category' => [DocumentCategoryController::class, 'delete_node_action_process', ['parent_id' => '5'], ['id' => '5']],
+            'edit prescription' => [PrescriptionController::class, 'edit_action', ['pid' => '17', 'id' => '3'], ['id' => '3', 'patient_id' => '17']],
+            'list prescriptions' => [PrescriptionController::class, 'list_action', ['pid' => '17'], ['id' => '17']],
+            'block prescriptions' => [PrescriptionController::class, 'block_action', ['pid' => '17'], ['id' => '17']],
         ];
     }
 

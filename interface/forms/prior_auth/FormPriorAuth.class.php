@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Forms\PriorAuth;
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -146,3 +148,6 @@ class FormPriorAuth extends ORDataObject implements \Stringable
     }
 }
 // end of Form
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormPriorAuth::class, 'FormPriorAuth');

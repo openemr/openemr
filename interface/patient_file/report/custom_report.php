@@ -37,6 +37,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use OpenEMR\Documents\ReportArchive;
 use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;

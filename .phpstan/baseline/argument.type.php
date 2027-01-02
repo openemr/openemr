@@ -412,7 +412,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$patient_id of method DocumentController\\:\\:view_action\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$patient_id of method OpenEMR\\\\Documents\\\\DocumentController\\:\\:view_action\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
@@ -617,12 +617,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$search_string of method PatientFinderController\\:\\:search_by_FullName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$search_string of method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_FullName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$search_string of method PatientFinderController\\:\\:search_by_fName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$search_string of method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_fName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
@@ -3172,7 +3172,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$patient_id of method DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$patient_id of method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
 ];
@@ -4102,12 +4102,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/observation/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of class FormPainMap constructor expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of class OpenEMR\\\\Forms\\\\PainMap\\\\FormPainMap constructor expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/painmap/C_FormPainMap.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$form_id of method AbstractClickmapController\\:\\:report_action\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$form_id of method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapController\\:\\:report_action\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/painmap/report.php',
 ];
@@ -4572,7 +4572,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$vitals of method FormVitalsController\\:\\:populate_session_user_information\\(\\) expects OpenEMR\\\\Common\\\\Forms\\\\FormVitals, object given\\.$#',
+    'message' => '#^Parameter \\#1 \\$vitals of method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:populate_session_user_information\\(\\) expects OpenEMR\\\\Common\\\\Forms\\\\FormVitals, object given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -11112,7 +11112,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/report/custom_report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$patient_id of method DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$patient_id of method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../interface/patient_file/report/custom_report.php',
 ];
@@ -14387,7 +14387,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$data of method BaseController\\:\\:loadView\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$data of method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\BaseController\\:\\:loadView\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
@@ -53187,7 +53187,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/DocumentService.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$patient_id of method DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$patient_id of method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/DocumentService.php',
 ];
