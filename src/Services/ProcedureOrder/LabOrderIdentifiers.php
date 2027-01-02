@@ -33,13 +33,26 @@ final readonly class LabOrderIdentifiers
      */
     public static function fromObr(string $obr2Field, string $obr3Field, string $componentSeparator): self
     {
-        $placerOrderNumber = Hl7Field::firstComponent($obr2Field, $componentSeparator);
+        $placerOrderNumber = self::parsePlacerOrderNumber($obr2Field, $componentSeparator);
         $fillerOrderNumber = Hl7Field::firstComponent($obr3Field, $componentSeparator);
 
         return new self(
-            self::isPlaceholderPlacer($placerOrderNumber) ? null : $placerOrderNumber,
+            $placerOrderNumber,
             $fillerOrderNumber === '' ? null : $fillerOrderNumber,
         );
+    }
+
+    /**
+     * The first component of an order-number field, or null when it is an
+     * empty or all-zero placeholder.
+     *
+     * @param non-empty-string $componentSeparator
+     */
+    public static function parsePlacerOrderNumber(string $field, string $componentSeparator): ?string
+    {
+        $placerOrderNumber = Hl7Field::firstComponent($field, $componentSeparator);
+
+        return self::isPlaceholderPlacer($placerOrderNumber) ? null : $placerOrderNumber;
     }
 
     /**
@@ -49,6 +62,26 @@ final readonly class LabOrderIdentifiers
     public static function isPlaceholderPlacer(string $placerOrderNumber): bool
     {
         return $placerOrderNumber === '' || trim($placerOrderNumber, '0') === '';
+    }
+
+    /**
+     * The placer order number as a positive procedure_order id when it is
+     * digit-only. A bidirectional feed echoes our order id as the placer order
+     * number; any other identifier cannot select one of our orders.
+     */
+    public function procedureOrderId(): ?int
+    {
+        return self::procedureOrderIdFromPlacer($this->placerOrderNumber);
+    }
+
+    public static function procedureOrderIdFromPlacer(?string $placerOrderNumber): ?int
+    {
+        if ($placerOrderNumber === null || !ctype_digit($placerOrderNumber)) {
+            return null;
+        }
+        $orderId = (int) $placerOrderNumber;
+
+        return $orderId > 0 ? $orderId : null;
     }
 
     public function hasPlacerOrderNumber(): bool

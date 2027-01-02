@@ -33,6 +33,9 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
             'assigning authority is dropped' => ['4410023^LAB', 'FILL-0001^LAB', '4410023', 'FILL-0001'],
             'spaces are trimmed' => [' 4410023 ', ' FILL-0001 ', '4410023', 'FILL-0001'],
             'empty placer and filler' => ['', '', null, null],
+            'explicit null placer and filler' => ['""', '""', null, null],
+            'explicit null placer with assigning authority' => ['""^LAB', 'FILL-0001', null, 'FILL-0001'],
+            'explicit null filler with assigning authority' => ['4410023', '""^LAB', '4410023', null],
             'all-zero placer' => ['0', 'FILL-0001', null, 'FILL-0001'],
             'all-zero placer with padding' => ['0000', 'FILL-0001', null, 'FILL-0001'],
             'a placer with a non-zero character' => ['000A', 'FILL-0001', '000A', 'FILL-0001'],
@@ -52,6 +55,27 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
 
         $this->assertSame($placerOrderNumber, $identifiers->placerOrderNumber);
         $this->assertSame($fillerOrderNumber, $identifiers->fillerOrderNumber);
+    }
+
+    #[Test]
+    public function parsePlacerOrderNumberReadsTheFirstComponent(): void
+    {
+        $this->assertSame('4410023', LabOrderIdentifiers::parsePlacerOrderNumber(' 4410023 ^LAB', '^'));
+        $this->assertNull(LabOrderIdentifiers::parsePlacerOrderNumber('0000', '^'));
+        $this->assertNull(LabOrderIdentifiers::parsePlacerOrderNumber('', '^'));
+    }
+
+    #[Test]
+    public function procedureOrderIdReadsOnlyAPositiveNumericPlacer(): void
+    {
+        $identifiers = LabOrderIdentifiers::fromObr(' 00123 ^LAB', '', '^');
+
+        $this->assertSame(123, $identifiers->procedureOrderId());
+        $this->assertSame(4410023, LabOrderIdentifiers::procedureOrderIdFromPlacer('4410023'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer(null));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('0000'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('ACC123'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('000A'));
     }
 
     #[Test]

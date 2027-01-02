@@ -92,6 +92,17 @@ final class LabOrderMessageIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function explicitNullPv119BehavesLikeAnEmptyField(): void
+    {
+        $identifiers = LabOrderMessageIdentifiers::forMessage(true)
+            ->withPv119('VISIT-1', '^')
+            ->withPv119('""', '^');
+
+        $this->assertNull($identifiers->visitNumber());
+        $this->assertNull($identifiers->patientAccountNumber());
+    }
+
+    #[Test]
     public function aNewPatientGroupWithoutPv119DoesNotKeepThePreviousVisit(): void
     {
         $identifiers = LabOrderMessageIdentifiers::forMessage(true)
