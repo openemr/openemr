@@ -491,7 +491,6 @@ class FeeSheet
         $li['hidden']['billed'] = $billed;
         $li['hidden']['id'] = $id;
         $li['hidden']['codes_id'] = $codes_id;
-
         // This logic is only used for family planning clinics, and then only when
         // the option is chosen to use or auto-generate Contraception forms.
         // It adds contraceptive method and effectiveness to relevant lines.
@@ -954,7 +953,10 @@ class FeeSheet
 
                         # Code to create justification for all codes based on first justification
                 if (OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) {
-                    if ($justify != '') {
+                    // A justification this save filled in is only for that charge's
+                    // diagnosis type. Do not copy it onto a later unmatched charge.
+                    $generatedJustify = is_array($iter) && ($iter['justify_filled'] ?? false) === true;
+                    if ($justify != '' && !$generatedJustify) {
                          $autojustify = $justify;
                     }
                 }
@@ -999,6 +1001,7 @@ class FeeSheet
                     } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
+                            $autoFilled = false;
                             if (isset($iter['units'    ])) {
                                 $tmparr['units'      ] = $units;
                             }
@@ -1024,7 +1027,12 @@ class FeeSheet
                             }
 
                             if (isset($iter['justify'  ])) {
-                                $tmparr['justify'    ] = $justify;
+                                $rawJustify = $tmp['justify'] ?? null;
+                                $storedJustify = is_string($rawJustify) ? trim($rawJustify) : '';
+                                $autoFilled = is_array($iter) && ($iter['justify_filled'] ?? false) === true;
+                                if (\OpenEMR\Billing\FeeLineJustification::shouldWriteJustification($autoFilled, $storedJustify)) {
+                                    $tmparr['justify'] = $justify;
+                                }
                             }
 
                             if (isset($iter['notecodes'])) {
@@ -1049,7 +1057,17 @@ class FeeSheet
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
-                                    sqlStatement("UPDATE billing SET `$key` = ? WHERE id = ?", [$value, $id]);
+                                    // An auto-filled justification only fills a charge that is still
+                                    // unbilled, active, and blank now, not just when it was read.
+                                    if ($autoFilled && $key === 'justify') {
+                                        QueryUtils::sqlStatementThrowException(
+                                            "UPDATE billing SET `justify` = ? WHERE id = ? AND billed = 0 AND activity = 1"
+                                            . " AND (justify IS NULL OR TRIM(justify) = '')",
+                                            [$value, $id]
+                                        );
+                                    } else {
+                                        sqlStatement("UPDATE billing SET `$key` = ? WHERE id = ?", [$value, $id]);
+                                    }
                                 }
                             }
                         }

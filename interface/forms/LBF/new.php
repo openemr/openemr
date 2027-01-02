@@ -406,9 +406,35 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
+            $codeTypeTable = CodeTypeRegistry::codeTypes();
+            $omitted = 0;
+            $rejected = 0;
+            if (is_array($bill)) {
+                $billingLines = new \OpenEMR\Billing\FeeSheetBillingLine();
+                // When the diagnoses section is present, unbilled diagnoses are posted in $bill,
+                // while already-billed active diagnoses are filtered out by editable() and must
+                // still be supplied from the encounter so new charges get justified.
+                $extraDiagnoses = $billingLines->encounterDiagnoses($pid, $visitid, isset($LBF_DIAGS_SECTION));
+                $prepared = \OpenEMR\Billing\FeeLineJustification::prepareForSave(
+                    $bill,
+                    static fn (mixed $lineId): ?array => $billingLines->editable($lineId, $pid, $visitid),
+                    \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable),
+                    $extraDiagnoses,
+                );
+                $bill = $prepared['lines'];
+                $omitted = $prepared['omitted'];
+                $rejected = $prepared['rejected'];
+            }
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
             $fs->save($bill, $prod, null, null);
+            if ($omitted > 0) {
+                $alertmsg = xl('Some diagnoses did not fit on the charge and were left off.');
+            }
+            if ($rejected > 0) {
+                $sentence = xl('A diagnosis code contained a comma, colon, or bar and was left off the charge.');
+                $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $sentence : $sentence;
+            }
         }
     }
 
