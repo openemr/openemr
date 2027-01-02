@@ -175,8 +175,37 @@ dockers_env_start() {
     # harmless fallback for anything pull_images skipped (e.g. buildable
     # services in the inferno stack).
     pull_images
-    dc up --detach --quiet-pull --wait --wait-timeout 300
+    local status=0
+    # shellcheck disable=SC2310  # the failure is kept and returned after the logs are printed
+    dc up --detach --quiet-pull --wait --wait-timeout 300 || status=$?
+    if (( status != 0 )); then
+        # shellcheck disable=SC2310  # best effort: a failure here must not hide the startup failure
+        print_failed_containers || true
+        return "${status}"
+    fi
 }
+
+##
+# Print the status of every container in the stack, and the log of each one
+# that isn't up: exited (`up --wait` counts exit code 0 as a failure too),
+# never started, or not healthy. `up` itself reports only "container X exited
+# (1)", and the runner is gone once the job ends, so this is the only record
+# of why.
+# Runs in a subshell so that turning off tracing doesn't outlast it.
+print_failed_containers() (
+    { set +x; } 2>/dev/null
+    echo '=== containers after the failed start ==='
+    dc ps --all
+    containers=$(dc ps --all --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
+    while IFS='|' read -r service state health exit_code; do
+        case "${state}|${health}|${exit_code}" in
+            'running||'* | 'running|healthy|'* | '||') continue ;;
+            *) ;;
+        esac
+        echo "=== ${service}: ${state}${health:+, ${health}}, exit code ${exit_code}; last 200 log lines ==="
+        dc logs --no-color --no-log-prefix --timestamps --tail 200 "${service}" </dev/null
+    done <<< "${containers}"
+)
 
 ##
 # Dump the database to stdout. Automatically detects MariaDB vs MySQL
