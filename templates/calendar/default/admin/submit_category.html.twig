@@ -1,379 +1,486 @@
-{# Category-management admin form. Mechanical Smarty→Twig conversion of
-   admin/submit_category.html. Has no [-php-] blocks.
+{#
+  Category-management admin form.
+  Layout inspired by PR #6253 (Robert Down): left category nav + single detail pane,
+  Bootstrap 4 form layout, Active/All Day switches, collapsible add-category panel.
+  All category inputs stay in the DOM so the multi-category save contract is preserved.
 
-   @package   OpenEMR
-   @link      https://www.open-emr.org
-   @author    Brady Miller <brady.g.miller@gmail.com>
-   @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
-   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
-<!-- main navigation -->
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    Sherwin Gaddis <sherwin@tarevo.com>
+  @copyright Copyright (c) 2027 Juggernaut Systems Express
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{# Native <input type="color"> is enough; legacy ColorPicker2 "pick" link was redundant and broken. #}
+<script>
+    function toggleAddCategoryPanel() {
+        var panel = document.getElementById('pc-add-category-panel');
+        var btn = document.getElementById('pc-add-category-btn');
+        if (!panel) {
+            return;
+        }
+        panel.classList.toggle('d-none');
+        var open = !panel.classList.contains('d-none');
+        if (btn) {
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        if (open) {
+            var nameInput = document.getElementById('newname');
+            if (nameInput) {
+                nameInput.focus();
+            }
+        }
+    }
+</script>
 
 <html>
 <head>
     {{ setupHeader() }}
     <title>{{ _EDIT_PC_CONFIG_CATDETAILS|text }}</title>
+    <style>
+        .pc-cat-admin-layout {
+            min-height: 70vh;
+        }
+        .pc-cat-nav {
+            max-height: 75vh;
+            overflow-y: auto;
+            min-width: 14rem;
+        }
+        .pc-cat-nav .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: inherit;
+        }
+        .pc-cat-nav .nav-link.active {
+            font-weight: 600;
+        }
+        .pc-cat-swatch {
+            width: 0.85rem;
+            height: 0.85rem;
+            border-radius: 0.15rem;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+        .pc-cat-detail-header {
+            border-radius: 0.25rem 0.25rem 0 0;
+            padding: 0.75rem 1rem;
+        }
+        .pc-add-category-panel {
+            border: 1px dashed #adb5bd;
+            border-radius: 0.25rem;
+            background: #f8f9fa;
+        }
+        .pc-cat-color-input {
+            max-width: 4rem;
+        }
+        {# Per-category colors live in CSS rules so we avoid inline style attributes (TwigInlineStyleTest). #}
+        {% for cat in all_categories %}
+        #cat_{{ cat.id|attr }}_tab .pc-cat-swatch,
+        #cat_{{ cat.id|attr }}_panel .pc-cat-detail-header {
+            background-color: {{ cat.color|attr }};
+        }
+        {% endfor %}
+    </style>
 </head>
 <body>
-<form name="cats" action="{{ action|safe_href }}" method="post" enctype="application/x-www-form-urlencoded">
-<!-- GATHER NEW DATA START -->
-	<table class="table table-bordered" cellpadding="5" cellspacing="0">
-			<tr>
-				<td>
-					<table class='table table-bordered w-100'>
-						<tr>
-							<td colspan='5'>
-								<table class="table w-100">
-                  <tr>
-                    <th class="text-center">{{ _PC_NEW_CAT_TITLE_S|text }}</th>
-                  </tr>
-								</table>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<table class='table' cellspacing='8' cellpadding='2'>
-            						<tr>
-            							<td class="align-top text-left">
-            								<input type="hidden" name="newid" value=""/>
-            								{{ _PC_CAT_NAME|text }}:<br />
-            								&nbsp;<input type="text" class="form-control" name="newname" value="" size="20"/><br />
-            								{{ _PC_CAT_TYPE|text }}:<br />
-            								&nbsp;<select name="new{{ InputCatType|attr }}" class="form-control">
-               									{% for repeat in cat_type %}
-                    								<option value="{{ repeat.value|attr }}" >
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                								</select>
-            							</td>
-            							<td class="align-top text-left">
-											{{ _PC_CAT_CONSTANT_ID|text }}:<br />
-											&nbsp;<input type="text" class="form-control" name="newconstantid" value="" size="20"/><br />
-                							{{ _PC_CAT_COLOR|text }}:<br />
-                							&nbsp;<input type="color" name="newcolor" id='newcolor' value="var(--white)" size="10"/>
-            							</td>
-            							<td class="align-top text-left">
-                							{{ _PC_CAT_DESC|text }}:<br />
-                							&nbsp;<textarea class="form-control" name="newdesc" rows="3" cols="20"></textarea>
-            							</td>
-            							<td class="align-top text-left">
-            								{{ ALL_DAY_CAT_TITLE|text }}<br />
-            								&nbsp;{{ ALL_DAY_CAT_YES|text }}<input type="radio" name="new{{ InputAllDay|attr }}" value="{{ ValueAllDay|attr }}"/>
-            								<br />
-            								&nbsp;{{ ALL_DAY_CAT_NO|text }}<input type="radio" name="new{{ InputAllDay|attr }}" value="{{ ValueAllDayNo|attr }}" checked />
-            							</td>
-            							<td class="align-top text-left">
-            								{{ _PC_CAT_DUR|text }}:<br />
-                							&nbsp;	{{ DurationHourTitle|text }}
-                							<input type="text" class="form-control" name="new{{ InputDurationHour|attr }}" value="0" size="4" />
-                							<br />
-                							&nbsp;	{{ DurationMinTitle|text }}
-                							<input type="text" class="form-control" name="new{{ InputDurationMin|attr }}" value="0" size="4" />
-                						</td>
-                						<td class="align-top text-left">
-                							{{ _PC_ACTIVE|text }}:<br />
-                							<input type="radio" name="newactive" value="1"/> {{ ActiveTitleYes|text }}<br />
-                							<input type="radio" name="newactive" value="0"/> {{ ActiveTitleNo|text }}<br />
-                						</td>
-                						<td class="align-top text-left">
-                							{{ _PC_SEQ|text }}:<br />
-                							<input type="text" class="form-control" name="newsequence" value="0" size="4" />
-										</td>
-										<td vclass="align-top text-left">
-											{{ _ACO|text }}:<br />
-											&nbsp;<select name="new{{ InputACO|attr }}" class="form-control">
-               									{% for acoGroupKey, acoGroup in ACO_List %}
-													<optgroup label="{{ acoGroupKey|attr }}">
-													{% for aco in acoGroup %}
-														<option value="{{ aco.value|attr }}">
-															{{ aco.name|text }}
-														</option>
-													{% endfor %}
-													</optgroup>
-                								{% endfor %}
-											</select>
-										</td>
+<form name="cats" id="cats" action="{{ action|safe_href }}" method="post" enctype="application/x-www-form-urlencoded">
+    <div class="container-fluid py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h1 class="h4 mb-2 mb-md-0">{{ _EDIT_PC_CONFIG_CATDETAILS|text }}</h1>
+            <div class="d-flex flex-wrap align-items-center">
+                <button type="button" class="btn btn-outline-primary mr-2 mb-1" id="pc-add-category-btn"
+                        onclick="toggleAddCategoryPanel();" aria-expanded="false" aria-controls="pc-add-category-panel">
+                    {{ AddCategoryTitle|text }}
+                </button>
+                {{ FormSubmit|raw }}
+            </div>
+        </div>
 
-            						</tr>
-            					</table>
-            				</td>
-            			</tr>
-						<tr>
-							<td>
-            					<table class='table w-100'>
-            						<tr>
-                						<td colspan="4" class="align-top text-left">
-                							{{ RepeatingHeader|text }}
-                						</td>
-                					</tr>
-            						<tr>
-                						<td colspan="4" class="align-middle text-left">
-                							<input type="radio" name="new{{ InputNoRepeat|attr }}" value="{{ ValueNoRepeat|attr }}" />
-                							{{ NoRepeatTitle|text }}<br />
-                							<input type="radio" name="new{{ InputRepeat|attr }}" value="{{ ValueRepeat|attr }}"/>
-                							{{ RepeatTitle|text }}
-                							<input type="text" name="new{{ InputRepeatFreq|attr }}" value="0" size="4" class="form-control" />
+        {# Add category panel — hidden until opened #}
+        <div id="pc-add-category-panel" class="pc-add-category-panel p-3 mb-3 d-none" data-pc-add-category-panel="1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 mb-0">{{ _PC_NEW_CAT_TITLE_S|text }}</h2>
+                <button type="button" class="btn btn-sm btn-link" onclick="toggleAddCategoryPanel();">{{ CloseTitle|text }}</button>
+            </div>
+            <input type="hidden" name="newid" value=""/>
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label for="newname">{{ _PC_CAT_NAME|text }}</label>
+                    <input type="text" class="form-control" name="newname" id="newname" value="" size="20"/>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="newconstantid">{{ _PC_CAT_CONSTANT_ID|text }}</label>
+                    <input type="text" class="form-control" name="newconstantid" id="newconstantid" value="" size="20"/>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="new{{ InputCatType|attr }}">{{ _PC_CAT_TYPE|text }}</label>
+                    <select name="new{{ InputCatType|attr }}" id="new{{ InputCatType|attr }}" class="form-control">
+                        {% for repeat in cat_type %}
+                            <option value="{{ repeat.value|attr }}">{{ repeat.name|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="new{{ InputACO|attr }}">{{ _ACO|text }}</label>
+                    <select name="new{{ InputACO|attr }}" id="new{{ InputACO|attr }}" class="form-control">
+                        {% for acoGroupKey, acoGroup in ACO_List %}
+                            <optgroup label="{{ acoGroupKey|attr }}">
+                                {% for aco in acoGroup %}
+                                    <option value="{{ aco.value|attr }}">{{ aco.name|text }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="newdesc">{{ _PC_CAT_DESC|text }}</label>
+                    <textarea class="form-control" name="newdesc" id="newdesc" rows="3" cols="20"></textarea>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="newcolor">{{ _PC_CAT_COLOR|text }}</label>
+                    <input type="color" class="form-control pc-cat-color-input" name="newcolor" id="newcolor" value="#ffffff"/>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="newsequence">{{ _PC_SEQ|text }}</label>
+                    <input type="text" class="form-control" name="newsequence" id="newsequence" value="0" size="4"/>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label>{{ _PC_CAT_DUR|text }}</label>
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" name="new{{ InputDurationHour|attr }}" value="0" size="4" aria-label="{{ DurationHourTitle|attr }}"/>
+                        <div class="input-group-append"><span class="input-group-text">{{ DurationHourTitle|text }}</span></div>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="new{{ InputDurationMin|attr }}" value="0" size="4" aria-label="{{ DurationMinTitle|attr }}"/>
+                        <div class="input-group-append"><span class="input-group-text">{{ DurationMinTitle|text }}</span></div>
+                    </div>
+                </div>
+                <div class="form-group col-md-3">
+                    {# hidden 0 first, checkbox 1 second so unchecked POSTs 0 #}
+                    <input type="hidden" name="newactive" value="0"/>
+                    <div class="custom-control custom-switch mt-4">
+                        <input type="checkbox" class="custom-control-input" id="newactive" name="newactive" value="1" checked/>
+                        <label class="custom-control-label" for="newactive">{{ _PC_ACTIVE|text }}</label>
+                    </div>
+                    <input type="hidden" name="new{{ InputAllDay|attr }}" value="{{ ValueAllDayNo|attr }}"/>
+                    <div class="custom-control custom-switch mt-2">
+                        <input type="checkbox" class="custom-control-input" id="new{{ InputAllDay|attr }}"
+                               name="new{{ InputAllDay|attr }}" value="{{ ValueAllDay|attr }}"/>
+                        <label class="custom-control-label" for="new{{ InputAllDay|attr }}">{{ ALL_DAY_CAT_TITLE|text }}</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="col-12">
+                    <h3 class="h6">{{ RepeatingHeader|text }}</h3>
+                </div>
+                <div class="form-group col-md-4">
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="new_event_repeat_0"
+                               name="new{{ InputNoRepeat|attr }}" value="{{ ValueNoRepeat|attr }}" checked/>
+                        <label class="form-check-label" for="new_event_repeat_0">{{ NoRepeatTitle|text }}</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="new_event_repeat_1"
+                               name="new{{ InputRepeat|attr }}" value="{{ ValueRepeat|attr }}"/>
+                        <label class="form-check-label" for="new_event_repeat_1">{{ RepeatTitle|text }}</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" id="new_event_repeat_2"
+                               name="new{{ InputRepeatOn|attr }}" value="{{ ValueRepeatOn|attr }}"/>
+                        <label class="form-check-label" for="new_event_repeat_2">{{ RepeatOnTitle|text }}</label>
+                    </div>
+                </div>
+                <div class="form-group col-md-8">
+                    <div class="form-inline flex-wrap">
+                        <input type="text" class="form-control mb-1 mr-1" name="new{{ InputRepeatFreq|attr }}" value="0" size="4"/>
+                        <select name="new{{ InputRepeatFreqType|attr }}" class="form-control mb-1 mr-2">
+                            {% for repeat in repeat_freq_type %}
+                                <option value="{{ repeat.value|attr }}">{{ repeat.name|text }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="new{{ InputRepeatOnNum|attr }}" class="form-control mb-1 mr-1">
+                            {% for repeat in repeat_on_num %}
+                                <option value="{{ repeat.value|attr }}">{{ repeat.name|text }}</option>
+                            {% endfor %}
+                        </select>
+                        <select name="new{{ InputRepeatOnDay|attr }}" class="form-control mb-1 mr-1">
+                            {% for repeat in repeat_on_day %}
+                                <option value="{{ repeat.value|attr }}">{{ repeat.name|text }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="mb-1 mr-1">{{ OfTheMonthTitle|text }}</span>
+                        <input type="text" class="form-control mb-1 mr-1" name="new{{ InputRepeatOnFreq|attr }}" value="0" size="4"/>
+                        <span class="mb-1">{{ MonthsTitle|text }}</span>
+                    </div>
+                    <div class="mt-2">
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" id="new_end_0"
+                                   name="new{{ InputEndOn|attr }}" value="{{ ValueNoEnd|attr }}" checked/>
+                            <label class="form-check-label" for="new_end_0">{{ NoEndDateTitle|text }}</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" id="new_end_1"
+                                   name="new{{ InputEndOn|attr }}" value="{{ ValueEnd|attr }}"/>
+                            <label class="form-check-label" for="new_end_1">{{ EndDateTitle|text }}</label>
+                        </div>
+                        <input type="text" class="form-control d-inline-block w-auto ml-2" name="new{{ InputEndDateFreq|attr }}" value="0" size="4"/>
+                        <select name="new{{ InputEndDateFreqType|attr }}" class="form-control d-inline-block w-auto">
+                            {% for repeat in repeat_freq_type %}
+                                <option value="{{ repeat.value|attr }}" {{ repeat.selected }}>{{ repeat.name|text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-                							<select name="new{{ InputRepeatFreqType|attr }}" class="form-control">
-                								{% for repeat in repeat_freq_type %}
-                    								<option value="{{ repeat.value|attr }}">
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                							</select>
-               								<br />
-	                						<input type="radio" name="new{{ InputRepeatOn|attr }}" value="{{ ValueRepeatOn|attr }}" />
-	                						 {{ RepeatOnTitle|text }}:<br />
-                                			<select name="new{{ InputRepeatOnNum|attr }}" class="form-control">
-                                				{% for repeat in repeat_on_num %}
-                    								<option value="{{ repeat.value|attr }}">
-                    									{{ repeat.name|text }}
-                    								</option>
-                    							{% endfor %}
-                							</select>
-                							<select name="new{{ InputRepeatOnDay|attr }}" class="form-control">
-               									{% for repeat in repeat_on_day %}
-                    								<option value="{{ repeat.value|attr }}" >
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                							</select>
-                							&nbsp;{{ OfTheMonthTitle|text }}&nbsp;
-                							<input type="text" class="form-control" name="new{{ InputRepeatOnFreq|attr }}" value="0" size="4" />
-                							{{ MonthsTitle|text }}
-											<br />
-											</td>
-											<td >
-											<!--End Date Start-->
-											<table class='table w-100'>
-												<tr>
-													<td>
-													{{ NoEndDateTitle|text }}
-                										<input type="radio" name="new{{ InputEndOn|attr }}" value="{{ ValueNoEnd|attr }}" checked />
-                										<br />
-														{{ EndDateTitle|text }}
-                										<input type="radio" name="new{{ InputEndOn|attr }}" value="{{ ValueEnd|attr }}"/>
-                										<br />
+        <div class="d-flex pc-cat-admin-layout">
+            <nav class="nav flex-column nav-pills pc-cat-nav bg-light border rounded p-2 mr-3 mb-3"
+                 id="category_list" role="tablist" aria-orientation="vertical" data-pc-category-nav="1">
+                {% for cat in all_categories %}
+                    <a class="nav-link{% if loop.first %} active{% endif %}"
+                       id="cat_{{ cat.id|attr }}_tab"
+                       href="#cat_{{ cat.id|attr }}_panel"
+                       data-toggle="pill"
+                       role="tab"
+                       aria-controls="cat_{{ cat.id|attr }}_panel"
+                       aria-selected="{{ loop.first ? 'true' : 'false' }}">
+                        <span class="pc-cat-swatch" aria-hidden="true"></span>
+                        <span>{{ cat.name|text }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
 
-                										<input type="text" class="form-control" name="new{{ InputEndDateFreq|attr }}" value="0" size="4" />
+            <div class="tab-content flex-grow-1 border rounded bg-white" id="category_details" data-pc-category-details="1">
+                {% for cat in all_categories %}
+                    <div class="tab-pane fade{% if loop.first %} show active{% endif %}"
+                         id="cat_{{ cat.id|attr }}_panel"
+                         role="tabpanel"
+                         aria-labelledby="cat_{{ cat.id|attr }}_tab">
+                        <input type="hidden" name="id[]" value="{{ cat.id|attr }}"/>
 
-                										<select name="new{{ InputEndDateFreqType|attr }}" class="form-control">
-                											{% for repeat in repeat_freq_type %}
-                    											<option value="{{ repeat.value|attr }}" {{ repeat.selected }}>
-                    												{{ repeat.name|text }}
-                    											</option>
-                											{% endfor %}
-                										</select>
-                										<br />
-                									</td>
-                								</tr>
+                        <div class="pc-cat-detail-header d-flex flex-wrap justify-content-between align-items-center text-dark">
+                            <strong>{{ _PC_REP_CAT_TITLE_S|text }} {{ cat.id|text }} — {{ cat.name|text }}</strong>
+                            {% if cat.id > 4 and cat.id != 8 and cat.id != 11 and cat.id != 6 and cat.id != 7 %}
+                                <div class="form-check mb-0">
+                                    <input type="checkbox" class="form-check-input" name="del[]" id="del_{{ cat.id|attr }}" value="{{ cat.id|attr }}"/>
+                                    <label class="form-check-label" for="del_{{ cat.id|attr }}">{{ _PC_CAT_DELETE|text }}</label>
+                                </div>
+                            {% endif %}
+                        </div>
 
-                							</table>
-                					 		<!-- /End Date End -->
-               							 </td>
+                        <div class="p-3">
+                            <div class="form-row">
+                                <div class="form-group col-md-3">
+                                    <label for="name_{{ cat.id|attr }}">{{ _PC_CAT_NAME|text }}</label>
+                                    <input type="text" class="form-control" id="name_{{ cat.id|attr }}" name="name[]" value="{{ cat.name|attr }}" size="20"/>
+                                </div>
+                                {% if globals.translate_appt_categories and session.language_choice > 1 %}
+                                    <div class="form-group col-md-3">
+                                        <label>{{ _PC_CAT_NAME_XL|text }}</label>
+                                        <div class="form-control-plaintext text-success">{{ cat.nameTranslate|text }}</div>
+                                    </div>
+                                {% endif %}
+                                <div class="form-group col-md-3">
+                                    <label for="constantid_{{ cat.id|attr }}">{{ _PC_CAT_CONSTANT_ID|text }}</label>
+                                    <input type="text" class="form-control" id="constantid_{{ cat.id|attr }}" name="constantid[]" value="{{ cat.constantid|attr }}" size="20"/>
+                                </div>
+                                <div class="form-group col-md-3">
+                                    <label for="type_{{ cat.id|attr }}">{{ _PC_CAT_TYPE|text }}</label>
+                                    <select name="{{ InputCatType|attr }}[]" id="type_{{ cat.id|attr }}" class="form-control">
+                                        {% for repeat in cat_type %}
+                                            <option value="{{ repeat.value|attr }}"{% if cat.value_cat_type == repeat.value %} selected{% endif %}>
+                                                {{ repeat.name|text }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-3">
+                                    <label for="aco_{{ cat.id|attr }}">{{ _ACO|text }}</label>
+                                    <select name="{{ InputACO|attr }}[]" id="aco_{{ cat.id|attr }}" class="form-control">
+                                        {% for acoGroupKey, acoGroup in ACO_List %}
+                                            <optgroup label="{{ acoGroupKey|attr }}">
+                                                {% for aco in acoGroup %}
+                                                    <option value="{{ aco.value|attr }}"{% if cat.aco == aco.value %} selected{% endif %}>
+                                                        {{ aco.name|text }}
+                                                    </option>
+                                                {% endfor %}
+                                            </optgroup>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
 
-           							 </tr>
+                            <div class="form-row">
+                                <div class="form-group col-md-6">
+                                    <label for="desc_{{ cat.id|attr }}">{{ _PC_CAT_DESC|text }}</label>
+                                    <textarea class="form-control" id="desc_{{ cat.id|attr }}" name="desc[]" rows="4" cols="20">{{ cat.desc|text }}</textarea>
+                                </div>
+                                {% if globals.translate_appt_categories and session.language_choice > 1 %}
+                                    <div class="form-group col-md-6">
+                                        <label>{{ _PC_CAT_DESC_XL|text }}</label>
+                                        <div class="form-control-plaintext text-success">{{ cat.descTranslate|text }}</div>
+                                    </div>
+                                {% endif %}
+                                <div class="form-group col-md-3">
+                                    <label for="color_{{ cat.id|attr }}">{{ _PC_CAT_COLOR|text }}</label>
+                                    <input type="color" class="form-control pc-cat-color-input" name="color[]" id="color_{{ cat.id|attr }}" value="{{ cat.color|attr }}"/>
+                                </div>
+                                <div class="form-group col-md-3">
+                                    <label for="sequence_{{ cat.id|attr }}">{{ _PC_SEQ|text }}</label>
+                                    <input type="text" class="form-control" id="sequence_{{ cat.id|attr }}" name="sequence[]" value="{{ cat.sequence|attr }}" size="4"/>
+                                </div>
+                            </div>
 
-            					</table>
-            				</td>
-            			</tr>
-            			 <tr><td class="align-bottom">{{ FormSubmit|raw }}</td></tr>
-            		</table>
-            	</td>
-            </tr>
-	</table>
-<table class="table table-bordered" cellpadding="5" cellspacing="0">
-	<!--START REPEATING SECTION -->
-		{% for cat in all_categories %}
-			<tr>
-				<td>
-					<table class='table table-bordered w-100'>
-						<tr>
-							<td colspan='5'>
-                <table class='table table-borderless w-100'>
-                  <tr bgcolor="{{ cat.color|attr }}">
-                    <td class="text-left">
-                      &nbsp;
-                    </td>
-                    <th class="text-center">{{ _PC_REP_CAT_TITLE_S|text }} {{ cat.id|text }}</th>
-                    <td class="text-right">
-                      {% if cat.id > 4 and cat.id != 8 and cat.id != 11 and cat.id != 6 and cat.id != 7 %}
-                      <!-- allow non-required categories to be deleted -->
-                      <input type="checkbox" name="del[]" value="{{ cat.id|attr }}"/>
-                      {{ _PC_CAT_DELETE|text }}
-                      {% endif %}
-                      &nbsp;
-                    </td>
-                  </tr>
-                </table>
-							</td>
-						</tr>
-						<tr>
-							<td>
-								<table class='table'>
-            						<tr>
-            							<td class="align-top text-left">
-            								<input type="hidden" name="id[]" value="{{ cat.id|attr }}"/>
-            								{{ _PC_CAT_NAME|text }}:<br />
-            								&nbsp;<input type="text" class="form-control" name="name[]" value="{{ cat.name|attr }}" size="20"/><br />
-            								{{ _PC_CAT_TYPE|text }}:<br />
-            								&nbsp;<select name="{{ InputCatType|attr }}[]" class="form-control">
-               									{% for repeat in cat_type %}
-                    								<option value="{{ repeat.value|attr }}" {% if cat.value_cat_type == repeat.value %}selected {% endif %}>
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                								</select>
-            							</td>
-                          {% if globals.translate_appt_categories and session.language_choice > 1 %}
-                          <td class="align-top text-left">{{ _PC_CAT_NAME_XL|text }}:<br />
-                            <span class="text-success">{{ cat.nameTranslate|text }}</span>
-                          </td>
-                          {% endif %}
-            							<td class="align-top text-left">
-											{{ _PC_CAT_CONSTANT_ID|text }}:<br />
-											&nbsp;<input type="text" class="form-control" name="constantid[]" value="{{ cat.constantid|attr }}" size="20"/><br />
-                							{{ _PC_CAT_COLOR|text }}:<br />
-                							&nbsp;<input type="color" name="color[]" id='color[{{ cat.id }}]' value="{{ cat.color|attr }}" size="10"/>
-            							</td>
-            							<td class="align-top text-left">
-                							{{ _PC_CAT_DESC|text }}:<br />
-                							&nbsp;<textarea class="form-control" name="desc[]" rows="3" cols="20">{{ cat.desc|text }}</textarea>
-            							</td>
-                          {% if globals.translate_appt_categories and session.language_choice > 1 %}
-                          <td class="align-top text-left">{{ _PC_CAT_DESC_XL|text }}:<br />
-                            <span class="text-success">{{ cat.descTranslate|text }}</span>
-                          </td>
-                          {% endif %}
-            							<td class="align-top text-left">
-            								{{ ALL_DAY_CAT_TITLE|text }}<br />
-            								{{ ALL_DAY_CAT_YES|text }}
-            								<input type="radio" name="{{ InputAllDay|attr }}[{{ cat.id|attr }}]" value="{{ ValueAllDay|attr }}" {% if cat.end_all_day == 1 %}checked{% endif %}/>
-            								<br />
-            								&nbsp;{{ ALL_DAY_CAT_NO|text }}<input type="radio" name="{{ InputAllDay|attr }}[{{ cat.id|attr }}]" value="{{ ValueAllDayNo|attr }}" {% if cat.end_all_day == 0 %}checked{% endif %}/>
-            							</td>
-                					<td class="align-top text-left">
-            								{{ _PC_CAT_DUR|text }}:<br />
-                							&nbsp;	{{ DurationHourTitle|text }}
-                							<input type="text" class="form-control" name="{{ InputDurationHour|attr }}[{{ cat.id|attr }}]" value="{{ cat.event_durationh|attr }}" size="4" />
-                							<br />
-                							&nbsp;	{{ DurationMinTitle|text }}
-                							<input type="text" class="form-control" name="{{ InputDurationMin|attr }}[{{ cat.id|attr }}]" value="{{ cat.event_durationm|attr }}" size="4" />
-                					</td>
-                					<td class="align-top text-left">
-                							{{ _PC_ACTIVE|text }}:<br />
-                							<input type="radio" name="active[{{ cat.id|attr }}]" value="1" data='{{ cat.active|attr }}' {% if cat.active == 1 %}checked{% endif %}/>  {{ ActiveTitleYes|text }}<br />
-                							<input type="radio" name="active[{{ cat.id|attr }}]" value="0" data='{{ cat.active|attr }}' {% if cat.active == 0 %}checked{% endif %}/>  {{ ActiveTitleNo|text }}<br />
-                					</td>
-                					<td class="align-top text-left">
-                							{{ _PC_SEQ|text }}:<br />
-                							<input type="text" class="form-control" name="sequence[]" value="{{ cat.sequence|attr }}" size="4" />
-                					</td>
-      										<td class="align-top text-left">
-      											{{ _ACO|text }}:<br />
-      											&nbsp;<select name="{{ InputACO|attr }}[]" class="form-control">
-                     									{% for acoGroupKey, acoGroup in ACO_List %}
-      													<optgroup label="{{ acoGroupKey|attr }}" >
-      													{% for aco in acoGroup %}
-      														<option value="{{ aco.value|attr }}" {% if cat.aco == aco.value %}selected {% endif %}>
-      															{{ aco.name|text }}
-      														</option>
-      													{% endfor %}
-      													</optgroup>
-                      								{% endfor %}
-      											</select>
-      										</td>
-            						</tr>
-            					</table>
-            				</td>
-            			</tr>
-						<tr>
-							<td>
-            					<table class='table w-100'>
-            						<tr>
-                						<td colspan="4" class="align-top text-left">
-                							{{ RepeatingHeader|text }}
-                						</td>
-                					</tr>
-            						<tr>
-                						<td colspan="4"class="align-middle text-left">
-                							<input type="radio" name="{{ InputNoRepeat|attr }}[{{ cat.id|attr }}]" value="{{ ValueNoRepeat|attr }}" {% if cat.event_repeat == 0 %}checked{% endif %}/>
-                							{{ NoRepeatTitle|text }}<br />
-                							<input type="radio" name="{{ InputRepeat|attr }}[{{ cat.id|attr }}]" value="{{ ValueRepeat|attr }}" {% if cat.event_repeat == 1 %}checked{% endif %} />
-                							{{ RepeatTitle|text }}
-                							<input type="text" class="form-control" name="{{ InputRepeatFreq|attr }}[{{ cat.id|attr }}]" value="{{ cat.event_repeat_freq|attr }}" size="4" />
+                            <div class="form-row">
+                                <div class="form-group col-md-4">
+                                    <label>{{ _PC_CAT_DUR|text }}</label>
+                                    <div class="input-group mb-2">
+                                        <input type="text" class="form-control"
+                                               name="{{ InputDurationHour|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ cat.event_durationh|attr }}" size="4"
+                                               aria-label="{{ DurationHourTitle|attr }}"/>
+                                        <div class="input-group-append"><span class="input-group-text">{{ DurationHourTitle|text }}</span></div>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control"
+                                               name="{{ InputDurationMin|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ cat.event_durationm|attr }}" size="4"
+                                               aria-label="{{ DurationMinTitle|attr }}"/>
+                                        <div class="input-group-append"><span class="input-group-text">{{ DurationMinTitle|text }}</span></div>
+                                    </div>
+                                </div>
+                                <div class="form-group col-md-4">
+                                    <input type="hidden" name="active[{{ cat.id|attr }}]" value="0"/>
+                                    <div class="custom-control custom-switch mt-4">
+                                        <input type="checkbox" class="custom-control-input"
+                                               id="active_{{ cat.id|attr }}"
+                                               name="active[{{ cat.id|attr }}]"
+                                               value="1"
+                                               {% if cat.active == 1 %}checked{% endif %}/>
+                                        <label class="custom-control-label" for="active_{{ cat.id|attr }}">{{ _PC_ACTIVE|text }}</label>
+                                    </div>
+                                    <input type="hidden" name="{{ InputAllDay|attr }}[{{ cat.id|attr }}]" value="{{ ValueAllDayNo|attr }}"/>
+                                    <div class="custom-control custom-switch mt-2">
+                                        <input type="checkbox" class="custom-control-input"
+                                               id="{{ InputAllDay|attr }}_{{ cat.id|attr }}"
+                                               name="{{ InputAllDay|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ ValueAllDay|attr }}"
+                                               {% if cat.end_all_day == 1 %}checked{% endif %}/>
+                                        <label class="custom-control-label" for="{{ InputAllDay|attr }}_{{ cat.id|attr }}">{{ ALL_DAY_CAT_TITLE|text }}</label>
+                                    </div>
+                                </div>
+                            </div>
 
-                							<select name="{{ InputRepeatFreqType|attr }}[{{ cat.id|attr }}]" class="form-control">
-                								{% for repeat in repeat_freq_type %}
-                    								<option value="{{ repeat.value|attr }}" {% if cat.event_repeat_freq_type == repeat.value %}selected{% endif %}>
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                							</select>
-               								<br />
-	                						<input type="radio" name="{{ InputRepeatOn|attr }}[{{ cat.id|attr }}]" value="{{ ValueRepeatOn|attr }}"{% if cat.event_repeat == 2 %}checked{% endif %} />
-	                						 {{ RepeatOnTitle|text }}:<br />
-                                			<select name="{{ InputRepeatOnNum|attr }}[{{ cat.id|attr }}]" class="form-control">
-                                				{% for repeat in repeat_on_num %}
-                    								<option value="{{ repeat.value|attr }}" {% if cat.event_repeat_on_num == repeat.value %}selected{% endif %}>
-                    									{{ repeat.name|text }}
-                    								</option>
-                    							{% endfor %}
-                							</select>
-                							<select name="{{ InputRepeatOnDay|attr }}[{{ cat.id|attr }}]" class="form-control">
-               									{% for repeat in repeat_on_day %}
-                    								<option value="{{ repeat.value|attr }}" {% if cat.event_repeat_on_day == repeat.value %}selected {% endif %}>
-                    									{{ repeat.name|text }}
-                    								</option>
-                								{% endfor %}
-                							</select>
-                							&nbsp;{{ OfTheMonthTitle|text }}&nbsp;
-                							<input type="text" class="form-control" name="{{ InputRepeatOnFreq|attr }}[{{ cat.id|attr }}]" value="{{ cat.event_repeat_on_freq|attr }}" size="4" />
-                							{{ MonthsTitle|text }}
-											<br />
-											</td>
-											<td >
-											<!--End Date Start-->
-											<table class='table w-100'>
-												<tr>
-													<td>
-														{{ NoEndDateTitle|text }}
-                										<input type="radio" name="{{ InputEndOn|attr }}[{{ cat.id|attr }}]" value="{{ ValueNoEnd|attr }}"  {% if cat.end_date_flag == 0 %} checked{% endif %} />
-                										<br />
-														{{ EndDateTitle|text }}
-                										<input type="radio" name="{{ InputEndOn|attr }}[{{ cat.id|attr }}]" value="{{ ValueEnd|attr }}"  {% if cat.end_date_flag == 1 %} checked{% endif %} />
-                										<br />
+                            <hr/>
+                            <h3 class="h6">{{ RepeatingHeader|text }}</h3>
+                            <div class="form-row">
+                                <div class="form-group col-md-3">
+                                    {# InputNoRepeat/InputRepeat/InputRepeatOn all resolve to event_repeat #}
+                                    <div class="form-check">
+                                        <input type="radio" class="form-check-input"
+                                               id="{{ InputNoRepeat|attr }}_{{ cat.id|attr }}_0"
+                                               name="{{ InputNoRepeat|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ ValueNoRepeat|attr }}"
+                                               {% if cat.event_repeat == 0 %}checked{% endif %}/>
+                                        <label class="form-check-label" for="{{ InputNoRepeat|attr }}_{{ cat.id|attr }}_0">{{ NoRepeatTitle|text }}</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="radio" class="form-check-input"
+                                               id="{{ InputRepeat|attr }}_{{ cat.id|attr }}_1"
+                                               name="{{ InputRepeat|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ ValueRepeat|attr }}"
+                                               {% if cat.event_repeat == 1 %}checked{% endif %}/>
+                                        <label class="form-check-label" for="{{ InputRepeat|attr }}_{{ cat.id|attr }}_1">{{ RepeatTitle|text }}</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="radio" class="form-check-input"
+                                               id="{{ InputRepeatOn|attr }}_{{ cat.id|attr }}_2"
+                                               name="{{ InputRepeatOn|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ ValueRepeatOn|attr }}"
+                                               {% if cat.event_repeat == 2 %}checked{% endif %}/>
+                                        <label class="form-check-label" for="{{ InputRepeatOn|attr }}_{{ cat.id|attr }}_2">{{ RepeatOnTitle|text }}</label>
+                                    </div>
+                                </div>
+                                <div class="form-group col-md-9">
+                                    <div class="form-inline flex-wrap mb-2">
+                                        <input type="text" class="form-control mb-1 mr-1"
+                                               name="{{ InputRepeatFreq|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ cat.event_repeat_freq|attr }}" size="4"/>
+                                        <select name="{{ InputRepeatFreqType|attr }}[{{ cat.id|attr }}]" class="form-control mb-1 mr-2">
+                                            {% for repeat in repeat_freq_type %}
+                                                <option value="{{ repeat.value|attr }}"{% if cat.event_repeat_freq_type == repeat.value %} selected{% endif %}>
+                                                    {{ repeat.name|text }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                        <select name="{{ InputRepeatOnNum|attr }}[{{ cat.id|attr }}]" class="form-control mb-1 mr-1">
+                                            {% for repeat in repeat_on_num %}
+                                                <option value="{{ repeat.value|attr }}"{% if cat.event_repeat_on_num == repeat.value %} selected{% endif %}>
+                                                    {{ repeat.name|text }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                        <select name="{{ InputRepeatOnDay|attr }}[{{ cat.id|attr }}]" class="form-control mb-1 mr-1">
+                                            {% for repeat in repeat_on_day %}
+                                                <option value="{{ repeat.value|attr }}"{% if cat.event_repeat_on_day == repeat.value %} selected{% endif %}>
+                                                    {{ repeat.name|text }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="mb-1 mr-1">{{ OfTheMonthTitle|text }}</span>
+                                        <input type="text" class="form-control mb-1 mr-1"
+                                               name="{{ InputRepeatOnFreq|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ cat.event_repeat_on_freq|attr }}" size="4"/>
+                                        <span class="mb-1">{{ MonthsTitle|text }}</span>
+                                    </div>
+                                    <div>
+                                        <div class="form-check form-check-inline">
+                                            <input type="radio" class="form-check-input"
+                                                   id="{{ InputEndOn|attr }}_{{ cat.id|attr }}_0"
+                                                   name="{{ InputEndOn|attr }}[{{ cat.id|attr }}]"
+                                                   value="{{ ValueNoEnd|attr }}"
+                                                   {% if cat.end_date_flag == 0 %}checked{% endif %}/>
+                                            <label class="form-check-label" for="{{ InputEndOn|attr }}_{{ cat.id|attr }}_0">{{ NoEndDateTitle|text }}</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input type="radio" class="form-check-input"
+                                                   id="{{ InputEndOn|attr }}_{{ cat.id|attr }}_1"
+                                                   name="{{ InputEndOn|attr }}[{{ cat.id|attr }}]"
+                                                   value="{{ ValueEnd|attr }}"
+                                                   {% if cat.end_date_flag == 1 %}checked{% endif %}/>
+                                            <label class="form-check-label" for="{{ InputEndOn|attr }}_{{ cat.id|attr }}_1">{{ EndDateTitle|text }}</label>
+                                        </div>
+                                        <input type="text" class="form-control d-inline-block w-auto ml-2"
+                                               name="{{ InputEndDateFreq|attr }}[{{ cat.id|attr }}]"
+                                               value="{{ cat.end_date_freq|attr }}" size="4"/>
+                                        <select name="{{ InputEndDateFreqType|attr }}[{{ cat.id|attr }}]" class="form-control d-inline-block w-auto">
+                                            {% for repeat in repeat_freq_type %}
+                                                <option value="{{ repeat.value|attr }}"{% if cat.end_date_type == repeat.value %} selected{% endif %}>
+                                                    {{ repeat.name|text }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
 
-                										<input type="text" class="form-control" name="{{ InputEndDateFreq|attr }}[{{ cat.id|attr }}]" value="{{ cat.end_date_freq|attr }}" size="4" />
-                										<select name="{{ InputEndDateFreqType|attr }}[{{ cat.id|attr }}]" class="form-control">
-                											{% for repeat in repeat_freq_type %}
-                    											<option value="{{ repeat.value|attr }}" {% if cat.end_date_type == repeat.value %}selected {% endif %}>
-                    												{{ repeat.name|text }}
-                    											</option>
-                											{% endfor %}
-                										</select>
-                									</td>
-                								</tr>
+                            <div class="mt-3">
+                                {{ FormSubmit|raw }}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
 
-                							</table>
-                					 		<!-- /End Date End -->
-               							 </td>
-           							 </tr>
-                       </table>
-            				</td>
-            			</tr>
-            			<tr><td class="align-bottom">{{ FormSubmit|raw }}</td></tr>
-            		</table>
-            	</td>
-            </tr>
- 		<!-- /REPEATING ROWS -->
-		{% endfor %}
-	</table>
-
-<input type="hidden" name="pc_html_or_text" value="text" selected />
-
-{% if FormHidden is defined and FormHidden %} {{ FormHidden|raw }} {% endif %}
-
-{{ FormSubmit|raw }}
+    <input type="hidden" name="pc_html_or_text" value="text"/>
+    {% if FormHidden is defined and FormHidden %}{{ FormHidden|raw }}{% endif %}
 </form>
 {% include 'calendar/default/views/footer.html.twig' %}
