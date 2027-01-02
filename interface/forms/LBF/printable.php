@@ -40,43 +40,152 @@ $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
 $formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
+$rawFormId = $_REQUEST['formid'] ?? 0;
+$formid = is_scalar($rawFormId) ? intval($rawFormId) : 0;
+$rawVisitId = $_REQUEST['visitid'] ?? 0;
+$visitid = is_scalar($rawVisitId) ? intval($rawVisitId) : 0;
 
-// Use session patient/encounter for authorization — never trust request parameters for these.
-$patientid = (int) $pid;
-// PDF header information
-$patientname = getPatientName($patientid);
-$patientdob = getPatientData($patientid, "DOB");
-$dateofservice = fetchDateService($encounter);
-
-$visitid = isset($_REQUEST['visitid']) ? (int) $_REQUEST['visitid'] : 0;
-if ($visitid <= 0) {
-    $visitid = (int) $encounter;
-}
-
-$formid = isset($_REQUEST['formid']) ? (int) $_REQUEST['formid'] : 0;
-
-// Verify the requested form belongs to the session's active patient and encounter.
+// A saved form is authorized from its own row. The address bar's patient id is not used,
+// and this request does not change the session chart.
 if ($formid > 0) {
     $formOwner = QueryUtils::querySingleRow(
-        "SELECT pid, encounter FROM forms WHERE form_id = ? AND formdir LIKE 'LBF%' AND deleted = 0",
+        "SELECT pid, encounter, formdir, therapy_group_id FROM forms WHERE form_id = ? AND (formdir LIKE 'LBF%' OR formdir = 'HIS') AND deleted = 0",
         [$formid]
     );
-    if ($formOwner === null || (int) $formOwner['pid'] !== $patientid || (int) $formOwner['encounter'] !== $visitid) {
-        ServiceContainer::getLogger()->warning(
-            "An attempt was made to view an LBF form belonging to a different patient or encounter",
-            ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid, 'session-pid' => $patientid, 'session-encounter' => $visitid]
+    $ownerPid = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['pid'] ?? 0) : 0;
+    $ownerEncounter = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['encounter'] ?? 0) : 0;
+    $ownerGroup = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['therapy_group_id'] ?? 0) : 0;
+    $groupOwned = is_array($formOwner) && $ownerPid <= 0 && $ownerGroup > 0 && $ownerEncounter > 0;
+    $reader = new \OpenEMR\Services\LBF\LbfReader();
+    $layoutAllowed = true;
+    if (is_array($formOwner) && !AclMain::aclCheckCore('admin', 'super')) {
+        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec(\OpenEMR\Services\LBF\Values::asString($formOwner['formdir'] ?? ''));
+        if ($layoutSpec !== '') {
+            $layoutRule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($layoutSpec);
+            $layoutAllowed = is_array($layoutRule)
+                && AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value']);
+        }
+    }
+    if ($groupOwned) {
+        // Group-encounter LBF forms have no patient owner. Authorize them from the
+        // active group encounter, groups|glog, and that encounter's sensitivity and category.
+        $sessionGroup = \OpenEMR\Services\LBF\Values::asInt($session->get('therapy_group'));
+        $sessionEncounter = \OpenEMR\Services\LBF\Values::asInt($session->get('encounter'));
+        $groupRow = QueryUtils::querySingleRow(
+            "SELECT sensitivity, pc_catid FROM form_groups_encounter WHERE group_id = ? AND encounter = ?",
+            [$ownerGroup, $ownerEncounter]
         );
-        EventAuditLogger::getInstance()->newEvent(
-            "security-access",
-            $session->get('authUser') ?? '',
-            $session->get('authProvider') ?? '',
-            0,
-            "Unauthorized attempt to view LBF form " . $formid . " for pid " . $patientid
-        );
-        http_response_code(404);
-        die(xlt('Form not found'));
+        $sensitivity = is_array($groupRow) && is_string($groupRow['sensitivity'] ?? null) ? $groupRow['sensitivity'] : '';
+        $sensitivityAllowed = $sensitivity === '' || AclMain::aclCheckCore('sensitivities', $sensitivity);
+        $categoryAllowed = true;
+        $pcCatId = is_array($groupRow) ? \OpenEMR\Services\LBF\Values::asInt($groupRow['pc_catid'] ?? 0) : 0;
+        if ($pcCatId > 0) {
+            $spec = AclMain::fetchPostCalendarCategoryACO($pcCatId);
+            if (is_string($spec) && $spec !== '') {
+                $rule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($spec);
+                $categoryAllowed = is_array($rule) && AclMain::aclCheckCore($rule['section'], $rule['value']);
+            }
+        }
+        $encounterAllowed = is_array($groupRow)
+            && $sessionGroup === $ownerGroup
+            && $sessionEncounter === $ownerEncounter
+            && (
+                AclMain::aclCheckCore('admin', 'super')
+                || AclMain::aclCheckCore('groups', 'glog', '', ['view', 'write'])
+            )
+            && $sensitivityAllowed
+            && $categoryAllowed;
+    } elseif ($ownerEncounter > 0) {
+        $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
+        $encounterAllowed = $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
+            && is_array($policy)
+            && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy);
+    } else {
+        // Saved portal LBF/HIS forms have encounter 0. Portal Dashboard staff may chart/download
+        // them without opening the patient's chart in the core session, so authorize via portal/docs
+        // or session-scoped encounter notes ACL.
+        $encounterAllowed = $visitid === 0
+            && (
+                AclMain::aclCheckCore('admin', 'super')
+                || AclMain::aclCheckCore('patientportal', 'portal')
+                || (
+                    $ownerPid === (int) $pid
+                    && (
+                        AclMain::aclCheckCore('encounters', 'notes')
+                        || AclMain::aclCheckCore('encounters', 'notes_a')
+                    )
+                )
+            );
+    }
+    $demographicsAllowed = $groupOwned
+        || $ownerPid === \OpenEMR\Common\Session\PatientSessionUtil::getPid()
+        || AclMain::aclCheckCore('admin', 'super')
+        || AclMain::aclCheckCore('patients', 'demo');
+    $mayPrint = is_array($formOwner)
+        && ($ownerPid > 0 || $groupOwned)
+        && $encounterAllowed
+        && $layoutAllowed
+        && $demographicsAllowed;
+    $denied = $mayPrint ? '' : "Unauthorized attempt to view LBF form " . $formid;
+} else {
+    $patientid = is_scalar($pid) ? intval($pid) : 0;
+    $denied = '';
+    $requestedFormName = $formname;
+    if ($requestedFormName !== '' && !AclMain::aclCheckCore('admin', 'super')) {
+        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec($requestedFormName);
+        if ($layoutSpec !== '') {
+            $layoutRule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($layoutSpec);
+            if (!is_array($layoutRule) || !AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value'])) {
+                $denied = "Unauthorized attempt to print LBF layout " . $requestedFormName;
+            }
+        }
+    }
+    // Resolve the effective visit (explicit visitid or session encounter) before checking access.
+    $effectiveVisit = $visitid > 0 ? $visitid : (is_scalar($encounter ?? 0) ? intval($encounter ?? 0) : 0);
+    if ($denied === '' && $effectiveVisit > 0) {
+        $reader = new \OpenEMR\Services\LBF\LbfReader();
+        $policy = $patientid > 0 ? $reader->encounterPolicy($patientid, $effectiveVisit) : null;
+        if (
+            !$reader->encounterOwnedBy($patientid, $effectiveVisit)
+            || !is_array($policy)
+            || !\OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy)
+        ) {
+            $denied = "Unauthorized attempt to print an LBF form for visit " . $effectiveVisit;
+        }
     }
 }
+if ($denied !== '') {
+    ServiceContainer::getLogger()->warning(
+        "An attempt was made to view an LBF form the user may not open",
+        ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid, 'requested-visitid' => $visitid]
+    );
+    EventAuditLogger::getInstance()->newEvent(
+        "security-access",
+        $session->get('authUser') ?? '',
+        $session->get('authProvider') ?? '',
+        0,
+        $denied
+    );
+    http_response_code(404);
+    die(xlt('Form not found'));
+}
+if ($formid > 0) {
+    $patientid = $ownerPid;
+    $visitid = $ownerEncounter;
+    // Request-local globals drive lbf_current_value() without mutating the session chart.
+    $pid = $ownerPid;
+    $encounter = $ownerEncounter;
+    $formname = is_array($formOwner) ? (string) $formOwner['formdir'] : '';
+    $dateofservice = $visitid > 0 ? fetchDateService($visitid) : '';
+} else {
+    if ($visitid <= 0) {
+        $visitid = (int) $encounter;
+    }
+    $dateofservice = fetchDateService($visitid);
+}
+
+$patientname = getPatientName($patientid);
+$patientdob = getPatientData($patientid, "DOB");
 
 // True if to display as a form to complete, false to display as information.
 $isblankform = empty($_REQUEST['isform']) ? 0 : 1;
@@ -136,7 +245,7 @@ if ($PDF_OUTPUT) {
 
 if ($visitid && (isset($LBF_SERVICES_SECTION) || isset($LBF_DIAGS_SECTION) || isset($LBF_PRODUCTS_SECTION))) {
     require_once("$srcdir/FeeSheetHtml.class.php");
-    $fs = new FeeSheetHtml($pid, $encounter);
+    $fs = new FeeSheetHtml($patientid, $visitid);
 }
 
 $fres = sqlStatement("SELECT * FROM layout_options " .
@@ -296,7 +405,7 @@ if (is_file("$webserver_root/$ma_logo_path")) {
 echo genFacilityTitle($formtitle, -1, $logo);
 
 if ($PDF_OUTPUT) {
-    echo genPatientHeaderFooter($pid, $DOS = $dateofservice);
+    echo genPatientHeaderFooter(intval($patientid), $DOS = $dateofservice);
 }
 ?>
 
@@ -505,6 +614,11 @@ while ($frow = sqlFetchArray($fres)) {
     if ($isblankform) {
         generate_print_field($frow, $currvalue);
     } else {
+        // Address, telecom, and related-person fields show this form's patient,
+        // who need not be the chart open in the session.
+        if (is_array($frow)) {
+            $frow['display_pid'] = $patientid;
+        }
         $s = generate_display_field($frow, $currvalue);
         if ($s === '') {
             $s = '&nbsp;';
@@ -603,7 +717,7 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
 ?>
 
 <p style='text-align:center' class='small'>
-  <?php echo text(xl('Rev.') . ' ' . substr((string) $grp_last_update, 0, 10)); ?>
+  <?php echo text(xl('Rev.') . ' ' . substr(is_scalar($grp_last_update) ? (string) $grp_last_update : '', 0, 10)); ?>
 </p>
 
 </form>

@@ -18,6 +18,19 @@ use OpenEMR\Common\Http\QueryString;
  */
 require_once __DIR__ . '/vendor/autoload.php';
 
+if (
+    \OpenEMR\Services\LBF\StatementEntry::isRootFallback(
+        \OpenEMR\Common\Http\CurrentRequest::get(),
+        __DIR__
+    )
+) {
+    \OpenEMR\Services\LBF\StatementEntry::restoreRootFallbackQuery(
+        \OpenEMR\Common\Http\CurrentRequest::get()
+    );
+    require __DIR__ . '/app/index.php';
+    return;
+}
+
 (function (): void {
     // Any directory name in sites that contains a sqlconf.php can be a site id.
     $sites_dirs = glob('sites/*', GLOB_ONLYDIR) ?: [];

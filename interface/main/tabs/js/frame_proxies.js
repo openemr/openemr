@@ -56,6 +56,41 @@ left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
     app_view_model.attendant_template_type('patient-data-template');
 };
 
+// An encounter opened in the tab hostTab switched the header to another patient.
+// Close what the previous patient's chart left open, but leave the tab that
+// shows the new encounter. The encounter tab is closed rather than navigated,
+// because navigateTab would bring it in front of the new encounter.
+left_nav.previousPatientTabNames = function(hostTab, hadPatient)
+{
+    var names = ['enc', 'rev', visitHistoryTab, 'gdg'];
+    if (hadPatient) {
+        names.push('pop', 'pat');
+    }
+    return names.filter(function (name) {
+        return name !== hostTab;
+    });
+};
+
+// True when a tab clearPreviousPatientTabs would close holds unsaved edits.
+// Closing by name does not ask, so the caller asks first.
+left_nav.previousPatientTabsHaveUnsavedChanges = function(hostTab, hadPatient)
+{
+    if (top.timed_out) {
+        return false;
+    }
+    var names = left_nav.previousPatientTabNames(hostTab, hadPatient);
+    return app_view_model.application_data.tabs.tabsList().some(function (tab) {
+        return names.indexOf(tab.name()) !== -1 && tabHasUnsavedChanges(tab.window);
+    });
+};
+
+left_nav.clearPreviousPatientTabs = function(hostTab, hadPatient)
+{
+    left_nav.previousPatientTabNames(hostTab, hadPatient).forEach(function (name) {
+        tabCloseByName(name);
+    });
+};
+
 left_nav.setTherapyGroup = function(group_id, group_name){
 
     if((app_view_model.application_data.therapy_group()!==null) && (group_id===app_view_model.application_data.therapy_group().gid()))

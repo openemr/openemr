@@ -671,3 +671,48 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+-- v_database 614: add LBF statement generation tables.
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The guards make a second run skip tables that already exist.
+#IfNotTable lbf_statement_forms
+CREATE TABLE `lbf_statement_forms` (
+  `form_id` varchar(31) NOT NULL,
+  `paragraph_field_id` varchar(31) NOT NULL,
+  PRIMARY KEY (`form_id`)
+) ENGINE=InnoDB COMMENT='Layout-based form registrations enabled for LBF statement generation';
+#EndIf
+
+#IfNotTable lbf_statement_rules
+CREATE TABLE `lbf_statement_rules` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
+  `source_field_id` varchar(31) NOT NULL,
+  `source_field_id_2` varchar(31) DEFAULT NULL,
+  `op` varchar(32) NOT NULL,
+  `min_value` decimal(12,4) DEFAULT NULL,
+  `max_value` decimal(12,4) DEFAULT NULL,
+  `min_inclusive` tinyint(1) NOT NULL DEFAULT 1,
+  `max_inclusive` tinyint(1) NOT NULL DEFAULT 1,
+  `match_token` varchar(255) DEFAULT NULL,
+  `statement_text` text,
+  `seq` int(11) NOT NULL DEFAULT 0,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `form_id` (`form_id`)
+) ENGINE=InnoDB COMMENT='Conditional text-generation rules and numeric bands for LBF statements';
+#EndIf
+
+#IfNotTable lbf_statement_runs
+CREATE TABLE `lbf_statement_runs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
+  `pid` bigint(20) NOT NULL,
+  `instance_form_id` int(11) NOT NULL,
+  `user` varchar(255) DEFAULT NULL,
+  `mode` varchar(16) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `pid_instance` (`pid`,`instance_form_id`)
+) ENGINE=InnoDB COMMENT='Audit trail of generated LBF statement paragraphs applied to encounter forms';
+#EndIf

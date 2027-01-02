@@ -37,6 +37,7 @@ use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
+use OpenEMR\Services\LBF\Bootstrap;
 
 // Set up autoloader as early as possible
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -200,7 +201,24 @@ if (IS_WINDOWS) {
 // root and assigns the result to $web_root. In addition to the common case where $webserver_root is
 // /var/www/openemr and document root is /var/www, this also handles the case where document root is
 // /var/www/html and there is an Apache "Alias" command that directs /openemr to /var/www/openemr.
-$web_root = substr($webserver_root, strspn($webserver_root ^ $server_document_root, "\0"));
+$docRootStr = is_string($server_document_root) ? $server_document_root : '';
+$commonPrefixLen = strspn($webserver_root ^ $docRootStr, "\0");
+// Do not split a directory name in either path when $webserver_root is a sibling Alias
+// (e.g. /var/www/html-openemr beside /var/www/html or /var/www/html/public,
+// /var/www/openemr beside /var/www/openemr-old, or /var/www/html/openemr beside /var/www/html2).
+if (
+    $webserver_root !== $docRootStr
+    && $commonPrefixLen > 0
+    && (
+        $commonPrefixLen === strlen($webserver_root)
+        || $webserver_root[$commonPrefixLen] !== '/'
+        || ($commonPrefixLen < strlen($docRootStr) && $docRootStr[$commonPrefixLen] !== '/')
+    )
+) {
+    $lastSlash = strrpos(substr($webserver_root, 0, $commonPrefixLen), '/');
+    $commonPrefixLen = $lastSlash === false ? 0 : $lastSlash;
+}
+$web_root = substr($webserver_root, $commonPrefixLen);
 // Ensure web_root starts with a path separator
 if (preg_match("/^[^\/]/", $web_root)) {
     $web_root = "/" . $web_root;
@@ -798,7 +816,10 @@ $globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
 const OPENEMR_GLOBALS_LOADED = true;
 
 // Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
-(new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
+$coreDispatcher = $globalsBag->getKernel()->getEventDispatcher();
+(new CoreEventSubscribers())->register($coreDispatcher);
+// Layout statements are always on, so they register with the other core listeners.
+Bootstrap::instantiate($coreDispatcher, $globalsBag->getKernel());
 
 // Module configurations run after OPENEMR_GLOBALS_LOADED is defined, so module classes with direct-access
 // guards autoload without tripping them, and before auth.inc.php, so modules can handle its sign-in events.

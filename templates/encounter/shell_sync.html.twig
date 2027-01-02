@@ -1,0 +1,17 @@
+{#
+ # Left-nav update after an encounter is opened from another screen.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Simon Quigley <squigley@altispeed.com>
+ # @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<script src="{{ (webroot ~ '/public/js/lbf-statements/shell-sync.js')|safe_href }}?v={{ assetVersion|attr_url }}"
+    data-pid="{{ pid|attr }}"
+    data-name="{{ name|attr }}"
+    data-pubpid="{{ pubpid|attr }}"
+    data-dob="{{ dobLine|attr }}"
+    data-picture="{{ hasPicture ? '1' : '0' }}"
+    data-encounter-id="{{ encounterId|attr }}"
+    data-encounter-when="{{ encounterWhen|attr }}"></script>

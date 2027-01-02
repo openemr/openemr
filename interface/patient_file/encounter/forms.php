@@ -938,6 +938,19 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         ) {
             echo "<div class='w-100' id='partable'>";
             $divnos = 1;
+            $lbfMayPrint = false;
+            if (!$is_group) {
+                $printPid = \OpenEMR\Services\LBF\Values::asInt($pid);
+                $printEncounter = \OpenEMR\Services\LBF\Values::asInt($encounter);
+                if ($printPid > 0 && $printEncounter > 0) {
+                    $lbfPolicy = (new \OpenEMR\Services\LBF\LbfReader())->encounterPolicy($printPid, $printEncounter);
+                    $lbfMayPrint = is_array($lbfPolicy)
+                        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($lbfPolicy);
+                }
+            } else {
+                $lbfMayPrint = AclMain::aclCheckCore('admin', 'super')
+                    || AclMain::aclCheckCore('groups', 'glog', '', ['view', 'write']);
+            }
             foreach ($result as $iter) {
                 $formdir = $iter['formdir'];
 
@@ -1046,7 +1059,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                if (str_starts_with((string) $formdir, 'LBF')) {
+                if (str_starts_with((string) $formdir, 'LBF') && $lbfMayPrint) {
                     // A link for a nice printout of the LBF
                     echo "<a target='_blank' " .
                         "href='" . attr($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([
@@ -1093,15 +1106,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             }
             echo "</div>";
         }
-        if (!$pass_sens_squad) {
-            echo xlt("Not authorized to view this encounter");
-        }
-
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $event = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
         $event->setGroupId($groupId ?? null);
         $event->setPid($pid ?? null);
         $dispatcher->dispatch($event, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST);
+        echo (!$pass_sens_squad ? xlt("Not authorized to view this encounter") : '') . $event->getMarkup();
         ?>
 
     </div> <!-- end large encounter_forms DIV -->

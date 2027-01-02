@@ -43,6 +43,7 @@ parameters:
   - acl_upgrade.php
   - admin.php
   - apis
+  - app
   - ccr
   - cli
   - config
