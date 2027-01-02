@@ -786,7 +786,7 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
- for this user action, if one is waiting.
+     * Write the SELECT summary for this user action, if one is waiting.
      *
      * Registered for request shutdown. A later change in the same action
      * flushes the summary first so the read is recorded before the write.
