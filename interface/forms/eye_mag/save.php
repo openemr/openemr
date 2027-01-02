@@ -31,6 +31,7 @@ $form_folder = "eye_mag";
 
 require_once(__DIR__ . "/../../globals.php");
 
+use Composer\Pcre\Preg;
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -39,14 +40,18 @@ use OpenEMR\Billing\FeeSheetChargeLookup;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\CodeTypeResolver;
 use OpenEMR\Forms\EyeMag\CopyMode;
+use OpenEMR\Forms\EyeMag\EyeFormData;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
 use OpenEMR\Forms\EyeMag\ImpPlanStore;
@@ -61,11 +66,20 @@ use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
-use Symfony\Component\HttpFoundation\Request;
+use ParagonIE\ConstantTime\Base64;
 use Symfony\Component\HttpFoundation\Response;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_append_report_materials;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_column_exists;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_prior_refractions;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_report_filename;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_save_materials;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_table_exists;
+use function OpenEMR\Forms\EyeMag\Drawing\eye_mag_drawing_background_key_valid;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("php/" . $form_name . "_functions.php");
+require_once(__DIR__ . "/php/clinical_helpers.php");
+require_once(__DIR__ . "/php/drawing_backgrounds.php");
 require_once($srcdir . "/../controllers/C_Document.class.php");
 require_once($srcdir . "/documents.php");
 require_once($srcdir . "/options.inc.php");
@@ -77,7 +91,9 @@ $pid = $session->get('pid');
 // Captured here, at the top, because the form-save paths below rewrite $_POST
 // and $_REQUEST in place as they normalize fields. Reading the request through
 // this object gets the values the browser actually sent.
-$request = Request::createFromGlobals();
+$request = CurrentRequest::get();
+$posted = $request->request->all();
+$input = array_replace($request->query->all(), $posted);
 
 // Validate the mode before any downstream branch (lock flow, ACL check,
 // mutation dispatch) runs. An unrecognized mode has no valid dispatch target
@@ -98,6 +114,307 @@ if ($requestMode !== '' && !in_array($requestMode, $allowedModes, true)) {
 $requiredAccess = $requestMode === 'update' ? 'write' : ['write', 'addonly'];
 if (!AclMain::aclCheckCore('patients', 'med', '', $requiredAccess)) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Eye Form Save", xl("Eye Form"));
+}
+
+$is92060Selection = ($posted['action'] ?? '') === 'set_92060';
+if (($posted['action'] ?? '') === 'store_IMPPLAN') {
+    $planPatient = EyeFormData::identifier($session->get('pid'));
+    $planEncounter = EyeFormData::identifier($session->get('encounter'));
+    $planForm = EyeFormData::identifier($posted['form_id'] ?? null);
+    $planToken = $posted['csrf_token_form'] ?? null;
+    if (
+        !$request->isMethod('POST') || $requestMode !== 'update' || !is_string($planToken)
+        || !CsrfUtils::verifyCsrfToken($planToken, $session)
+    ) {
+        http_response_code(403);
+        exit;
+    }
+    if (
+        !$planPatient || !$planEncounter || !$planForm
+        || EyeFormData::identifier($posted['encounter'] ?? null) !== $planEncounter
+        || !QueryUtils::querySingleRow(
+            "SELECT form_id FROM forms WHERE form_id=? AND pid=? AND encounter=? AND formdir='eye_mag' AND deleted=0 LIMIT 1",
+            [$planForm, $planPatient, $planEncounter]
+        )
+    ) {
+        http_response_code(404);
+        exit;
+    }
+}
+if ($is92060Selection) {
+    $selectionPatient = EyeFormData::identifier($session->get('pid'));
+    $selectionEncounter = EyeFormData::identifier($session->get('encounter'));
+    $selectionForm = EyeFormData::identifier($posted['form_id'] ?? null);
+    $selectionValue = $posted['selected'] ?? null;
+    $token = $posted['csrf_token_form'] ?? null;
+    if (
+        $requestMode !== 'update' || !is_string($token) || !CsrfUtils::verifyCsrfToken($token, $session)
+        || (!AclMain::aclCheckCore('encounters', 'coding_a', '', 'write') && !AclMain::aclCheckCore('encounters', 'coding', '', 'write'))
+    ) {
+        http_response_code(403);
+        exit;
+    }
+    if (
+        !$selectionPatient || !$selectionEncounter || !$selectionForm || !in_array($selectionValue, ['0', '1'], true)
+        || EyeFormData::identifier($_REQUEST['form_id'] ?? null) !== $selectionForm
+        || EyeFormData::identifier($posted['encounter'] ?? null) !== $selectionEncounter
+    ) {
+        http_response_code(400);
+        exit;
+    }
+    $selectionOwner = QueryUtils::querySingleRow(
+        "SELECT form_id FROM forms WHERE form_id=? AND pid=? AND encounter=? AND formdir='eye_mag' AND deleted=0 LIMIT 1",
+        [$selectionForm, $selectionPatient, $selectionEncounter]
+    );
+    if (!$selectionOwner) {
+        http_response_code(404);
+        exit;
+    }
+}
+
+if (($posted['action'] ?? '') === 'drawing_tool_preference') {
+    header('Content-Type: application/json');
+    $userId = EyeFormData::integer($session->get('authUserID'));
+    if (
+        !$userId || !is_string($posted['csrf_token_form'] ?? null)
+        || !CsrfUtils::verifyCsrfToken($posted['csrf_token_form'], $session)
+    ) {
+        http_response_code(403);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
+    $drawingZone = EyeFormData::text($posted['zone'] ?? '');
+    $drawingTool = EyeFormData::text($posted['tool'] ?? '');
+    if (
+        !in_array($drawingZone, ['HPI', 'PMH', 'EXT', 'ANTSEG', 'RETINA', 'SDRETINA', 'NEURO', 'IMPPLAN'], true)
+        || !in_array($drawingTool, ['draw', 'select'], true)
+    ) {
+        http_response_code(400);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
+    $location = $drawingZone . '_TOOL';
+    QueryUtils::sqlStatementThrowException(
+        "REPLACE INTO form_eye_mag_prefs (PEZONE,LOCATION,LOCATION_text,id,selection,ZONE_ORDER,GOVALUE,ordering)
+         VALUES ('DRAW_TOOL', ?, 'Drawing tool', ?, ?, 0, ?, 0)",
+        [$location, $userId, $location, $drawingTool]
+    );
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
+/**
+ * Dot Phrase access control API
+ * Any authenticated user can create phrases and share/edit/delete their own.
+ * Administrators (acl admin/super) can delete any phrase. Responses are JSON.
+ */
+if (($input['action'] ?? '') === 'dotphrase') {
+    if (($input['sub'] ?? '') !== 'list') {
+        if ($request->getMethod() !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit;
+        }
+        \OpenEMR\Common\Csrf\CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
+    }
+    $authUserID = EyeFormData::integer($session->get('authUserID') ?? 0);
+    $isAdmin = AclMain::aclCheckCore('admin', 'super');
+    $sub = $input['sub'] ?? '';
+    $out = ['ok' => false, 'msg' => 'unknown subaction'];
+
+    $keyFromPost = static function (string $raw): string {
+        $key = trim($raw);
+        if ($key === '') {
+            return '';
+        }
+        if ($key[0] !== '.') {
+            $key = '.' . $key;
+        }
+        return strtolower($key);
+    };
+
+    if (!$authUserID) {
+        $out['msg'] = 'not authenticated';
+    } elseif (!eye_mag_table_exists('form_eye_dotphrases')) {
+        $out['msg'] = 'dot phrases are unavailable before database upgrade';
+    } else {
+        switch ($sub) {
+            case 'list':
+                $q = "SELECT d.id,d.phrase_key,d.name,d.owner_uid,d.visibility,d.content_type,d.content,
+                             d.zones,d.improvement_of,d.updated_at,
+                             TRIM(CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,''))) AS creator_name
+                      FROM form_eye_dotphrases d
+                      LEFT JOIN users u ON u.id=d.owner_uid
+                      WHERE d.owner_uid=? OR (d.visibility='shared' AND d.active=1)
+                      ORDER BY d.name,d.id";
+                $r = QueryUtils::sqlStatementThrowException($q, [$authUserID]);
+                $rows = [];
+                while ($row = QueryUtils::fetchArrayFromResultSet($r)) {
+                    $rows[] = $row;
+                }
+                $out = ['ok' => true, 'phrases' => $rows];
+                break;
+
+            case 'create':
+                $key = $keyFromPost(EyeFormData::text($posted['phrase_key'] ?? ''));
+                $name = trim(EyeFormData::text($posted['name'] ?? ''));
+                $contentType = ($posted['content_type'] ?? 'text') === 'object' ? 'object' : 'text';
+                $content = EyeFormData::text($posted['content'] ?? '');
+                $zones = trim(EyeFormData::text($posted['zones'] ?? ''));
+                if ($key === '' || $name === '') {
+                    $out['msg'] = 'phrase key and name are required';
+                    break;
+                }
+                if ($contentType === 'object' && json_decode($content, true) === null) {
+                    $out['msg'] = 'object content must be valid JSON';
+                    break;
+                }
+                $now = date('Y-m-d H:i:s');
+                $ins = "INSERT INTO form_eye_dotphrases
+                        (phrase_key,name,owner_uid,visibility,active,content_type,content,zones,created_at,updated_at)
+                        VALUES (?,?,?,?,?,?,?,?,?,?)";
+                QueryUtils::sqlStatementThrowException($ins, [$key, $name, $authUserID, 'private', 1, $contentType, $content, $zones, $now, $now]);
+                $out = ['ok' => true, 'msg' => 'created', 'id' => EyeFormData::integer(QueryUtils::getLastInsertId())];
+                break;
+
+            case 'update':
+                $id = EyeFormData::identifier($posted['id'] ?? 0);
+                $row = $id ? QueryUtils::querySingleRow("SELECT * FROM form_eye_dotphrases WHERE id=?", [$id]) : false;
+                if (!$row) {
+                    $out['msg'] = 'not found';
+                    break;
+                }
+                if (EyeFormData::integer($row['owner_uid']) !== $authUserID) {
+                    $out['msg'] = 'not your phrase';
+                    break;
+                }
+                $name = trim(EyeFormData::text($posted['name'] ?? $row['name']));
+                $contentType = ($posted['content_type'] ?? $row['content_type']) === 'object' ? 'object' : 'text';
+                $content = EyeFormData::text($posted['content'] ?? $row['content']);
+                $zones = trim(EyeFormData::text($posted['zones'] ?? $row['zones']));
+                $key = isset($posted['phrase_key']) ? $keyFromPost(EyeFormData::text($posted['phrase_key'])) : EyeFormData::text($row['phrase_key']);
+                if ($name === '' || $key === '') {
+                    $out['msg'] = 'phrase key and name are required';
+                    break;
+                }
+                if ($contentType === 'object' && json_decode($content, true) === null) {
+                    $out['msg'] = 'object content must be valid JSON';
+                    break;
+                }
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE form_eye_dotphrases
+                     SET phrase_key=?,name=?,content_type=?,content=?,zones=?,updated_at=?
+                     WHERE id=?",
+                    [$key, $name, $contentType, $content, $zones, date('Y-m-d H:i:s'), $id]
+                );
+                $out = ['ok' => true, 'msg' => 'updated'];
+                break;
+
+            case 'delete':
+                $id = EyeFormData::identifier($posted['id'] ?? 0);
+                $row = $id ? QueryUtils::querySingleRow("SELECT * FROM form_eye_dotphrases WHERE id=?", [$id]) : false;
+                if (!$row) {
+                    $out['msg'] = 'not found';
+                    break;
+                }
+                if (EyeFormData::integer($row['owner_uid']) !== $authUserID && !$isAdmin) {
+                    $out['msg'] = 'owner or admin only';
+                    break;
+                }
+                QueryUtils::sqlStatementThrowException("DELETE FROM form_eye_dotphrases WHERE id=?", [$id]);
+                $out = ['ok' => true, 'msg' => 'deleted'];
+                break;
+
+            case 'share':
+                $id = EyeFormData::identifier($posted['id'] ?? 0);
+                $row = $id ? QueryUtils::querySingleRow("SELECT * FROM form_eye_dotphrases WHERE id=?", [$id]) : false;
+                if (!$row) {
+                    $out['msg'] = 'not found';
+                    break;
+                }
+                if (EyeFormData::integer($row['owner_uid']) !== $authUserID) {
+                    $out['msg'] = 'not your phrase';
+                    break;
+                }
+                // Share-back: if this is an improved copy, retire the shared row it improved.
+                $sourceId = EyeFormData::integer($row['improvement_of'] ?? 0);
+                if ($sourceId) {
+                    $sourceRow = QueryUtils::querySingleRow("SELECT owner_uid FROM form_eye_dotphrases WHERE id=?", [$sourceId]);
+                    if (
+                        $sourceRow
+                        && (EyeFormData::integer($sourceRow['owner_uid'] ?? 0) === $authUserID
+                            || AclMain::aclCheckCore('admin', 'super'))
+                    ) {
+                        QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET active=0 WHERE id=? AND visibility='shared'", [$sourceId]);
+                    }
+                }
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE form_eye_dotphrases SET visibility='shared', active=1, updated_at=? WHERE id=?",
+                    [date('Y-m-d H:i:s'), $id]
+                );
+                $out = ['ok' => true, 'msg' => 'shared'];
+                break;
+
+            case 'unshare':
+                $id = EyeFormData::identifier($posted['id'] ?? 0);
+                $row = $id ? QueryUtils::querySingleRow("SELECT * FROM form_eye_dotphrases WHERE id=?", [$id]) : false;
+                if (!$row) {
+                    $out['msg'] = 'not found';
+                    break;
+                }
+                if (EyeFormData::integer($row['owner_uid']) !== $authUserID) {
+                    $out['msg'] = 'not your phrase';
+                    break;
+                }
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE form_eye_dotphrases SET visibility='private', updated_at=? WHERE id=?",
+                    [date('Y-m-d H:i:s'), $id]
+                );
+                $out = ['ok' => true, 'msg' => 'unshared'];
+                break;
+
+            case 'import':
+                $sourceId = EyeFormData::identifier($posted['id'] ?? 0);
+                $source = $sourceId ? QueryUtils::querySingleRow(
+                    "SELECT * FROM form_eye_dotphrases WHERE id=? AND visibility='shared' AND active=1",
+                    [$sourceId]
+                ) : false;
+                if (!$source) {
+                    $out['msg'] = 'shared phrase not found';
+                    break;
+                }
+                $now = date('Y-m-d H:i:s');
+                // If the user already imported this source, refresh their copy instead of duplicating.
+                $existing = QueryUtils::querySingleRow(
+                    "SELECT id FROM form_eye_dotphrases WHERE owner_uid=? AND improvement_of=?",
+                    [$authUserID, $sourceId]
+                );
+                if ($existing) {
+                    QueryUtils::sqlStatementThrowException(
+                        "UPDATE form_eye_dotphrases
+                         SET phrase_key=?,name=?,content_type=?,content=?,zones=?,updated_at=?
+                         WHERE id=?",
+                        [$source['phrase_key'], $source['name'], $source['content_type'],
+                         $source['content'], $source['zones'], $now, $existing['id']]
+                    );
+                    $out = ['ok' => true, 'msg' => 'refreshed', 'id' => EyeFormData::integer($existing['id'])];
+                } else {
+                    QueryUtils::sqlStatementThrowException(
+                        "INSERT INTO form_eye_dotphrases
+                         (phrase_key,name,owner_uid,visibility,active,content_type,content,zones,improvement_of,created_at,updated_at)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        [$source['phrase_key'], $source['name'], $authUserID, 'private', 1,
+                         $source['content_type'], $source['content'], $source['zones'], $sourceId, $now, $now]
+                    );
+                    $out = ['ok' => true, 'msg' => 'imported', 'id' => EyeFormData::integer(QueryUtils::getLastInsertId())];
+                }
+                break;
+        }
+    }
+
+    header('Content-Type: application/json');
+    echo json_encode($out);
+    exit;
 }
 
 $returnurl = 'encounter_top.php';
@@ -134,6 +451,11 @@ if ($_REQUEST['AJAX_PREFS'] ?? '') {
                 VALUES
                 ('PREFS','VAHx','Vision History',?,'VAHx','1001',?,'1')";
     sqlQuery($query, [$authUserID, $_REQUEST['PREFS_VAHx'] ?? '']);
+
+    $query = "REPLACE INTO " . $table_name . "_prefs (PEZONE,LOCATION,LOCATION_text,id,selection,ZONE_ORDER,GOVALUE,ordering)
+                VALUES
+                ('PREFS','VAHX_EXCLUDE','VAHx excluded datasets',?,'VAHX_EXCLUDE','1002',?,'1')";
+    QueryUtils::querySingleRow($query, [$authUserID, $input['PREFS_VAHX_EXCLUDE'] ?? '']);
 
     $query = "REPLACE INTO " . $table_name . "_prefs (PEZONE,LOCATION,LOCATION_text,id,selection,ZONE_ORDER,GOVALUE,ordering)
                 VALUES
@@ -323,6 +645,7 @@ if (!is_string($form_id) || ($form_id !== '' && !ctype_digit($form_id))) {
 }
 $zone = $_REQUEST['zone'] ?? '';
 
+
 $providerID = findProvider($pid, $encounter);
 if ($providerID == '0') {
     $providerID = $userauthorized;// who is the default provider?
@@ -406,38 +729,83 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         'form_eye_neuro','form_eye_locking'];
 
     foreach ($tables as $table_name) {
-        $query = "INSERT INTO " . $table_name . " ('id','pid') VALUES (?,?)";
-        $result = sqlStatement($query, [$newid, $pid]);
+        $query = "INSERT INTO " . $table_name . " (`id`,`pid`) VALUES (?,?)";
+        $result = QueryUtils::sqlStatementThrowException($query, [$newid,$pid]);
     }
 } elseif (($_REQUEST["mode"]  ?? '') == "update") {
     // The user has write privileges to work with...
 
+    if ($is92060Selection) {
+        header('Content-Type: application/json');
+        if (!eye_mag_column_exists('form_eye_neuro', 'CPT_92060_SELECTED')) {
+            echo json_encode(['ok' => false, 'error' => xl('CPT 92060 selection requires database upgrade.')]);
+            exit;
+        }
+        $billingLocked = false;
+        try {
+            QueryUtils::inTransaction(static function () use ($selectionPatient, $selectionEncounter, $selectionForm, $selectionValue): void {
+                $neuro = QueryUtils::querySingleRow('SELECT id,CPT_92060_SELECTED,CPT_92060_REMOVED_IDS FROM form_eye_neuro WHERE id=? AND pid=? FOR UPDATE', [$selectionForm, $selectionPatient]);
+                if (!$neuro) {
+                    throw new \DomainException('Missing Eye Form');
+                }
+                $previousIds = json_decode(EyeFormData::text($neuro['CPT_92060_REMOVED_IDS'] ?? ''), true);
+                $previousIds = is_array($previousIds) ? array_values(array_filter(array_map(EyeFormData::identifier(...), $previousIds))) : [];
+                $removedIds = [];
+                if ($selectionValue === '0') {
+                    $charges = QueryUtils::fetchRecords(
+                        "SELECT id,billed,bill_process,bill_date FROM billing WHERE pid=? AND encounter=? AND code_type='CPT4' AND code='92060' AND activity=1 FOR UPDATE",
+                        [$selectionPatient, $selectionEncounter]
+                    );
+                    foreach ($charges as $charge) {
+                        if (EyeFormData::integer($charge['billed'] ?? 0) !== 0 || EyeFormData::integer($charge['bill_process'] ?? 0) !== 0 || !in_array(EyeFormData::text($charge['bill_date'] ?? ''), ['', '0'], true)) {
+                            throw new \DomainException('Already billed');
+                        }
+                        $removedIds[] = EyeFormData::identifier($charge['id'] ?? null);
+                    }
+                    if ($removedIds === [] && EyeFormData::text($neuro['CPT_92060_SELECTED'] ?? '') === '0') {
+                        $removedIds = $previousIds;
+                    }
+                    QueryUtils::sqlStatementThrowException(
+                        "UPDATE billing SET activity=0 WHERE pid=? AND encounter=? AND code_type='CPT4' AND code='92060' AND activity=1",
+                        [$selectionPatient, $selectionEncounter]
+                    );
+                } elseif ($previousIds !== []) {
+                    $active = QueryUtils::querySingleRow(
+                        "SELECT id FROM billing WHERE pid=? AND encounter=? AND code_type='CPT4' AND code='92060' AND activity=1 LIMIT 1 FOR UPDATE",
+                        [$selectionPatient, $selectionEncounter]
+                    );
+                    if (!$active) {
+                        foreach ($previousIds as $chargeId) {
+                            QueryUtils::sqlStatementThrowException(
+                                "UPDATE billing SET activity=1 WHERE id=? AND pid=? AND encounter=? AND code_type='CPT4' AND code='92060' AND activity=0 AND COALESCE(billed,0)=0 AND bill_process=0 AND bill_date IS NULL",
+                                [$chargeId, $selectionPatient, $selectionEncounter]
+                            );
+                        }
+                    }
+                }
+                QueryUtils::sqlStatementThrowException('UPDATE form_eye_neuro SET CPT_92060_SELECTED=?,CPT_92060_REMOVED_IDS=? WHERE id=? AND pid=?', [(int) $selectionValue, $selectionValue === '0' ? json_encode($removedIds) : null, $selectionForm, $selectionPatient]);
+            });
+        } catch (\DomainException) {
+            $billingLocked = true;
+        }
+        if ($billingLocked) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => xl('This charge has already entered billing and cannot be removed here.')]);
+            exit;
+        }
+        echo json_encode(['ok' => true, 'selected' => $selectionValue === '1']);
+        exit;
+    }
+
     if (($_REQUEST['action'] ?? '') == "store_PDF") {
-         /**
-          * We want to store/overwrite the current PDF version of this encounter's f
-          * Currently this is only called 'beforeunload', ie. when you finish the form
-          * In this current paradigm, anytime the form is opened, then closed, the PDF
-          * is overwritten.  With esign implemented, the PDF should be locked.  I suppose
-          * with esign the form can't even be opened so the only way to get to the PDF
-          * is through the Documents->Encounters links.
-          */
+        // Retain every explicitly stored version, including its patient materials.
         $query = "select id from categories where name = 'Encounters'";
         $result = sqlStatement($query);
         $ID = sqlFetchArray($result);
         $category_id = $ID['id'] ?? null;
         $PDF_OUTPUT = '1';
 
-        $filename = $pid . "_" . $encounter . ".pdf";
-        $filepath = OEGlobalsBag::getInstance()->get('oer_config')['documents']['repository'] . $pid;
-        foreach (glob($filepath . '/' . $filename) as $file) {
-            unlink($file);
-        }
-
-        $sql = "DELETE from categories_to_documents where document_id IN (SELECT id from documents where documents.url like ?)";
-        sqlQuery($sql, ['%' . $filename]);
-        $sql = "DELETE from documents where documents.url like ?";
-        sqlQuery($sql, ['%' . $filename]);
-        // We want to overwrite so only one PDF is stored per form/encounter
+        $filename = eye_mag_report_filename(EyeFormData::integer($pid), EyeFormData::integer($encounter));
         $config_mpdf = ConfigMpdf::getConfigMpdf();
         $pdf = new mPDF($config_mpdf);
         if ($session->get('language_direction') === 'rtl') {
@@ -472,6 +840,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         // $pdf->writeHTML($content, 2);
 
         $pdf->writeHTML($content);
+        eye_mag_append_report_materials($pdf, EyeFormData::integer($form_id), EyeFormData::integer($pid));
         $tmpdir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/'; // Best to get a known system temp directory to ensure a writable directory.
         $temp_filename = $tmpdir . $filename;
         $content_pdf = $pdf->Output($temp_filename, 'F');
@@ -513,7 +882,6 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 'positions' => $impPlanSkipped,
             ]);
         }
-
         // Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
         $IMPPLAN_items = build_IMPPLAN_items($pid, $form_id);
         echo json_encode($IMPPLAN_items);
@@ -522,8 +890,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
     // change PCP/referring doc
     if (($_POST['action'] ?? '') == 'docs') {
+        // Both Demographics provider fields are nullable integers. Empty select
+        // values must be NULL, not '', or strict SQL mode rejects the whole update.
+        $pcpId = EyeFormData::identifier($posted['pcp'] ?? 0);
+        $referringId = EyeFormData::identifier($posted['rDOC'] ?? 0);
         $query = "update patient_data set ref_providerID=?,providerID=? where pid =?";
-        sqlQuery($query, [$_POST['rDOC'], $_POST['pcp'], $pid]);
+        QueryUtils::sqlStatementThrowException($query, [$referringId ?: null, $pcpId ?: null, $pid]);
 
         $DOCS = [];
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
@@ -653,6 +1025,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 }
             }
             // have to figure where to put comments in this next line for the rest of openemr
+            // The history service clones the latest row; a new patient may not
+            // have one yet, so supply the trusted session patient explicitly.
+            $newdata['pid'] = $pid;
             updateHistoryData($pid, $newdata);
             if ($_REQUEST['marital_status'] > '') {
                 // have to match input with list_option for marital to not break openEMR
@@ -890,45 +1265,100 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
+        $parts = array_map(
+            static fn($part): string => CodeTypeResolver::normalize($part),
+            explode(';', $request->request->getString('code'))
+        );
+        $diagnosis = implode(';', array_filter($parts, static fn($part): bool => $part !== ''));
         QueryUtils::sqlStatementThrowException(
             'UPDATE lists SET diagnosis = ? WHERE id = ? AND pid = ?',
-            [$request->request->getString('code'), $request->request->getString('issue'), $pid]
+            [$diagnosis, $request->request->getString('issue'), $pid]
         );
         exit;
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_visit') {
         $CODING = json_decode((string) $_REQUEST['parameter'], true);
-        $query = "delete from billing where encounter =?";
-        sqlStatement($query, [$encounter]);
-        $dups = [];
-        foreach ($CODING as $item) { // need toremove duplicate codes
-            if (!is_array($item)) {
-                continue;
-            }
-            if (($dups[$item["code"]] ?? '') == '1') {
-                continue;
-            }
+        if (!is_array($CODING) || EyeFormData::identifier($session->get('encounter')) !== EyeFormData::identifier($encounter)) {
+            http_response_code(400);
+            exit;
+        }
+        $billingLocked = false;
+        try {
+            $has92060ChoiceCol = eye_mag_column_exists('form_eye_neuro', 'CPT_92060_SELECTED');
+            QueryUtils::inTransaction(static function () use ($CODING, $form_id, $pid, $encounter, $providerID, $has92060ChoiceCol): void {
+                // Serialize against the 92060 choice so a stale submission cannot re-add an opted-out charge.
+                $choiceSql = $has92060ChoiceCol
+                    ? "SELECT n.CPT_92060_SELECTED FROM form_eye_neuro n JOIN forms f ON f.form_id=n.id AND f.pid=n.pid WHERE n.id=? AND n.pid=? AND f.encounter=? AND f.formdir='eye_mag' AND f.deleted=0 FOR UPDATE"
+                    : "SELECT n.id FROM form_eye_neuro n JOIN forms f ON f.form_id=n.id AND f.pid=n.pid WHERE n.id=? AND n.pid=? AND f.encounter=? AND f.formdir='eye_mag' AND f.deleted=0 FOR UPDATE";
+                $choice = QueryUtils::querySingleRow(
+                    $choiceSql,
+                    [$form_id, $pid, $encounter]
+                );
+                if (!$choice) {
+                    throw new \DomainException('Missing Eye Form');
+                }
+                $existing = QueryUtils::fetchRecords('SELECT billed,bill_process,bill_date FROM billing WHERE pid=? AND encounter=? AND activity=1 FOR UPDATE', [$pid, $encounter]);
+                foreach ($existing as $line) {
+                    if (EyeFormData::integer($line['billed'] ?? 0) !== 0 || EyeFormData::integer($line['bill_process'] ?? 0) !== 0 || !in_array(EyeFormData::text($line['bill_date'] ?? ''), ['', '0'], true)) {
+                        throw new \DomainException('Already billed');
+                    }
+                }
+                QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid=? AND encounter=? AND activity=1', [$pid, $encounter]);
+                $dups = [];
+                foreach ($CODING as $item) { //need toremove duplicate codes
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    if (
+                        ($choice['CPT_92060_SELECTED'] ?? null) !== null && EyeFormData::integer($choice['CPT_92060_SELECTED']) === 0
+                        && ($item['codetype'] ?? '') === 'CPT4' && ($item['code'] ?? '') === '92060'
+                    ) {
+                        continue;
+                    }
+                    if (($dups[$item["code"]] ?? '') == '1') {
+                        continue;
+                    }
 
-            $dups[$item["code"]] = "1";
+                    $dups[$item["code"]] = "1";
             // Same code row, price, units, NDC and modifier the fee sheet would use for this code.
-            $codeType = is_string($item['codetype'] ?? null) ? $item['codetype'] : '';
-            $code = is_string($item['code'] ?? null) ? $item['code'] : '';
-            $ndc_info = '';
-            $patientId = filter_var($pid, FILTER_VALIDATE_INT);
-            $charge = is_int($patientId) ? (new FeeSheetChargeLookup())->find($codeType, $code, $patientId) : null;
-            if ($charge !== null) {
-                $drug = $codeType === 'HCPCS' ? HcpcsDrugDefaults::forCode($code) : null;
-                $line = FeeSheetLine::fromCharge($charge, $drug, is_string($item['modifier'] ?? null) ? $item['modifier'] : '');
-                $item["codedesc"] = $line->codeText;// eg. = "NP EYE intermediate exam"
-                $item["units"] = $line->units;
-                $item["fee"] = $line->fee;
-                $item["modifier"] = $line->modifier;
-                $ndc_info = $line->ndcInfo;
-            }
-            $billed = "0";
-            $item["justify"] .= ":";
-            BillingUtilities::addBilling($encounter, $item["codetype"], $item["code"], $item["codedesc"], $pid, '1', $providerID, $item["modifier"], $item["units"], $item["fee"], $ndc_info, $item["justify"], $billed, '');
+                    $codeType = is_string($item['codetype'] ?? null) ? $item['codetype'] : '';
+                    $code = is_string($item['code'] ?? null) ? $item['code'] : '';
+                    $codedesc = is_string($item['codedesc'] ?? null) ? $item['codedesc'] : '';
+                    $resolvedType = CodeTypeResolver::resolve($codeType, $code, $codedesc);
+                    if ($resolvedType !== $codeType) {
+                        $codeType = $resolvedType;
+                        $item['codetype'] = $codeType;
+                        $item['codetext'] = Preg::replace(
+                            '/^VALUESET:/i',
+                            $codeType . ':',
+                            is_string($item['codetext'] ?? null) ? $item['codetext'] : ''
+                        );
+                    }
+                    $ndc_info = '';
+                    $patientId = filter_var($pid, FILTER_VALIDATE_INT);
+                    $charge = is_int($patientId) ? (new FeeSheetChargeLookup())->find($codeType, $code, $patientId) : null;
+                    if ($charge !== null) {
+                        $drug = $codeType === 'HCPCS' ? HcpcsDrugDefaults::forCode($code) : null;
+                        $line = FeeSheetLine::fromCharge($charge, $drug, is_string($item['modifier'] ?? null) ? $item['modifier'] : '');
+                        $item["codedesc"] = $line->codeText;// eg. = "NP EYE intermediate exam"
+                        $item["units"] = $line->units;
+                        $item["fee"] = $line->fee;
+                        $item["modifier"] = $line->modifier;
+                        $ndc_info = $line->ndcInfo;
+                    }
+                    $billed = "0";
+                    $item["justify"] .= ":";
+                    BillingUtilities::addBilling($encounter, $item["codetype"], $item["code"], $item["codedesc"], $pid, '1', $providerID, $item["modifier"], $item["units"], $item["fee"], $ndc_info, $item["justify"], $billed, '');
+                }
+            });
+        } catch (\DomainException) {
+            $billingLocked = true;
+        }
+        if ($billingLocked) {
+            http_response_code(409);
+            echo xlt('The fee sheet cannot be replaced after charges have entered billing.');
+            exit;
         }
         echo "OK";
         exit;
@@ -1004,15 +1434,19 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             }
             $fields ??= [];
             $fields['PLAN'] ??= '';
-            $fields['PLAN'] .= $_POST['PLAN'][$i] . "|"; // this makes an entry for form_eyemag: PLAN
-            $ORDERS_sql = "INSERT INTO form_eye_mag_orders (form_id,pid,ORDER_DETAILS,ORDER_PRIORITY,ORDER_STATUS,ORDER_DATE_PLACED,ORDER_PLACED_BYWHOM) VALUES (?,?,?,?,?,?,?)";
+            $fields['PLAN'] .= $_POST['PLAN'][$i] . "|"; //this makes an entry for form_eyemag: PLAN
+            $ORDERS_sql = "INSERT INTO form_eye_mag_orders (form_id,pid,ORDER_DETAILS,ORDER_PRIORITY,ORDER_STATUS,ORDER_DATE_PLACED,ORDER_PLACED_BYWHOM) VALUES (?,?,?,?,?,?,?) " .
+                "ON DUPLICATE KEY UPDATE " .
+                "form_id=IF(ORDER_STATUS='pending',VALUES(form_id),form_id), " .
+                "ORDER_PRIORITY=IF(ORDER_STATUS='pending',VALUES(ORDER_PRIORITY),ORDER_PRIORITY), " .
+                "ORDER_PLACED_BYWHOM=IF(ORDER_STATUS='pending',VALUES(ORDER_PLACED_BYWHOM),ORDER_PLACED_BYWHOM)";
             $okthen = sqlQuery($ORDERS_sql, [$form_id, $pid, $_POST['PLAN'][$i], $i, 'pending', $visit_date, $providerID]);
         }
 
         $_POST['PLAN'] = mb_substr(($fields['PLAN'] ?? ''), 0, -1); // get rid of trailing "|"
     }
 
-    $M = empty($_POST['TEST']) ? 0 : count($_POST['TEST']);
+    $M = is_array($posted['TEST'] ?? null) ? count($posted['TEST']) : 0;
     if ($M > '0') {
         for ($i = 0; $i < $M; $i++) {
             $_POST['Resource'] .= $_POST['TEST'][$i] . "|"; // this makes an entry for form_eyemag: Resource
@@ -1073,12 +1507,60 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $_POST['NEO25'] = '0';
     }
 
+    if (!($posted['NEO10'] ?? '')) {
+        $posted['NEO10'] = '0';
+    }
+
     if (!($_POST['TROPICAMIDE'] ?? '')) {
         $_POST['TROPICAMIDE'] = '0';
     }
 
     if (!($_POST['BALANCED'] ?? '')) {
         $_POST['BALANCED'] = '0';
+    }
+
+    // Preserve overactions when an older open form does not contain these new fields.
+    $overDirections = ['RRSO', 'RLSO', 'RRIO', 'RLIO', 'LRSO', 'LLSO', 'LRIO', 'LLIO'];
+    $missingOverFields = array_filter($overDirections, static fn(string $direction): bool => !array_key_exists('MOTILITY_' . $direction . '_OVER', $posted));
+    $storedOveractions = [];
+    if ($missingOverFields !== []) {
+        $storedOveractions = EyeFormData::row(QueryUtils::querySingleRow(
+            'SELECT MOTILITY_RRSO_OVER, MOTILITY_RLSO_OVER, MOTILITY_RRIO_OVER, MOTILITY_RLIO_OVER, MOTILITY_LRSO_OVER, MOTILITY_LLSO_OVER, MOTILITY_LRIO_OVER, MOTILITY_LLIO_OVER FROM form_eye_neuro WHERE id=? AND pid=?',
+            [EyeFormData::integer($form_id), EyeFormData::integer($pid)]
+        ));
+    }
+    foreach ($overDirections as $direction) {
+        $limitationField = 'MOTILITY_' . $direction;
+        $overField = $limitationField . '_OVER';
+        if (array_key_exists($overField, $posted)) {
+            $rawGrade = EyeFormData::text($posted[$overField]);
+            if (!in_array($rawGrade, ['0', '1', '2', '3', '4'], true)) {
+                http_response_code(400);
+                exit;
+            }
+            $overGrade = (int) $rawGrade;
+        } else {
+            $overGrade = EyeFormData::integer($_POST[$limitationField] ?? 0) > 0
+                ? 0 : max(0, min(4, EyeFormData::integer($storedOveractions[$overField] ?? 0)));
+        }
+        $_POST[$overField] = $overGrade;
+        if ($overGrade > 0) {
+            $_POST[$limitationField] = '0';
+            $_POST['MOTILITYNORMAL'] = '0';
+        }
+    }
+    foreach (['RS', 'RI', 'RR', 'RL', 'LS', 'LI', 'LR', 'LL', 'RRSO', 'RLSO', 'RRIO', 'RLIO', 'LRSO', 'LLSO', 'LRIO', 'LLIO'] as $direction) {
+        if (EyeFormData::integer($_POST['MOTILITY_' . $direction] ?? 0) > 0) {
+            $_POST['MOTILITYNORMAL'] = '0';
+            break;
+        }
+    }
+
+    $_POST['VF_UNABLE'] = ($posted['VF_UNABLE'] ?? '') === '1' ? '1' : '0';
+    if ($_POST['VF_UNABLE'] === '1') {
+        foreach (['ODVF1', 'ODVF2', 'ODVF3', 'ODVF4', 'OSVF1', 'OSVF2', 'OSVF3', 'OSVF4'] as $field) {
+            $_POST[$field] = '0';
+        }
     }
 
     if (!($_POST['ODVF1'] ?? '')) {
@@ -1140,7 +1622,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             while ($row = sqlFetchArray($result)) {
                 // exclude critical columns/fields and those needing special processing from update
                 if (
-                    in_array($row['Field'], ['id', 'date', 'pid', 'user', 'groupname', 'authorized', 'LOCKED', 'LOCKEDBY', 'activity', 'PLAN', 'Resource'])
+                    in_array($row['Field'], ['id', 'date', 'pid', 'user', 'groupname', 'authorized', 'LOCKED', 'LOCKEDBY', 'activity', 'CPT_92060_SELECTED', 'CPT_92060_REMOVED_IDS', 'NEURO_DRAWING_JSON', 'PLAN', 'Resource'])
                 ) {
                     continue;
                 }
@@ -1155,11 +1637,25 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $success = sqlStatement($sql, $fields);
         }
     }
-    // now save any Wear RXs (1-4) entered.
 
-    $rx_number = '1';
-    if ($_POST['W_1'] == '1') {
-        $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
+    if (array_key_exists('MATERIALS_TO_PRINT', $posted)) {
+        eye_mag_save_materials(EyeFormData::integer($form_id), EyeFormData::integer($pid), $posted);
+    }
+    //now save any Wear RXs (1-5) entered.
+    $hasExtendedWearing = eye_mag_column_exists('form_eye_mag_wearing', 'ODPRISM');
+    $wearingQuery = $hasExtendedWearing
+        ? "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
+            `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
+            `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
+            `RX_TYPE` ,`COMMENTS`,
+            `ODHPD`,`ODHBASE`,`ODVPD`,`ODVBASE`,`ODSLABOFF`,`ODVERTEXDIST`,
+            `OSHPD`,`OSHBASE`,`OSVPD`,`OSVBASE`,`OSSLABOFF`,`OSVERTEXDIST`,
+            `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
+            `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
+            `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")"
+        : "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
             `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
             `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
             `RX_TYPE` ,`COMMENTS`,
@@ -1167,99 +1663,67 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             `OSHPD`,`OSHBASE`,`OSVPD`,`OSVBASE`,`OSSLABOFF`,`OSVERTEXDIST`,
             `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
             `LENS_TREATMENTS`
-            ) VALUES
-            (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-            $LENS_TREATMENTS_1 = implode("|", $_POST['LENS_TREATMENTS_1'] ?? []);
-            sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_1'], $_POST['ODCYL_1'], $_POST['ODAXIS_1'],
-                $_POST['ODVA_1'], $_POST['ODADD_1'], $_POST['ODNEARVA_1'], $_POST['OSSPH_1'], $_POST['OSCYL_1'], $_POST['OSAXIS_1'],
-                $_POST['OSVA_1'], $_POST['OSADD_1'], $_POST['OSNEARVA_1'], $_POST['ODMIDADD_1'], $_POST['OSMIDADD_1'],
-                0 + ($_POST['RX_TYPE_1'] ?? null), ($_POST['COMMENTS_1'] ?? ''),
-                $_POST['ODHPD_1'], $_POST['ODHBASE_1'], $_POST['ODVPD_1'], $_POST['ODVBASE_1'], $_POST['ODSLABOFF_1'], $_POST['ODVERTEXDIST_1'],
-                $_POST['OSHPD_1'], $_POST['OSHBASE_1'], $_POST['OSVPD_1'], $_POST['OSVBASE_1'], $_POST['OSSLABOFF_1'], $_POST['OSVERTEXDIST_1'],
-                $_POST['ODMPDD_1'], $_POST['ODMPDN_1'], $_POST['OSMPDD_1'], $_POST['OSMPDN_1'], $_POST['BPDD_1'], $_POST['BPDN_1'], $_POST['LENS_MATERIAL_1'],
-                $LENS_TREATMENTS_1]);
+            ) VALUES (" . implode(',', array_fill(0, 40, '?')) . ")";
+
+    $rx_number = 1;
+    for ($slot = 1; $slot <= 5; $slot++) {
+        $suffix = '_' . $slot;
+        if (($posted['W' . $suffix] ?? '') == '1') {
+            $lensTreatments = implode(
+                '|',
+                array_map(
+                    EyeFormData::text(...),
+                    is_array($posted['LENS_TREATMENTS' . $suffix] ?? null) ? $posted['LENS_TREATMENTS' . $suffix] : []
+                )
+            );
+            $wearParams = [
+                $encounter, $form_id, $pid, $rx_number,
+                $posted['ODSPH' . $suffix] ?? '', $posted['ODCYL' . $suffix] ?? '', $posted['ODAXIS' . $suffix] ?? '',
+                $posted['ODVA' . $suffix] ?? '', $posted['ODADD' . $suffix] ?? '', $posted['ODNEARVA' . $suffix] ?? '',
+                $posted['OSSPH' . $suffix] ?? '', $posted['OSCYL' . $suffix] ?? '', $posted['OSAXIS' . $suffix] ?? '',
+                $posted['OSVA' . $suffix] ?? '', $posted['OSADD' . $suffix] ?? '', $posted['OSNEARVA' . $suffix] ?? '',
+                $posted['ODMIDADD' . $suffix] ?? '', $posted['OSMIDADD' . $suffix] ?? '',
+                EyeFormData::integer($posted['RX_TYPE' . $suffix] ?? 0), $posted['COMMENTS' . $suffix] ?? '',
+                $posted['ODHPD' . $suffix] ?? '', $posted['ODHBASE' . $suffix] ?? '', $posted['ODVPD' . $suffix] ?? '', $posted['ODVBASE' . $suffix] ?? '', $posted['ODSLABOFF' . $suffix] ?? '', $posted['ODVERTEXDIST' . $suffix] ?? '',
+                $posted['OSHPD' . $suffix] ?? '', $posted['OSHBASE' . $suffix] ?? '', $posted['OSVPD' . $suffix] ?? '', $posted['OSVBASE' . $suffix] ?? '', $posted['OSSLABOFF' . $suffix] ?? '', $posted['OSVERTEXDIST' . $suffix] ?? '',
+                $posted['ODMPDD' . $suffix] ?? '', $posted['ODMPDN' . $suffix] ?? '', $posted['OSMPDD' . $suffix] ?? '', $posted['OSMPDN' . $suffix] ?? '', $posted['BPDD' . $suffix] ?? '', $posted['BPDN' . $suffix] ?? '', $posted['LENS_MATERIAL' . $suffix] ?? '',
+                $lensTreatments,
+            ];
+            if ($hasExtendedWearing) {
+                array_push(
+                    $wearParams,
+                    $posted['ODPRISM' . $suffix] ?? '',
+                    $posted['OSPRISM' . $suffix] ?? '',
+                    $posted['ORODSPH' . $suffix] ?? '',
+                    $posted['ORODCYL' . $suffix] ?? '',
+                    $posted['ORODAXIS' . $suffix] ?? '',
+                    $posted['ORODADD' . $suffix] ?? '',
+                    $posted['ORODMIDADD' . $suffix] ?? '',
+                    $posted['ORODPRISM' . $suffix] ?? '',
+                    $posted['ORODVA' . $suffix] ?? '',
+                    $posted['ORODNEARVA' . $suffix] ?? '',
+                    $posted['OROSSPH' . $suffix] ?? '',
+                    $posted['OROSCYL' . $suffix] ?? '',
+                    $posted['OROSAXIS' . $suffix] ?? '',
+                    $posted['OROSADD' . $suffix] ?? '',
+                    $posted['OROSMIDADD' . $suffix] ?? '',
+                    $posted['OROSPRISM' . $suffix] ?? '',
+                    $posted['OROSVA' . $suffix] ?? '',
+                    $posted['OROSNEARVA' . $suffix] ?? '',
+                    $posted['ORCOMMENTS' . $suffix] ?? ''
+                );
+            }
+            QueryUtils::sqlStatementThrowException($wearingQuery, $wearParams);
             $rx_number++;
-    } else {
-        $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
-        sqlQuery($query, [$encounter, $pid, $form_id, '1']);
-    }
-    if ($_POST['W_2'] == '1') {
-        // store W_2
-        $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
-        `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
-        `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
-        `RX_TYPE` ,`COMMENTS`,
-        `ODHPD`,`ODHBASE`,`ODVPD`,`ODVBASE`,`ODSLABOFF`,`ODVERTEXDIST`,
-        `OSHPD`,`OSHBASE`,`OSVPD`,`OSVBASE`,`OSSLABOFF`,`OSVERTEXDIST`,
-        `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
-        `LENS_TREATMENTS`
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-        $LENS_TREATMENTS_2 = implode("|", $_POST['LENS_TREATMENTS_2'] ?? []);
-        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_2'], $_POST['ODCYL_2'], $_POST['ODAXIS_2'],
-            $_POST['ODVA_2'], $_POST['ODADD_2'], $_POST['ODNEARVA_2'] ?? '', $_POST['OSSPH_2'], $_POST['OSCYL_2'], $_POST['OSAXIS_2'],
-            $_POST['OSVA_2'], $_POST['OSADD_2'], $_POST['OSNEARVA_2'] ?? '', $_POST['ODMIDADD_2'], $_POST['OSMIDADD_2'],
-            0 + $_POST['RX_TYPE_2'], $_POST['COMMENTS_2'] ?? '',
-            $_POST['ODHPD_2'], $_POST['ODHBASE_2'], $_POST['ODVPD_2'], $_POST['ODVBASE_2'], $_POST['ODSLABOFF_2'], $_POST['ODVERTEXDIST_2'],
-            $_POST['OSHPD_2'], $_POST['OSHBASE_2'], $_POST['OSVPD_2'], $_POST['OSVBASE_2'], $_POST['OSSLABOFF_2'], $_POST['OSVERTEXDIST_2'],
-            $_POST['ODMPDD_2'], $_POST['ODMPDN_2'], $_POST['OSMPDD_2'], $_POST['OSMPDN_2'], $_POST['BPDD_2'], $_POST['BPDN_2'], $_POST['LENS_MATERIAL_2'],
-            $LENS_TREATMENTS_2]);
-        $rx_number++;
-    } else {
-        $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
-        sqlQuery($query, [$encounter, $pid, $form_id, '2']);
-    }
-    if ($_POST['W_3'] == '1') {
-        // store W_3
-        $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
-        `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
-        `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
-        `RX_TYPE` ,`COMMENTS`,
-        `ODHPD`,`ODHBASE`,`ODVPD`,`ODVBASE`,`ODSLABOFF`,`ODVERTEXDIST`,
-        `OSHPD`,`OSHBASE`,`OSVPD`,`OSVBASE`,`OSSLABOFF`,`OSVERTEXDIST`,
-        `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
-        `LENS_TREATMENTS`
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-        $LENS_TREATMENTS_3 = implode("|", $_POST['LENS_TREATMENTS_3'] ?? []);
-        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_3'], $_POST['ODCYL_3'], $_POST['ODAXIS_3'],
-            $_POST['ODVA_3'], $_POST['ODADD_3'], $_POST['ODNEARVA_3'] ?? '', $_POST['OSSPH_3'], $_POST['OSCYL_3'], $_POST['OSAXIS_3'],
-            $_POST['OSVA_3'], $_POST['OSADD_3'], $_POST['OSNEARVA_3'] ?? '', $_POST['ODMIDADD_3'], $_POST['OSMIDADD_3'],
-            0 + $_POST['RX_TYPE_3'] ?? '', $_POST['COMMENTS_3'] ?? '',
-            $_POST['ODHPD_3'], $_POST['ODHBASE_3'], $_POST['ODVPD_3'], $_POST['ODVBASE_3'], $_POST['ODSLABOFF_3'], $_POST['ODVERTEXDIST_3'],
-            $_POST['OSHPD_3'], $_POST['OSHBASE_3'], $_POST['OSVPD_3'], $_POST['OSVBASE_3'], $_POST['OSSLABOFF_3'], $_POST['OSVERTEXDIST_3'],
-            $_POST['ODMPDD_3'], $_POST['ODMPDN_3'], $_POST['OSMPDD_3'], $_POST['OSMPDN_3'], $_POST['BPDD_3'], $_POST['BPDN_3'], $_POST['LENS_MATERIAL_3'],
-            $LENS_TREATMENTS_3]);
-        $rx_number++;
-    } else {
-        $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
-        sqlQuery($query, [$encounter, $pid, $form_id, '3']);
-    }
-    if ($_POST['W_4'] == '1') {
-        // store W_4
-        $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
-        `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
-        `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
-        `RX_TYPE` ,`COMMENTS`,
-        `ODHPD`,`ODHBASE`,`ODVPD`,`ODVBASE`,`ODSLABOFF`,`ODVERTEXDIST`,
-        `OSHPD`,`OSHBASE`,`OSVPD`,`OSVBASE`,`OSSLABOFF`,`OSVERTEXDIST`,
-        `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
-        `LENS_TREATMENTS`
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-        $LENS_TREATMENTS_4 = implode("|", $_POST['LENS_TREATMENTS_4'] ?? []);
-        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_4'], $_POST['ODCYL_4'], $_POST['ODAXIS_4'],
-            $_POST['ODVA_4'], $_POST['ODADD_4'], $_POST['ODNEARVA_4'] ?? '', $_POST['OSSPH_4'], $_POST['OSCYL_4'], $_POST['OSAXIS_4'],
-            $_POST['OSVA_4'], $_POST['OSADD_4'], $_POST['OSNEARVA_4'] ?? '', $_POST['ODMIDADD_4'], $_POST['OSMIDADD_4'],
-            0 + $_POST['RX_TYPE_4'] ?? '', $_POST['COMMENTS_4'] ?? '',
-            $_POST['ODHPD_4'], $_POST['ODHBASE_4'], $_POST['ODVPD_4'], $_POST['ODVBASE_4'], $_POST['ODSLABOFF_4'], $_POST['ODVERTEXDIST_4'],
-            $_POST['OSHPD_4'], $_POST['OSHBASE_4'], $_POST['OSVPD_4'], $_POST['OSVBASE_4'], $_POST['OSSLABOFF_4'], $_POST['OSVERTEXDIST_4'],
-            $_POST['ODMPDD_4'], $_POST['ODMPDN_4'], $_POST['OSMPDD_4'], $_POST['OSMPDN_4'], $_POST['BPDD_4'], $_POST['BPDN_4'], $_POST['LENS_MATERIAL_4'],
-            $LENS_TREATMENTS_4]);
-        $rx_number++;
-    } else {
-        $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
-        sqlQuery($query, [$encounter, $pid, $form_id, '4']);
+        } else {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?",
+                [$encounter, $pid, $form_id, (string) $slot]
+            );
+        }
     }
 
-    for ($i = $rx_number; $i < 5; $i++) {
+    for ($i = $rx_number; $i < 6; $i++) {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
         sqlQuery($query, [$encounter, $pid, $form_id, $i]);
     }
@@ -1277,14 +1741,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 } elseif (($_REQUEST["mode"]  ?? '') == "retrieve") {
     if ($_REQUEST['PRIORS_query']) {
         if ($_REQUEST['zone'] == 'REFRACTIONS') {
-            $sql = "SELECT id from form_eye_refraction where
-                      id in (SELECT id from form_eye_base where pid=? ORDER BY `date` DESC)
-                      ORDER by id DESC LIMIT 10;
-            ";
+            $result = eye_mag_prior_refractions($pid, $input['orig_id'], 3);
 
-            $result = sqlStatement($sql, [$pid]);
-
-            while ($visit = sqlFetchArray($result)) {
+            foreach ($result as $visit) {
                 echo display_PRIOR_section('REFRACTIONS', $visit['id'], $visit['id'], $pid);
             }
             exit;
@@ -1299,51 +1758,168 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
  * Save the canvas drawings
  */
 
-if ($_REQUEST['canvas'] ?? '') {
-    if (!$pid || !$encounter || !$zone || !$_POST["imgBase64"]) {
+if ($input['canvas'] ?? '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!$pid || !$encounter || !$zone || !($posted['imgBase64'] ?? '')) {
+        http_response_code(400);
         exit;
     }
+    $rawImage = EyeFormData::text($posted['imgBase64']);
+
+    $rawEncounter = $request->request->get('encounter', $request->query->get('encounter', ''));
+    $drawingForm = EyeFormData::row(QueryUtils::querySingleRow(
+        'SELECT form_id, encounter FROM forms WHERE form_id=? AND pid=? AND formdir=? AND deleted=0 LIMIT 1',
+        [EyeFormData::integer($id), EyeFormData::integer($pid), 'eye_mag']
+    ));
+    $formEncounter = EyeFormData::integer($drawingForm['encounter'] ?? 0);
+    $requestedEncounter = EyeFormData::integer($rawEncounter);
+    if (
+        EyeFormData::integer($drawingForm['form_id'] ?? 0) <= 0
+        || ($requestedEncounter > 0 && $requestedEncounter !== $formEncounter)
+        || EyeFormData::text($input['canvas']) !== $zone
+    ) {
+        http_response_code(404);
+        exit;
+    }
+    $encounter = (string) $formEncounter;
 
     $side = "OU";
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
     $filename = $base_name . ".jpg";
 
-    // we receive a canvas: adding or replacing this image
-    // Does it exist already? If so delete it. Yep.
-    //      We should not need to keep each progressive stroke on a canvas, just the last one...
-    //      We are attaching it to this encounter so when the encounter is locked
-    //      this file should also be locked.  Right?
-    // Then add this.
-
-    $sql = "SELECT * from documents where documents.name like ?";
-    $ans1 = sqlQuery($sql, ['%' . $base_name . '%']);
-    $category_id = null;
-    if ($ans1['id'] ?? '') {  // it is new, add it
-        $file = substr((string) $ans1['url'], 7);
-        foreach (glob($file) as $file_to_delete) {
-            unlink($file_to_delete);
+    $drawingZones = ['HPI', 'PMH', 'EXT', 'ANTSEG', 'RETINA', 'SDRETINA', 'NEURO', 'IMPPLAN'];
+    if (!in_array($zone, $drawingZones, true)) {
+        http_response_code(400);
+        echo "Invalid drawing zone.";
+        exit;
+    }
+    $overlayJson = EyeFormData::text($posted['overlayJson'] ?? '[]');
+    $decodedOverlay = json_decode($overlayJson, true);
+    if (!is_array($decodedOverlay) || strlen($overlayJson) > 1048576) {
+        http_response_code(400);
+        echo "Invalid drawing annotation data.";
+        exit;
+    }
+    $backgroundKey = EyeFormData::text($posted['backgroundKey'] ?? '');
+    if (!eye_mag_drawing_background_key_valid($backgroundKey, $zone)) {
+        http_response_code(400);
+        echo "Invalid drawing background.";
+        exit;
+    }
+    $rasterMode = EyeFormData::text($posted['rasterMode'] ?? '');
+    if ($zone === 'NEURO' && $rasterMode === '') {
+        // Older clients save only a flattened image; do not restore an outdated separate base.
+        $rasterMode = 'legacy';
+    }
+    $hasDrawingOverlays = eye_mag_table_exists('form_eye_mag_drawing_overlays');
+    $rasterBase = null;
+    $hadRasterBase = false;
+    if ($zone === 'NEURO') {
+        if (!in_array($rasterMode, ['separate', 'legacy'], true)) {
+            http_response_code(400);
+            exit;
         }
-        $query = "select id from categories where name like 'Drawings%'";
-        $result = sqlStatement($query);
-        $ID = sqlFetchArray($result);
-        $category_id = $ID['id'];// we need to know where to store this new one.
-
-        $sql = "DELETE from categories_to_documents where document_id = ?";
-        sqlQuery($sql, [$ans1['id']]);
-        $sql = "DELETE from documents where id = ?";
-        sqlQuery($sql, [$ans1['id']]);
+        $rasterUrl = EyeFormData::text($posted['rasterBase'] ?? '');
+        if ($rasterMode === 'legacy' && $hasDrawingOverlays) {
+            $priorRaster = EyeFormData::row(QueryUtils::querySingleRow(
+                'SELECT raster_base IS NOT NULL AS has_base FROM form_eye_mag_drawing_overlays WHERE form_id=? AND pid=? AND zone=?',
+                [EyeFormData::integer($id), EyeFormData::integer($pid), $zone]
+            ));
+            $hadRasterBase = EyeFormData::integer($priorRaster['has_base'] ?? 0) === 1;
+        }
+        if ($rasterMode === 'separate' || $rasterUrl !== '') {
+            $prefix = 'data:image/png;base64,';
+            if (!str_starts_with($rasterUrl, $prefix) || strlen($rasterUrl) > 7 * 1024 * 1024) {
+                http_response_code(400);
+                exit;
+            }
+            $decodedRaster = null;
+            try {
+                $decodedRaster = Base64::decode(substr($rasterUrl, strlen($prefix)), true);
+            } catch (RangeException) {
+            }
+            if (
+                $decodedRaster === null
+                || strlen($decodedRaster) > 5 * 1024 * 1024
+                || !str_starts_with($decodedRaster, "\x89PNG\r\n\x1a\n")
+            ) {
+                http_response_code(400);
+                exit;
+            }
+            $rasterSize = getimagesizefromstring($decodedRaster);
+            if ($rasterSize === false || $rasterSize[0] !== 450 || $rasterSize[1] !== 250 || $rasterSize['mime'] !== 'image/png') {
+                http_response_code(400);
+                exit;
+            }
+            $rasterBase = $decodedRaster;
+        }
+    }
+    // Retain the previous image until the replacement and its separate raster are saved.
+    $sql = "SELECT * from documents where documents.name = ? AND foreign_id = ? AND encounter_id = ? AND deleted = 0 ORDER BY id DESC";
+    $ans1 = sqlQuery($sql, [$filename, EyeFormData::integer($pid), EyeFormData::integer($encounter)]);
+    $category_id = 1; // addNewDocument() falls back to the default category when none matches.
+    $catRes = sqlStatement("SELECT id FROM categories WHERE name = 'Drawings - Eye' OR name LIKE 'Drawings%' ORDER BY (name = 'Drawings - Eye') DESC LIMIT 1");
+    $catRow = sqlFetchArray($catRes);
+    $catId = EyeFormData::integer($catRow['id'] ?? 0);
+    if ($catId > 0) {
+        $category_id = $catId;
     }
 
     $type = "image/jpeg"; // all our canvases are this type
-    $data = $_POST["imgBase64"];
-    $data = substr((string) $data, strpos((string) $data, ",") + 1);
+    $data = $rawImage;
+    $data = substr($data, strpos($data, ",") + 1);
     $data = \OpenEMR\Common\Utils\LenientBase64::decode($data);
     $size = strlen($data);
 
-    $return = addNewDocument($filename, $type, $_POST["imgBase64"], 0, $size, $session->get('authUserID'), $pid, $category_id);
-    $doc_id = $return['doc_id'];
-    $sql = "UPDATE documents set encounter_id=? where id=?"; // link it to this encounter
+    $return = addNewDocument($filename, $type, $rawImage, 0, $size, $session->get('authUserID'), $pid, $category_id);
+    $doc_id = is_array($return) ? EyeFormData::integer($return['doc_id'] ?? 0) : 0;
+    if ($doc_id <= 0) {
+        http_response_code(500);
+        exit;
+    }
+    $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
     sqlQuery($sql, [$encounter, $doc_id]);
+
+    // Commit the drawing metadata only after the replacement image is stored:
+    // a failed addNewDocument() above exits without touching the overlay row,
+    // so the saved annotation never points at an image that does not exist.
+    if ($hasDrawingOverlays) {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO form_eye_mag_drawing_overlays
+                (form_id, pid, zone, overlay_json, background_key, updated_at)
+             VALUES (?, ?, ?, ?, ?, NOW())
+             ON DUPLICATE KEY UPDATE pid=VALUES(pid), overlay_json=VALUES(overlay_json),
+                 background_key=VALUES(background_key), updated_at=NOW()",
+            [EyeFormData::integer($id), EyeFormData::integer($pid), $zone, $overlayJson, $backgroundKey]
+        );
+    }
+    if ($zone === 'NEURO') {
+        if (eye_mag_column_exists('form_eye_neuro', 'NEURO_DRAWING_JSON')) {
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE form_eye_neuro SET NEURO_DRAWING_JSON=? WHERE id=? AND pid=?",
+                [$overlayJson, EyeFormData::integer($id), EyeFormData::integer($pid)]
+            );
+        }
+        if ($hasDrawingOverlays) {
+            // Do not write patient image bytes into the SQL audit log.
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE form_eye_mag_drawing_overlays SET raster_base=?, raster_legacy=? WHERE form_id=? AND pid=? AND zone=?',
+                [$rasterBase, $rasterMode === 'legacy' ? 1 : 0, EyeFormData::integer($id), EyeFormData::integer($pid), $zone],
+                true
+            );
+        }
+    }
+
+    $preserveLegacyOriginal = $zone === 'NEURO' && $rasterMode === 'legacy' && !$hadRasterBase;
+    if (($ans1['id'] ?? '') && EyeFormData::integer($ans1['id']) !== $doc_id && !$preserveLegacyOriginal) {
+        $oldId = EyeFormData::integer($ans1['id']);
+        sqlQuery('DELETE FROM categories_to_documents WHERE document_id = ?', [$oldId]);
+        sqlQuery('DELETE FROM documents WHERE id = ? AND foreign_id = ? AND encounter_id = ?', [$oldId, EyeFormData::integer($pid), EyeFormData::integer($encounter)]);
+        $file = substr(EyeFormData::text($ans1['url'] ?? ''), 7);
+        foreach (glob($file) ?: [] as $fileToDelete) {
+            unlink($fileToDelete);
+        }
+    }
 
     echo "doc stored.";
     exit;
