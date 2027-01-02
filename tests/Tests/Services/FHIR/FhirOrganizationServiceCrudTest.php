@@ -52,7 +52,8 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
-        $insertedFacility = $processingResult->getData()[0] ?? null;
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
         if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
             $this->createdFacilityUuids[] = $insertedFacility['uuid'];
         }
@@ -69,7 +70,8 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setName(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
-        $insertedFacility = $processingResult->getData()[0] ?? null;
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
         if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
             $this->createdFacilityUuids[] = $insertedFacility['uuid'];
         }
@@ -82,7 +84,8 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
-        $insertedFacility = $processingResult->getData()[0] ?? null;
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
         if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
             $this->createdFacilityUuids[] = $insertedFacility['uuid'];
         }

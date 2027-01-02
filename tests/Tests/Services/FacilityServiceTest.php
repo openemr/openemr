@@ -63,7 +63,8 @@ final class FacilityServiceTest extends TestCase
     public function testInsertSuccess(): void
     {
         $actualResult = $this->facilityService->insert($this->facilityFixture);
-        $insertedFacility = $actualResult->getData()[0] ?? null;
+        $insertedData = $actualResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
         if (is_array($insertedFacility)) {
             $this->trackFacilityUuid($insertedFacility);
         }
@@ -86,7 +87,8 @@ final class FacilityServiceTest extends TestCase
     public function testUpdateFailure(): void
     {
         $insertResult = $this->facilityService->insert($this->facilityFixture);
-        $insertedFacility = $insertResult->getData()[0] ?? null;
+        $insertedData = $insertResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
         if (is_array($insertedFacility)) {
             $this->trackFacilityUuid($insertedFacility);
         }
@@ -106,7 +108,8 @@ final class FacilityServiceTest extends TestCase
     public function testUpdateSuccess(): void
     {
         $actualResult = $this->facilityService->insert($this->facilityFixture);
-        $insertedFacility = $actualResult->getData()[0] ?? null;
+        $insertedData = $actualResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
         if (is_array($insertedFacility)) {
             $this->trackFacilityUuid($insertedFacility);
         }
@@ -179,7 +182,7 @@ final class FacilityServiceTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $facilityData
+     * @param array<mixed> $facilityData
      */
     private function trackFacilityUuid(array $facilityData): void
     {
