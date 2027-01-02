@@ -27,7 +27,8 @@ final class RCFaxClientSignInErrorTest extends TestCase
     /** Provider detail that must never reach the user. */
     private const DETAIL = 'internal RingCentral detail';
 
-    private const GENERIC = 'Could not sign in to the fax service. See the system log for details.';
+    /** The "Error: " prefix is how the reminder runner and the contact dialog spot a failure. */
+    private const GENERIC = 'Error: Could not sign in to the fax service. See the system log for details.';
 
     private string $cacheDir;
 
@@ -65,6 +66,16 @@ final class RCFaxClientSignInErrorTest extends TestCase
         $platform->method('loggedIn')->willReturn(false);
         $platform->method('login')
             ->willThrowException(new ApiException(null, new \RuntimeException(self::DETAIL, 400)));
+
+        $this->assertSame(self::GENERIC, $this->signIn($platform));
+    }
+
+    public function testANonJsonLoginResponseGivesTheSignInError(): void
+    {
+        // The SDK throws a plain \Exception when the token response is not JSON.
+        $platform = $this->createStub(Platform::class);
+        $platform->method('loggedIn')->willReturn(false);
+        $platform->method('login')->willThrowException(new \Exception(self::DETAIL));
 
         $this->assertSame(self::GENERIC, $this->signIn($platform));
     }

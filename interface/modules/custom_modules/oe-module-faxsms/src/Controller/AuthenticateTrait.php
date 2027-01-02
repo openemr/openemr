@@ -75,10 +75,22 @@ trait AuthenticateTrait
             }
 
             return $this->loginWithJWT();
-        } catch (ApiException | \JsonException | \RuntimeException $e) {
-            ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
-            return xl('Could not sign in to the fax service. See the system log for details.');
+        } catch (\Throwable $e) {
+            return $this->signInFailure($e);
         }
+    }
+
+    /**
+     * Log a failed sign-in and return a message that is safe to show the user.
+     *
+     * The message keeps the untranslated "Error: " prefix: the appointment
+     * reminder runner and the contact dialog look for it to tell a failed
+     * send from a sent one.
+     */
+    private function signInFailure(\Throwable $e): string
+    {
+        ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
+        return 'Error: ' . xl('Could not sign in to the fax service. See the system log for details.');
     }
 
     private function getCachedAuth(string $file): array
@@ -145,13 +157,14 @@ trait AuthenticateTrait
                     sleep($delay);
                     continue;
                 }
-                ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
-                return xl('Could not sign in to the fax service. See the system log for details.');
+                return $this->signInFailure($e);
+            } catch (\Throwable $e) {
+                return $this->signInFailure($e);
             }
         }
 
         ServiceContainer::getLogger()->error('RingCentral sign-in was rate limited', ['attempts' => $maxRetries]);
-        return xl('The fax service is busy. Try again in a few minutes.');
+        return 'Error: ' . xl('The fax service is busy. Try again in a few minutes.');
     }
 
     private function cacheAuthData($platform): void

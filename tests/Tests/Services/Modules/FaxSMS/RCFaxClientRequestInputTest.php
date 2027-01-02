@@ -99,7 +99,7 @@ final class RCFaxClientRequestInputTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             // The sign-in logs the exception itself and returns a generic message.
-            ->with('RingCentral authentication failed', ['result' => 'Could not sign in to the fax service. See the system log for details.']);
+            ->with('RingCentral authentication failed', ['result' => 'Error: Could not sign in to the fax service. See the system log for details.']);
         $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform, logger: $logger);
 
         $this->assertSame(['error' => 'Authentication failed.'], Json::decode($client->fetchTextMessage()));
