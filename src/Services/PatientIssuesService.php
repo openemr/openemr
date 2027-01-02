@@ -376,12 +376,9 @@ class PatientIssuesService extends BaseService
      */
     public static function setListTouch(int|string $patient_id, string $type): void
     {
-        $row = QueryUtils::querySingleRow("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id, $type]);
-        if (is_array($row)) {
-            // Already touched, so can exit
-            return;
-        }
-
-        QueryUtils::sqlStatementThrowException("INSERT INTO `lists_touch` ( `pid`,`type`,`date` ) VALUES ( ?, ?, NOW() )", [$patient_id, $type]);
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO `lists_touch` (`pid`, `type`, `date`) VALUES (?, ?, NOW()) ON DUPLICATE KEY UPDATE `date` = `date`",
+            [$patient_id, $type]
+        );
     }
 }
