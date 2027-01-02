@@ -9,9 +9,8 @@
  *   - POST /api/patient/{puuid}/encounter          — create
  *   - PUT  /api/patient/{puuid}/encounter/{euuid}  — update
  *
- * Uses `EncounterFixtureManager` so the fresh patient / facility /
- * fixture-encounter life-cycle covers teardown of the new encounter
- * rows this test creates.
+ * Uses `EncounterFixtureManager` for its seeded rows and tracks API-created
+ * encounters separately for exact teardown.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -38,6 +37,7 @@ final class EncounterApiTest extends TestCase
     private string $fixturePuuid;
     private string $fixtureEuuid;
     private int $officeVisitCatId;
+    private ?string $createdEncounterUuid = null;
 
     protected function setUp(): void
     {
@@ -81,26 +81,8 @@ final class EncounterApiTest extends TestCase
 
     protected function tearDown(): void
     {
-        // testPostCreatesEncounter writes an encounter via the API, which
-        // inserts a form_encounter row (removed by removeFixtures reason-
-        // prefix sweep since we pass reason='test-fixture-...') AND a
-        // `forms` row with formdir='newpatient' linking the encounter.
-        // The forms row isn't scoped by reason, so sweep it explicitly
-        // by the fixture pid before removing patient_data.
-        $pids = QueryUtils::fetchTableColumn(
-            "SELECT pid FROM patient_data WHERE pubpid LIKE ?",
-            'pid',
-            ['test-fixture-%']
-        );
-        if (count($pids) > 0) {
-            $placeholders = implode(',', array_fill(0, count($pids), '?'));
-            // `forms` has no uuid column in the live schema, so no
-            // uuid_registry entries reference it; plain row sweep only.
-            UuidRegistryCleanup::sweepRows(
-                'forms',
-                "pid IN ($placeholders) AND formdir = 'newpatient'",
-                $pids
-            );
+        if ($this->createdEncounterUuid !== null) {
+            UuidRegistryCleanup::deleteEncounterAndCompanions($this->createdEncounterUuid);
         }
         $this->fixtureManager->removeFixtures();
     }
@@ -162,6 +144,10 @@ final class EncounterApiTest extends TestCase
         $this->assertArrayHasKey('data', $body);
         $data = $body['data'];
         $this->assertIsArray($data);
+        $createdUuid = $data['euuid'] ?? null;
+        if (is_string($createdUuid)) {
+            $this->createdEncounterUuid = $createdUuid;
+        }
         $this->assertArrayHasKey('euuid', $data);
         $this->assertIsString($data['euuid']);
         $this->assertMatchesRegularExpression(

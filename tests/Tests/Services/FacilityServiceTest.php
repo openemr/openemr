@@ -5,6 +5,7 @@ namespace OpenEMR\Tests\Services;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -24,6 +25,9 @@ final class FacilityServiceTest extends TestCase
 
     private array $facilityFixture;
 
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
+
     protected function setUp(): void
     {
         $this->facilityService = new FacilityService();
@@ -33,6 +37,9 @@ final class FacilityServiceTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
     }
 
@@ -56,6 +63,11 @@ final class FacilityServiceTest extends TestCase
     public function testInsertSuccess(): void
     {
         $actualResult = $this->facilityService->insert($this->facilityFixture);
+        $insertedData = $actualResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
+        if (is_array($insertedFacility)) {
+            $this->trackFacilityUuid($insertedFacility);
+        }
         $this->assertTrue($actualResult->isValid());
         $this->assertEquals(1, count($actualResult->getData()));
 
@@ -74,7 +86,12 @@ final class FacilityServiceTest extends TestCase
     #[Test]
     public function testUpdateFailure(): void
     {
-        $this->facilityService->insert($this->facilityFixture);
+        $insertResult = $this->facilityService->insert($this->facilityFixture);
+        $insertedData = $insertResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
+        if (is_array($insertedFacility)) {
+            $this->trackFacilityUuid($insertedFacility);
+        }
 
         $this->facilityFixture["name"] = "A";
 
@@ -91,6 +108,11 @@ final class FacilityServiceTest extends TestCase
     public function testUpdateSuccess(): void
     {
         $actualResult = $this->facilityService->insert($this->facilityFixture);
+        $insertedData = $actualResult->getData();
+        $insertedFacility = is_array($insertedData) ? ($insertedData[0] ?? null) : null;
+        if (is_array($insertedFacility)) {
+            $this->trackFacilityUuid($insertedFacility);
+        }
         $this->assertTrue($actualResult->isValid());
         $this->assertEquals(1, count($actualResult->getData()));
 
@@ -157,5 +179,16 @@ final class FacilityServiceTest extends TestCase
 
         $actualResult = $this->facilityService->getFacilityForUser(1);
         $this->assertNotNull($actualResult);
+    }
+
+    /**
+     * @param array<mixed> $facilityData
+     */
+    private function trackFacilityUuid(array $facilityData): void
+    {
+        $uuid = $facilityData['uuid'] ?? null;
+        if (is_string($uuid)) {
+            $this->createdFacilityUuids[] = $uuid;
+        }
     }
 }

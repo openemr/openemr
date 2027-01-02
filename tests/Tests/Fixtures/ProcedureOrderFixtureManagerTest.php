@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Fixtures;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +31,14 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
 {
     /** LIKE pattern matching every fixture row this suite installs. */
     private const FIXTURE_LIKE = 'test-fixture-%';
+
+    private const ORDER_CONTROL_ID = 'test-fixture-order-001';
+
+    private const ENCOUNTER_REASON = 'test-fixture-Complains of nausea, loose stools and weakness.';
+
+    private const PATIENT_PUBPID = 'test-fixture-789456';
+
+    private const FACILITY_NAME = 'test-fixture-Your Clinic Name Here';
 
     /** Number of orders declared in procedure-orders.php. */
     private const EXPECTED_ORDER_COUNT = 1;
@@ -71,15 +80,70 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         // Any fixture rows left behind by an earlier failure would corrupt the
         // counts asserted below, so start every test from a known-clean table set.
         $this->fixtureManager->removeFixtures();
-        // The manager only removes practitioners it installed itself, so clear any
-        // strays here rather than relying on that ownership check.
-        $this->practitionerFixtureManager->removePractitionerFixtures();
+        $this->removeLeftoverFixtures();
     }
 
     protected function tearDown(): void
     {
         $this->fixtureManager->removeFixtures();
         $this->practitionerFixtureManager->removePractitionerFixtures();
+    }
+
+    private function removeLeftoverFixtures(): void
+    {
+        $orderIds = array_map(
+            self::toInt(...),
+            QueryUtils::fetchTableColumn(
+                'SELECT procedure_order_id FROM procedure_order WHERE control_id = ?',
+                'procedure_order_id',
+                [self::ORDER_CONTROL_ID]
+            )
+        );
+        if ($orderIds !== []) {
+            $placeholders = self::placeholders($orderIds);
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM procedure_order_code WHERE procedure_order_id IN ($placeholders)",
+                $orderIds
+            );
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM forms WHERE formdir = 'procedure_order' AND form_id IN ($placeholders)",
+                $orderIds
+            );
+        }
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'procedure_order',
+            'control_id = ?',
+            [self::ORDER_CONTROL_ID]
+        );
+
+        QueryUtils::sqlStatementThrowException(
+            "DELETE FROM forms WHERE formdir = 'newpatient' "
+                . 'AND encounter IN (SELECT encounter FROM form_encounter WHERE reason = ?)',
+            [self::ENCOUNTER_REASON]
+        );
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'form_encounter',
+            'reason = ?',
+            [self::ENCOUNTER_REASON]
+        );
+        foreach (self::EXPECTED_PROVIDER_NAMES as $providerName) {
+            UuidRegistryCleanup::sweepRowsAndUuidEntries(
+                'procedure_providers',
+                'name = ?',
+                [$providerName]
+            );
+        }
+        $this->practitionerFixtureManager->removePractitionerFixtures();
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'patient_data',
+            'pubpid = ?',
+            [self::PATIENT_PUBPID]
+        );
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'facility',
+            'name = ?',
+            [self::FACILITY_NAME]
+        );
     }
 
     public function testInstallFixturesCreatesOrdersCodesFormsAndProviders(): void
@@ -459,7 +523,11 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Procedure order fixtures require a patient fixture');
 
-        $manager->installFixtures();
+        try {
+            $manager->installFixtures();
+        } finally {
+            $manager->removeFixtures();
+        }
     }
 
     public function testInstallFixturesRequiresAnEncounterFixture(): void
@@ -486,7 +554,11 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Procedure order fixtures require an encounter fixture');
 
-        $manager->installFixtures();
+        try {
+            $manager->installFixtures();
+        } finally {
+            $manager->removeFixtures();
+        }
     }
 
     private function countOrders(): int

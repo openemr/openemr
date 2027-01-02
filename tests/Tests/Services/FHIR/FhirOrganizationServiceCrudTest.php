@@ -6,6 +6,7 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\Services\FHIR\FhirOrganizationService;
 use OpenEMR\Services\FHIR\Serialization\FhirOrganizationSerializer;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,9 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     private FHIROrganization $fhirOrganizationFixture;
     private FhirOrganizationService $fhirOrganizationService;
 
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
+
     protected function setUp(): void
     {
         $this->fixtureManager = new FacilityFixtureManager();
@@ -37,6 +41,9 @@ final class FhirOrganizationServiceCrudTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
     }
 
@@ -45,6 +52,11 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
+        if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $insertedFacility['uuid'];
+        }
         $this->assertTrue($processingResult->isValid());
 
         $dataResult = $processingResult->getData()[0];
@@ -58,6 +70,11 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setName(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
+        if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $insertedFacility['uuid'];
+        }
         $this->assertFalse($processingResult->isValid());
         $this->assertEquals(0, count($processingResult->getData()));
     }
@@ -67,6 +84,11 @@ final class FhirOrganizationServiceCrudTest extends TestCase
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
+        $processingData = $processingResult->getData();
+        $insertedFacility = is_array($processingData) ? ($processingData[0] ?? null) : null;
+        if (is_array($insertedFacility) && is_string($insertedFacility['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $insertedFacility['uuid'];
+        }
         $this->assertTrue($processingResult->isValid());
 
         $dataResult = $processingResult->getData()[0];

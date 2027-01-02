@@ -46,9 +46,16 @@ class CarePlanFixtureManager extends BaseFixtureManager
 
     protected function removeInstalledFixtures()
     {
-        $sql = "DELETE FROM form_care_plan WHERE description LIKE '" . self::FIXTURE_PREFIX . "%'";
+        $carePlanIds = $this->getInstalledFixtureIds('form_care_plan');
         try {
-            QueryUtils::sqlStatementThrowException($sql, []);
+            if ($carePlanIds !== []) {
+                $placeholders = implode(',', array_fill(0, count($carePlanIds), '?'));
+                QueryUtils::sqlStatementThrowException(
+                    "DELETE FROM form_care_plan WHERE id IN ($placeholders) "
+                        . "AND pid = (SELECT pid FROM patient_data WHERE pubpid = ?) AND description = ?",
+                    array_merge($carePlanIds, ['test-fixture-789456', 'test-fixture-xray'])
+                );
+            }
         } catch (SqlQueryException $exception) {
             ServiceContainer::getLogger()->error("Failed to delete form_care_plan data ", ['message' => $exception, 'trace' => $exception->getTraceAsString()]);
             throw $exception;
