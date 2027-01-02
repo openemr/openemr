@@ -29,6 +29,8 @@ class BackgroundServiceRunnerFixture extends BackgroundServiceRunner
 
     public ?bool $lastForce = null;
 
+    public ?int $sessionStatus = null;
+
     /**
      * @param list<array{name: string, status: string}> $results
      */
@@ -40,6 +42,7 @@ class BackgroundServiceRunnerFixture extends BackgroundServiceRunner
     {
         $this->lastServiceName = $serviceName;
         $this->lastForce = $force;
+        $this->sessionStatus = session_status();
         return $this->results;
     }
 }

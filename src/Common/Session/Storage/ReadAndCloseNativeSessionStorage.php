@@ -31,6 +31,38 @@ use Symfony\Component\HttpFoundation\Session\Storage\Proxy\AbstractProxy;
 
 class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
 {
+    private bool $releasedForBackgroundRun = false;
+
+    public function releaseForBackgroundRun(): void
+    {
+        $this->save();
+        $this->releasedForBackgroundRun = true;
+    }
+
+    public function getBag(string $name): \Symfony\Component\HttpFoundation\Session\SessionBagInterface
+    {
+        if ($this->releasedForBackgroundRun) {
+            return $this->bags[$name] ?? throw new \InvalidArgumentException('Unknown session bag');
+        }
+        return parent::getBag($name);
+    }
+
+    public function clear(): void
+    {
+        if ($this->releasedForBackgroundRun) {
+            throw new \LogicException('Staff session was released');
+        }
+        parent::clear();
+    }
+
+    public function regenerate(bool $destroy = false, ?int $lifetime = null): bool
+    {
+        if ($this->releasedForBackgroundRun) {
+            throw new \LogicException('Staff session was released');
+        }
+        return parent::regenerate($destroy, $lifetime);
+    }
+
     private bool $readAndClose;
 
     private bool $sessionClosedByReadAndClose = false;
@@ -53,6 +85,10 @@ class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
      */
     public function start(): bool
     {
+        if ($this->releasedForBackgroundRun) {
+            throw new \LogicException('Staff session was released');
+        }
+
         if (!$this->readAndClose) {
             return parent::start();
         }
@@ -106,6 +142,10 @@ class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
      */
     public function save(): void
     {
+        if ($this->releasedForBackgroundRun) {
+            return;
+        }
+
         // If the session was opened with read_and_close, PHP already closed it.
         // Just update our internal state flags.
         if ($this->sessionClosedByReadAndClose) {
@@ -126,6 +166,10 @@ class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
      */
     public function reopenForWriting(): void
     {
+        if ($this->releasedForBackgroundRun) {
+            throw new \LogicException('Staff session was released');
+        }
+
         if (!$this->isClosedByReadAndClose()) {
             return;
         }
