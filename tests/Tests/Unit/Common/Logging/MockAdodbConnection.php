@@ -22,6 +22,7 @@ interface MockAdodbConnection
 {
     public function qstr(string $value): string;
     public function Insert_ID(): int;
-    public function Execute(string $sql, array|false $inputarr = false): mixed;
+    public function Execute(string $sql, array|false $inputarr = false, bool $ignored = false): mixed;
     public function ExecuteNoLog(string $sql, array|false $inputarr = false): mixed;
+    public function Affected_Rows(): int;
 }

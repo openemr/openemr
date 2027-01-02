@@ -295,6 +295,7 @@ final class EventAuditLoggerTest extends TestCase
 
         $mock->method('Execute')->willReturn($resultSetMock);
         $mock->method('ExecuteNoLog')->willReturn($resultSetMock);
+        $mock->method('Affected_Rows')->willReturn(1);
         return $mock;
     }
 
@@ -835,39 +836,243 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testRecordDisclosure(): void
     {
-        // Test passes if no exceptions are thrown
-        $this->eventAuditLogger->recordDisclosure(
-            '2025-01-01 12:00:00',
-            'disclosure',
-            123,
-            'External Provider',
-            'Medical records disclosed for treatment',
-            'testuser'
-        );
-
-        $this->addToAssertionCount(1);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('A disclosure needs an open chart');
+        $this->captureDisclosureSql(0, function (): void {
+            $this->eventAuditLogger->recordDisclosure(
+                '2025-01-01 12:00:00',
+                'disclosure',
+                123,
+                'External Provider',
+                'Medical records disclosed for treatment',
+                'testuser'
+            );
+        });
     }
 
     public function testUpdateRecordedDisclosure(): void
     {
-        // Test passes if no exceptions are thrown
-        $this->eventAuditLogger->updateRecordedDisclosure(
-            '2025-01-01 12:00:00',
-            'disclosure-updated',
-            'Updated Provider',
-            'Updated disclosure description',
-            456
-        );
+        $saved = false;
+        $audited = [];
+        $seen = $this->captureDisclosureSql(1, function () use (&$saved): void {
+            $saved = $this->eventAuditLogger->updateRecordedDisclosure(
+                '2025-01-01 12:00:00',
+                'disclosure-updated',
+                'Updated Provider',
+                'Updated disclosure description',
+                456,
+                123,
+            );
+        }, null, $audited);
 
-        $this->addToAssertionCount(1);
+        $this->assertTrue($saved);
+        $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
     }
 
     public function testDeleteDisclosure(): void
     {
-        // Test passes if no exceptions are thrown
-        $this->eventAuditLogger->deleteDisclosure(789);
+        $removed = false;
+        $audited = [];
+        $seen = $this->captureDisclosureSql(1, function () use (&$removed): void {
+            $removed = $this->eventAuditLogger->deleteDisclosure(789, 123);
+        }, null, $audited);
 
-        $this->addToAssertionCount(1);
+        $this->assertTrue($removed);
+        $this->assertPatientPredicate($seen, 'DELETE FROM extended_log', 789, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
+    }
+
+    /**
+     * A chart switch must not look like a saved disclosure, and the patient predicate stays.
+     */
+    public function testDisclosureChangeReportsWhetherThePatientOwnsTheRow(): void
+    {
+        $seen = [];
+        $mock = $this->createMock(MockAdodbConnection::class);
+        $result = $this->createMock(MockAdodbResultSet::class);
+        $result->EOF = true;
+        $result->method('FetchRow')->willReturn(false);
+        $mock->method('ExecuteNoLog')->willReturnCallback(
+            function (string $sql, array|false $binds = false) use (&$seen, $result): MockAdodbResultSet {
+                $seen[] = [$sql, $binds];
+
+                return $result;
+            }
+        );
+        $mock->method('Affected_Rows')->willReturnOnConsecutiveCalls(0, 1, 0);
+        $this->setGlobalAdodbMock($mock);
+
+        $missed = $this->eventAuditLogger->updateRecordedDisclosure(
+            '2025-01-01 12:00:00',
+            'disclosure-updated',
+            'Updated Provider',
+            'Updated disclosure description',
+            456,
+            123,
+        );
+        $kept = $this->eventAuditLogger->updateRecordedDisclosure(
+            '2025-01-01 12:00:00',
+            'disclosure-updated',
+            'Updated Provider',
+            'Updated disclosure description',
+            456,
+            123,
+        );
+        $removed = $this->eventAuditLogger->deleteDisclosure(789, 123);
+
+        $this->assertFalse($missed);
+        $this->assertTrue($kept);
+        $this->assertFalse($removed);
+        $this->assertCount(4, $seen);
+        $this->assertStringContainsString('UPDATE extended_log', $seen[0][0]);
+        $this->assertStringContainsString("SELECT\n    date,\n    event,\n    recipient,\n    description", $seen[1][0]);
+        $this->assertIsArray($seen[1][1]);
+        $this->assertSame([456, 123], $seen[1][1]);
+        $this->assertStringContainsString('UPDATE extended_log', $seen[2][0]);
+        $this->assertStringContainsString('DELETE FROM extended_log', $seen[3][0]);
+        $this->assertIsArray($seen[3][1]);
+        $this->assertSame([789, 123], $seen[3][1]);
+        foreach ($seen as [$sql, $binds]) {
+            $this->assertStringContainsString('patient_id', $sql);
+            $this->assertIsArray($binds);
+            $this->assertContains(123, $binds);
+        }
+    }
+
+    /**
+     * A save that changes nothing is still this patient's disclosure.
+     */
+    public function testAnUnchangedOwnedDisclosureStaysSaved(): void
+    {
+        $updateResult = $this->createMock(MockAdodbResultSet::class);
+        $updateResult->EOF = true;
+        $updateResult->method('FetchRow')->willReturn(false);
+        $found = $this->createMock(MockAdodbResultSet::class);
+        $found->EOF = false;
+        $found->method('FetchRow')->willReturn([
+            'date' => '2025-01-01 12:00:00',
+            'event' => 'disclosure-updated',
+            'recipient' => 'Updated Provider',
+            'description' => 'Updated disclosure description',
+        ]);
+
+        $seen = [];
+        $mock = $this->createMock(MockAdodbConnection::class);
+        $mock->method('ExecuteNoLog')->willReturnCallback(
+            function (string $sql, array|false $binds = false) use (&$seen, $updateResult, $found): MockAdodbResultSet {
+                $seen[] = [$sql, $binds];
+
+                return count($seen) === 1 ? $updateResult : $found;
+            }
+        );
+        $mock->method('Affected_Rows')->willReturn(0);
+        $this->setGlobalAdodbMock($mock);
+
+        $saved = $this->eventAuditLogger->updateRecordedDisclosure(
+            '2025-01-01 12:00:00',
+            'disclosure-updated',
+            'Updated Provider',
+            'Updated disclosure description',
+            456,
+            123,
+        );
+
+        $this->assertTrue($saved);
+        $this->assertCount(2, $seen);
+        $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
+        $this->assertIsArray($seen[0][1]);
+        $this->assertSame([456, 123], array_slice($seen[0][1], -2));
+        $this->assertStringContainsString("SELECT\n    date,\n    event,\n    recipient,\n    description", $seen[1][0]);
+        $this->assertSame([456, 123], $seen[1][1]);
+    }
+
+    public function testOverLengthDisclosureRecipientIsRejected(): void
+    {
+        $tooLong = str_repeat('a', 256);
+        $seen = $this->captureDisclosureSql(1, function () use ($tooLong): void {
+            try {
+                $this->eventAuditLogger->recordDisclosure(
+                    '2025-01-01 12:00:00',
+                    'disclosure',
+                    123,
+                    $tooLong,
+                    'Test disclosure description',
+                    'testuser',
+                );
+                $this->fail('Expected over-length recipient to be rejected on record.');
+            } catch (\InvalidArgumentException) {
+            }
+
+            try {
+                $this->eventAuditLogger->updateRecordedDisclosure(
+                    '2025-01-01 12:00:00',
+                    'disclosure-updated',
+                    $tooLong,
+                    'Updated disclosure description',
+                    456,
+                    123,
+                );
+                $this->fail('Expected over-length recipient to be rejected on update.');
+            } catch (\InvalidArgumentException) {
+            }
+        });
+
+        $this->assertSame([], $seen);
+
+        $saved = false;
+        $maxRecipient = str_repeat('é', 255);
+        $seen = $this->captureDisclosureSql(1, function () use ($maxRecipient, &$saved): void {
+            $saved = $this->eventAuditLogger->updateRecordedDisclosure(
+                '2025-01-01 12:00:00',
+                'disclosure-updated',
+                $maxRecipient,
+                'Updated disclosure description',
+                456,
+                123,
+            );
+        });
+
+        $this->assertTrue($saved);
+        $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
+    }
+
+    public function testADisclosureWithoutAPatientIsRejected(): void
+    {
+        foreach ([0, '0', null] as $patientId) {
+            $seen = $this->captureDisclosureSql(1, function () use ($patientId): void {
+                try {
+                    $this->eventAuditLogger->recordDisclosure(
+                        '2025-01-01 12:00:00',
+                        'disclosure',
+                        $patientId,
+                        'External Provider',
+                        'Medical records disclosed for treatment',
+                        'testuser',
+                    );
+                    $this->fail('Expected a missing patient to be rejected.');
+                } catch (\InvalidArgumentException) {
+                }
+            });
+            $this->assertSame([], $seen);
+        }
+    }
+
+    public function testAnEditLoadsOnlyThisPatientsDisclosure(): void
+    {
+        $audited = [];
+        $seen = $this->captureDisclosureSql(0, function (): void {
+            $row = (new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 10);
+            $this->assertNull($row);
+            $this->assertNull((new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 0));
+        }, null, $audited);
+
+        $this->assertCount(1, $seen);
+        $this->assertSame([true], $audited);
+        $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
+        $this->assertSame([456, 10], $seen[0][1]);
     }
 
     /**
@@ -1448,35 +1653,47 @@ final class EventAuditLoggerTest extends TestCase
      */
     public function testDisclosureMethodsCoverage(): void
     {
-        // Setup database mock
-        $mockAdodb = $this->createMockAdodb();
-        $this->setGlobalAdodbMock($mockAdodb);
+        $updated = false;
+        $deleted = false;
+        $audited = [];
+        $seen = $this->captureDisclosureSql(1, function () use (&$updated, &$deleted): void {
+            $currentDate = date('Y-m-d H:i:s');
+            $this->eventAuditLogger->recordDisclosure(
+                $currentDate,
+                'disclosure',
+                123,
+                'test recipient',
+                'Test disclosure description',
+                'testuser'
+            );
+            $updated = $this->eventAuditLogger->updateRecordedDisclosure(
+                $currentDate,
+                'disclosure-update',
+                'test recipient',
+                'Test disclosure description',
+                456,
+                123,
+            );
+            $deleted = $this->eventAuditLogger->deleteDisclosure(789, 123);
+        }, 123, $audited);
 
-        $currentDate = date('Y-m-d H:i:s');
-
-        // Test recordDisclosure - check the actual method signature in EventAuditLogger.php
-        $this->eventAuditLogger->recordDisclosure(
-            $currentDate,
-            'disclosure',
-            123,
-            'test recipient',
-            'Test disclosure description',
-            'testuser' // Add the user parameter that's expected
-        );
-
-        // Test updateRecordedDisclosure
-        $this->eventAuditLogger->updateRecordedDisclosure(
-            'update',
-            1,
-            $currentDate,
-            'disclosure-update',
-            456
-        );
-
-        // Test deleteDisclosure
-        $this->eventAuditLogger->deleteDisclosure(1);
-
-        $this->addToAssertionCount(1);
+        $this->assertTrue($updated);
+        $this->assertTrue($deleted);
+        $inserted = false;
+        foreach ($seen as [$sql, $binds]) {
+            if (!str_contains($sql, 'INSERT INTO extended_log')) {
+                continue;
+            }
+            $this->assertIsArray($binds);
+            $this->assertSame(123, $binds[4] ?? null);
+            $inserted = true;
+            break;
+        }
+        $this->assertTrue($inserted, 'The disclosure insert was not sent');
+        $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
+        $this->assertPatientPredicate($seen, 'DELETE FROM extended_log', 789, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
     }
 
     /**
@@ -2165,5 +2382,63 @@ final class EventAuditLoggerTest extends TestCase
         } finally {
             $this->restoreServerVariables($backup);
         }
+    }
+
+    /**
+     * @param callable(): void $action
+     * @param list<bool>|null $audited
+     * @param-out list<bool> $audited
+     * @return list<array{0: string, 1: array<mixed>|false}>
+     */
+    private function captureDisclosureSql(int $affected, callable $action, ?int $chartPid = null, ?array &$audited = null): array
+    {
+        $seen = [];
+        $audited = [];
+        $result = $this->createMock(MockAdodbResultSet::class);
+        $result->EOF = true;
+        $result->method('FetchRow')->willReturn(false);
+        $chart = $this->createMock(MockAdodbResultSet::class);
+        $chart->EOF = false;
+        $chart->method('FetchRow')->willReturn(['pid' => $chartPid]);
+        $mock = $this->createMock(MockAdodbConnection::class);
+        $capture = function (string $sql, array|false $binds = false, bool $wasAudited = false) use (&$seen, &$audited, $result, $chart, $chartPid): MockAdodbResultSet {
+            $seen[] = [$sql, $binds];
+            $audited[] = $wasAudited;
+            if ($chartPid !== null && str_contains($sql, 'FROM patient_data')) {
+                return $chart;
+            }
+
+            return $result;
+        };
+        $mock->method('ExecuteNoLog')->willReturnCallback(
+            static fn (string $sql, array|false $binds = false): MockAdodbResultSet => $capture($sql, $binds, false)
+        );
+        $mock->method('Execute')->willReturnCallback(
+            static fn (string $sql, array|false $binds = false, bool $ignored = false): MockAdodbResultSet => $capture($sql, $binds, true)
+        );
+        $mock->method('Affected_Rows')->willReturn($affected);
+        $this->setGlobalAdodbMock($mock);
+        $action();
+
+        return $seen;
+    }
+
+    /**
+     * @param list<array{0: string, 1: array<mixed>|false}> $seen
+     */
+    private function assertPatientPredicate(array $seen, string $statement, int $id, int $patientId): void
+    {
+        foreach ($seen as [$sql, $binds]) {
+            if (!str_contains($sql, $statement)) {
+                continue;
+            }
+            $this->assertStringContainsString('AND patient_id = ?', $sql);
+            $this->assertIsArray($binds);
+            $this->assertSame([$id, $patientId], array_slice($binds, -2));
+
+            return;
+        }
+
+        $this->fail('The disclosure statement was not sent: ' . $statement);
     }
 }

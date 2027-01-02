@@ -25,6 +25,7 @@ use OpenEMR\Common\Logging\AuditQueryDetail;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\EventCategory;
+use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -342,6 +343,25 @@ final class EventAuditLoggerTest extends TestCase
         $logger->auditSQLEvent('SELECT * FROM patient_data WHERE pid = ?', true, [42]);
 
         self::assertCount(1, $events);
+        self::assertSame(7, $events[0]->patientId);
+    }
+
+    public function testDisclosureEditReadReachesTheAuditSink(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, '7');
+        $service = new PhiAccessDisclosureService(
+            readRow: static function (string $sql, array $binds) use ($logger): false {
+                $logger->auditSQLEvent($sql, true, $binds);
+
+                return false;
+            },
+        );
+
+        $service->find(10, 7);
+
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-select', $events[0]->event);
         self::assertSame(7, $events[0]->patientId);
     }
 

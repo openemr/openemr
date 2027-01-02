@@ -15,9 +15,12 @@
 require_once("../../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,13 +33,44 @@ if (!$authWrite && !$authAddonly) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$openChart = $session->get('pid', 0);
+$openChartId = is_int($openChart)
+    ? $openChart
+    : (is_string($openChart) && ctype_digit($openChart) ? (int) $openChart : 0);
+$editlid = '';
+$description = '';
+$app_event = '';
+$disc_date = '';
+$recipient_name = '';
 // if the edit button for editing disclosure is set.
-if (isset($_GET['editlid'])) {
+$query = CurrentRequest::get()->query;
+if ($query->has('editlid')) {
     if (!$authWrite) {
         echo xlt('Not Authorized');
         exit;
     }
-    $editlid = $_GET['editlid'];
+    $submittedId = $query->all()['editlid'] ?? null;
+    if (!is_string($submittedId) || $submittedId === '') {
+        ServiceContainer::getTwig()->display(
+            'patient/partials/disclosure_notice.html.twig',
+            ['notice' => xl('That disclosure is not on the open chart.')],
+        );
+        exit;
+    }
+    $requestedId = $submittedId;
+    $editRow = (new PhiAccessDisclosureService())->find($requestedId, $session->get('pid', 0));
+    if ($editRow === null) {
+        ServiceContainer::getTwig()->display(
+            'patient/partials/disclosure_notice.html.twig',
+            ['notice' => xl('That disclosure is not on the open chart.')],
+        );
+        exit;
+    }
+    $editlid = $requestedId;
+    $description = $editRow['description'];
+    $app_event = $editRow['event'];
+    $disc_date = $editRow['date'];
+    $recipient_name = $editRow['recipient'];
 }
 ?>
 <!DOCTYPE html>
@@ -78,9 +112,9 @@ $(function () {
             url: post_url,
             type: request_method,
             data: form_data
-        }).done(function (r) { //
-            dlgclose('refreshme', false);
-        });
+        }).done(function (response) {
+            if (String(response || "").trim() !== "") { alert(response); return; } dlgclose("refreshme", false);
+        }).fail(function () { alert(xl("Unable to save disclosure. Please try again.")); });
     });
 
     $('.datepicker').datetimepicker({
@@ -123,12 +157,13 @@ $(function () {
                     <div class="form-group mt-3">
                         <label><?php echo xlt('Date'); ?>:</label>
                         <?php
+                        if ($editlid === '') {
+                            ServiceContainer::getTwig()->display(
+                                'patient/partials/disclosure_chart_pid.html.twig',
+                                ['openChartId' => $openChartId],
+                            );
+                        }
                         if (!empty($editlid)) {
-                            $dres = sqlQuery("select date,recipient,description,event from extended_log where id=?", [$editlid]);
-                            $description = $dres["description"];
-                            $app_event = $dres["event"];
-                            $disc_date = $dres["date"];
-                            $recipient_name = $dres["recipient"];
                             ?>
                             <input type="hidden" name="disclosure_id" value="<?php echo attr($editlid); ?>">
                             <input type="hidden" name="updatemode" value="disclosure_update">
