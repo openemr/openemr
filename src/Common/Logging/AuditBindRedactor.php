@@ -43,7 +43,15 @@ final class AuditBindRedactor
      * DoS on repeated backslashes or slashes. Binary (non-UTF-8) inputs use the
      * byte-mode variant so PCRE never throws on raw UUID binds.
      */
-    private const NINE_DIGIT_CORE = '(?<!\d)(?:\d(?>\x5c/|\x5c\x5c|[^\dA-Za-z\r\n\x27",();{}\[\]:]){0,4}+){8}\d(?!\d)';
+    private const DIGIT_STEP = '\d(?>\x5c/|\x5c\x5c|[^\dA-Za-z\r\n\x27",();{}\[\]:]){0,4}+';
+    private const NINE_DIGIT_RUN = '(?<!\d)(?:' . self::DIGIT_STEP . '){8}\d(?!\d)';
+
+    /**
+     * When a second run starts inside the first, match only up to that start, so the
+     * next match covers the second run in full. In "1980 123-45-6789", the first run
+     * is "1980 123-45"; matching all of it would leave "-6789" readable.
+     */
+    private const NINE_DIGIT_CORE = '(?:(?=' . self::NINE_DIGIT_RUN . ')(?:' . self::DIGIT_STEP . '){1,8}?(?=' . self::NINE_DIGIT_RUN . ')|' . self::NINE_DIGIT_RUN . ')';
     private const NINE_DIGIT_PATTERN_BYTES = '#' . self::NINE_DIGIT_CORE . '#';
     private const NINE_DIGIT_PATTERN_UTF8 = '#' . self::NINE_DIGIT_CORE . '#u';
     private const HEX_LITERAL_CORE = '(?<![A-Za-z0-9_])(?:[Xx]\x27([0-9A-Fa-f]{2,})\x27|0x([0-9A-Fa-f]{2,})(?![A-Za-z0-9_]))';
@@ -516,6 +524,11 @@ final class AuditBindRedactor
                         continue;
                     }
                 }
+            }
+
+            // Matches that touch are overlapping runs: encrypt them as one value.
+            for ($next = $idx + 1; ($matches[0][$next][1] ?? -1) === $offset + strlen($digits); $next++) {
+                $digits .= $matches[0][$next][0] ?? '';
             }
 
             // Absorb any immediately surrounding {ssn} / {/ssn} markers so fake

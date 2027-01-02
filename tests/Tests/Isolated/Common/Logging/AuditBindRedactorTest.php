@@ -439,6 +439,30 @@ final class AuditBindRedactorTest extends TestCase
         self::assertSame("$insert ('$payload')", AuditBindRedactor::comment($insert, [$payload], $crypto));
     }
 
+    public function testNumberAfterOtherDigitsIsProtectedInFull(): void
+    {
+        $crypto = $this->fakeCrypto();
+        $sql = 'UPDATE insurance_data SET subscriber_ss = ?, subscriber_street = ?';
+        $number = '123-45-6789';
+
+        foreach (['12 ', '1234 ', '12345 ', '1980-01-02 ', '01/02/1980 ', '1/2/1980 ', '987-65-4321 '] as $prefix) {
+            $value = 'Note ' . $prefix . $number;
+            $write = AuditBindRedactor::comment($sql, [$number, $value], $crypto);
+            self::assertDoesNotMatchRegularExpression('/45-|6789/', AuditBindRedactor::reveal($write, $crypto, false));
+            self::assertSame("$sql ('$number','$value')", AuditBindRedactor::reveal($write, $crypto, true));
+        }
+
+        // A ten-digit phone number is still not a nine-digit run.
+        $phone = '555-123-4567';
+        self::assertSame("$sql ('','$phone')", AuditBindRedactor::comment($sql, ['', $phone], $crypto));
+
+        // A long chain of overlapping runs does not hit a PCRE limit.
+        $chain = str_repeat($number . ' ', 20000) . $number;
+        $write = AuditBindRedactor::comment($sql, ['', $chain], $crypto);
+        self::assertSame("$sql ('','[redacted]')", AuditBindRedactor::reveal($write, $crypto, false));
+        self::assertSame("$sql ('','$chain')", AuditBindRedactor::reveal($write, $crypto, true));
+    }
+
     private function fakeCrypto(): CryptoInterface
     {
         $crypto = $this->createMock(CryptoInterface::class);
