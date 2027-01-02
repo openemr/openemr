@@ -1814,21 +1814,31 @@ class BillingUtilities
     public static function updateInvoiceRefNumber()
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $irnumber = self::getInvoiceRefNumber();
-        // Here "?" specifies a minimal match, to get the most digits possible:
-        if (preg_match('/^(.*?)(\d+)(\D*)$/', (string) $irnumber, $matches)) {
-            $newdigs = sprintf('%0' . strlen($matches[2]) . 'd', $matches[2] + 1);
-            $newnumber = $matches[1] . $newdigs . $matches[3];
-            QueryUtils::sqlStatementThrowException(
-                "UPDATE users AS u, list_options AS lo " .
-                "SET lo.notes = ? WHERE " .
-                "u.username = ? AND " .
-                "lo.list_id = 'irnpool' AND lo.option_id = u.irnpool",
-                [$newnumber, $session->get('authUser')]
+        return QueryUtils::inOuterTransaction(function () use ($session) {
+            $trow = QueryUtils::querySingleRow(
+                "SELECT lo.notes " .
+                "FROM users AS u, list_options AS lo " .
+                "WHERE u.username = ? AND " .
+                "lo.list_id = 'irnpool' AND lo.option_id = u.irnpool AND lo.activity = 1 LIMIT 1 FOR UPDATE",
+                [$session->get('authUser')]
             );
-        }
+            $irnumber = empty($trow['notes']) ? '' : $trow['notes'];
 
-        return $irnumber;
+            // Here "?" specifies a minimal match, to get the most digits possible:
+            if (preg_match('/^(.*?)(\d+)(\D*)$/', (string) $irnumber, $matches)) {
+                $newdigs = sprintf('%0' . strlen($matches[2]) . 'd', $matches[2] + 1);
+                $newnumber = $matches[1] . $newdigs . $matches[3];
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE users AS u, list_options AS lo " .
+                    "SET lo.notes = ? WHERE " .
+                    "u.username = ? AND " .
+                    "lo.list_id = 'irnpool' AND lo.option_id = u.irnpool",
+                    [$newnumber, $session->get('authUser')]
+                );
+            }
+
+            return $irnumber;
+        });
     }
 
     // Common function for voiding a receipt or checkout.  When voiding a checkout you can specify
