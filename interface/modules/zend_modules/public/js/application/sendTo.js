@@ -21,7 +21,7 @@ $(document).mouseup(function (e) {
 //
 
 var check_count = 0;
-(function ($) {
+(function () {
 
     window.addRule = function (selector, styles, sheet) {
 
@@ -50,12 +50,7 @@ var check_count = 0;
 
     };
 
-    if ($) $.fn.addRule = function (styles, sheet) {
-        addRule(this.selector, styles, sheet);
-        return this;
-    };
-
-}(this.jQuery || this.Zepto));
+}());
 
 $(function () {
 
@@ -72,8 +67,8 @@ $(function () {
                 top: (pos.top + 35) + "px"
 
             }
-            $('.ap-st-st-12:after').addRule({left: "98%"});
-            $('.ap-st-st-12:before').addRule({left: "98%"});
+            window.addRule('.ap-st-st-12:after', {left: "98%"});
+            window.addRule('.ap-st-st-12:before', {left: "98%"});
         } else {
             var sendCss = {left: (pos.left + 5) + "px", top: (pos.top + 35) + "px"}
         }
@@ -82,10 +77,10 @@ $(function () {
 
     $(".ap-st-st-4").click(function () {
         if ($(this).is(":checked")) {
-            $(".check_component").attr("checked", true);
+            $(".check_component").prop("checked", true);
             $(".selected_check").removeClass("selected_check");
         } else {
-            $(".check_component").removeAttr("checked");
+            $(".check_component").prop("checked", false);
             $(".option_wrap").addClass("selected_check");
         }
 
@@ -93,8 +88,8 @@ $(function () {
 
     $(".ap-st-st-5").on("click", ".check_component", function () {
         checkedCount = $('[name="componentcheckbox[]"]:checked').length;
-        if (check_count == checkedCount) $(".ap-st-st-4").attr("checked", true);
-        else $(".ap-st-st-4").attr("checked", false);
+        if (check_count == checkedCount) $(".ap-st-st-4").prop("checked", true);
+        else $(".ap-st-st-4").prop("checked", false);
         $(this).parent().toggleClass("selected_check");
     });
 
@@ -243,10 +238,10 @@ $(function () {
         chkbx_click_len = $(".chkbxcmp_click1").length;
         chkbx_click_checked_len = $(".chkbxcmp_click1:checked").length;
         if (chkbx_click_checked_len == chkbx_click_len) {
-            $("#chkall_cmp1").attr("checked", true);
+            $("#chkall_cmp1").prop("checked", true);
             $("#chkall_cmp_div1").removeClass("selected_check");
         } else {
-            $("#chkall_cmp1").attr("checked", false);
+            $("#chkall_cmp1").prop("checked", false);
             $("#chkall_cmp_div1").addClass("selected_check");
         }
     });
@@ -264,7 +259,7 @@ function getComponents(val) {
         async: true,
         success: function (json) {
             $(".ap-st-st-5").html("");
-            $(".ap-st-st-4").attr("checked", false);
+            $(".ap-st-st-4").prop("checked", false);
 
             checkBox = "";
             components = JSON.parse(json);
@@ -273,7 +268,7 @@ function getComponents(val) {
                 checkBox += "<div class='option_wrap'><input checked name='componentcheckbox[]' class='check_component' type='checkbox' value='" + form_id + "' ref='" + components[form_id] + "' >&nbsp;&nbsp;" + components[form_id] + "</div>";
             }
             checkBox += "<div class='clear'></div>";
-            $(".ap-st-st-4").attr("checked", true);
+            $(".ap-st-st-4").prop("checked", true);
             $(".ap-st-st-5").html(checkBox);
 
         },

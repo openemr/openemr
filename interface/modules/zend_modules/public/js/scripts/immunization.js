@@ -27,7 +27,6 @@ $(function () {
             document.getElementById('form_new_search').value=1;
             document.getElementById('form_current_page').value=1;
             $('#immunization').attr('action', "index");
-            $('#search_form_button').click();
         });
 
         //To print the report
