@@ -161,11 +161,13 @@ final class SharedFormIdTest extends TestCase
                 SQL,
                 [$observations->getNextFormId(), $first['pid'], $first['encounter'], $response],
             );
-            $linked = $observations->getObservationById($observation, $first['pid'])['questionnaire_response'] ?? null;
-            $shown[] = is_array($linked) ? $linked['questionnaire_name'] : null;
+            $found = $observations->getObservationById($observation, $first['pid']);
+            $this->assertNotNull($found);
+            $linked = $found['questionnaire_response'];
+            $shown[] = [$found['questionnaire_name'], is_array($linked) ? $linked['questionnaire_name'] : null];
         }
 
-        $this->assertSame([$first['text'], null], $shown);
+        $this->assertSame([[$first['text'], $first['text']], [null, null]], $shown);
     }
 
     private function register(int $formId, string $formDir, int $pid, int $encounter): void

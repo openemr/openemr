@@ -396,6 +396,7 @@ class ObservationService extends BaseService
                 LEFT JOIN (
                     SELECT
                         resp.id AS response_id
+                        ,resp.patient_id AS response_pid
                         ,resp.questionnaire_name
                         ,resp.status AS questionnaire_status
                         ,resp.create_time AS questionnaire_date
@@ -405,7 +406,7 @@ class ObservationService extends BaseService
                     FROM questionnaire_response resp
                     LEFT JOIN questionnaire_repository quest ON (quest.id = resp.questionnaire_foreign_id)
                     LEFT JOIN list_options lo ON (lo.option_id = quest.category AND lo.list_id = 'Observation_Types')
-                ) r ON fo.questionnaire_response_id = r.response_id ";
+                ) r ON fo.questionnaire_response_id = r.response_id AND fo.pid = r.response_pid ";
         $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
         $sql .= $whereFragment->getFragment();
         // TODO: @adunsulag need to implement pagination and sorting

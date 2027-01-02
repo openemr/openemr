@@ -111,7 +111,8 @@ class CarePlanFormService
     }
 
     /**
-     * Fetch the most recent care plan form recorded for a patient, across all encounters.
+     * Fetch the most recent care plan form recorded for a patient, across all encounters. The last
+     * one added wins when an encounter has several.
      *
      * Backs the patient dashboard card. Returns null when the patient has no care plan
      * form, and null rather than a partial result when the form exists but carries no
@@ -125,7 +126,7 @@ class CarePlanFormService
             FROM `forms` f
             JOIN `form_encounter` fe ON (f.encounter = fe.encounter AND f.pid = fe.pid)
             WHERE f.pid = ? AND f.formdir = ? AND f.deleted = 0
-            ORDER BY fe.`date` DESC
+            ORDER BY fe.`date` DESC, f.id DESC
             LIMIT 1";
         $forms = QueryUtils::fetchRecords($sql, [$pid, self::FORM_DIR]);
 
