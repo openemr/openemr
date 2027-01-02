@@ -60,16 +60,24 @@ final class AuditChainReader
             AND COALESCE(k.linked_after_log_id, c.log_id) < ?
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) DESC,
-            IF(k.log_id IS NULL, 0, 1) DESC,
+            COALESCE(k.id, 0) DESC,
             c.log_id DESC
         LIMIT 1
         SQL;
 
+    /**
+     * One page of the walk in (position, link id, log id) order. Each arm
+     * picks at most one page of row ids from its own index: ordinary rows
+     * by log_comment_encrypt.log_id, deferred links by
+     * log_chain_link (linked_after_log_id, id). The log join stays inside
+     * the arms so a deleted log row drops out before the page is cut. The
+     * wide log and api_log columns are joined only for the chosen rows.
+     */
     private const string WALK_SQL = <<<'SQL'
         SELECT
-            c.log_id,
-            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
-            IF(k.log_id IS NULL, 0, 1) AS is_link,
+            p.log_id,
+            p.link_pos,
+            p.link_id,
             c.checksum,
             c.checksum_api,
             COALESCE(k.chain, c.chain) AS chain,
@@ -97,38 +105,51 @@ final class AuditChainReader
             a.request_body,
             a.response,
             a.created_time
-        FROM log_comment_encrypt c
+        FROM (
+            (
+                SELECT
+                    oc.log_id,
+                    oc.log_id AS link_pos,
+                    0 AS link_id
+                FROM log_comment_encrypt oc
+                INNER JOIN log ol ON ol.id = oc.log_id
+                WHERE
+                    oc.chain IS NOT NULL
+                    AND oc.chain != ''
+                    AND oc.version <> 7
+                    AND oc.log_id >= ?
+                    AND oc.log_id <= ?
+                    AND (oc.log_id > ? OR (oc.log_id = ? AND ? = 0 AND oc.log_id >= ?))
+                ORDER BY oc.log_id ASC
+                LIMIT 500
+            )
+            UNION ALL
+            (
+                SELECT
+                    lk.log_id,
+                    lk.linked_after_log_id AS link_pos,
+                    lk.id AS link_id
+                FROM log_chain_link lk
+                INNER JOIN log_comment_encrypt lc ON lc.log_id = lk.log_id AND lc.version = 7
+                INNER JOIN log ll ON ll.id = lk.log_id
+                WHERE
+                    lk.linked_after_log_id >= ?
+                    AND lk.linked_after_log_id <= ?
+                    AND (
+                        lk.linked_after_log_id > ?
+                        OR (lk.linked_after_log_id = ? AND lk.id > ?)
+                    )
+                ORDER BY lk.linked_after_log_id ASC, lk.id ASC
+                LIMIT 500
+            )
+            ORDER BY link_pos ASC, link_id ASC, log_id ASC
+            LIMIT 500
+        ) p
+        INNER JOIN log_comment_encrypt c ON c.log_id = p.log_id
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
-        WHERE
-            (
-                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
-                OR k.log_id IS NOT NULL
-            )
-            AND (
-                (k.log_id IS NULL AND c.log_id >= ? AND c.log_id <= ?)
-                OR (
-                    k.log_id IS NOT NULL
-                    AND k.linked_after_log_id >= ?
-                    AND k.linked_after_log_id <= ?
-                )
-            )
-            AND (
-                COALESCE(k.linked_after_log_id, c.log_id) > ?
-                OR (
-                    COALESCE(k.linked_after_log_id, c.log_id) = ?
-                    AND (
-                        IF(k.log_id IS NULL, 0, 1) > ?
-                        OR (IF(k.log_id IS NULL, 0, 1) = ? AND c.log_id >= ?)
-                    )
-                )
-            )
-        ORDER BY
-            COALESCE(k.linked_after_log_id, c.log_id) ASC,
-            IF(k.log_id IS NULL, 0, 1) ASC,
-            c.log_id ASC
-        LIMIT 500
+        ORDER BY p.link_pos ASC, p.link_id ASC, p.log_id ASC
         SQL;
 
     private const string NEXT_SQL = <<<'SQL'
@@ -173,7 +194,7 @@ final class AuditChainReader
             AND COALESCE(k.linked_after_log_id, c.log_id) > ?
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) ASC,
-            IF(k.log_id IS NULL, 0, 1) ASC,
+            COALESCE(k.id, 0) ASC,
             c.log_id ASC
         LIMIT 1
         SQL;
@@ -221,7 +242,7 @@ final class AuditChainReader
             AND l.date < ?
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) DESC,
-            IF(k.log_id IS NULL, 0, 1) DESC,
+            COALESCE(k.id, 0) DESC,
             c.log_id DESC
         LIMIT 1
         SQL;
@@ -269,7 +290,7 @@ final class AuditChainReader
             AND l.date > ?
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) ASC,
-            IF(k.log_id IS NULL, 0, 1) ASC,
+            COALESCE(k.id, 0) ASC,
             c.log_id ASC
         LIMIT 1
         SQL;
@@ -326,19 +347,24 @@ final class AuditChainReader
         ORDER BY c.log_id ASC LIMIT 500
         SQL;
 
+    /**
+     * A chained row past the anchor. A deferred link sits at the anchor
+     * position it was linked after, so it is compared by that position,
+     * not by its own log id: a late link can carry a log id above the
+     * anchor while the anchor already covers it.
+     */
     private const string NEWER_SQL = <<<'SQL'
-        SELECT log_id FROM log_comment_encrypt
+        SELECT c.log_id FROM log_comment_encrypt c
         WHERE (
-            (chain IS NOT NULL AND chain <> '' AND version <> 7)
-            OR (version = 5 AND (chain IS NULL OR chain = ''))
-            OR (
-                version = 7 AND EXISTS (
-                    SELECT 1 FROM log_chain_link k
-                    WHERE k.log_id = log_comment_encrypt.log_id
-                )
-            )
+            (c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7)
+            OR (c.version = 5 AND (c.chain IS NULL OR c.chain = ''))
         )
-        AND log_id > ? LIMIT 1
+        AND c.log_id > ?
+        UNION ALL
+        SELECT k.log_id FROM log_chain_link k
+        INNER JOIN log_comment_encrypt c ON c.log_id = k.log_id AND c.version = 7
+        WHERE k.linked_after_log_id > ?
+        LIMIT 1
         SQL;
 
     private const string FIRST_SQL = <<<'SQL'
@@ -481,7 +507,7 @@ final class AuditChainReader
         SELECT
             c.log_id,
             COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
-            IF(k.log_id IS NULL, 0, 1) AS is_link,
+            COALESCE(k.id, 0) AS link_id,
             c.checksum,
             c.checksum_api,
             COALESCE(k.chain, c.chain) AS chain
@@ -513,14 +539,14 @@ final class AuditChainReader
                 OR (
                     COALESCE(k.linked_after_log_id, c.log_id) = ?
                     AND (
-                        IF(k.log_id IS NULL, 0, 1) < ?
-                        OR (IF(k.log_id IS NULL, 0, 1) = ? AND c.log_id < ?)
+                        COALESCE(k.id, 0) < ?
+                        OR (COALESCE(k.id, 0) = ? AND c.log_id < ?)
                     )
                 )
             )
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) DESC,
-            IF(k.log_id IS NULL, 0, 1) DESC,
+            COALESCE(k.id, 0) DESC,
             c.log_id DESC
         LIMIT 1
         SQL;
@@ -532,8 +558,8 @@ final class AuditChainReader
             return false;
         }
         $pos = self::scalar($row['link_pos'] ?? null);
-        $isLink = (int) self::scalar($row['is_link'] ?? null);
-        $earlier = $rows->one(self::EARLIER_POS_SQL, [$pos, $pos, $isLink, $isLink, $logId]);
+        $linkId = (int) self::scalar($row['link_id'] ?? null);
+        $earlier = $rows->one(self::EARLIER_POS_SQL, [$pos, $pos, $linkId, $linkId, $logId]);
         $previous = is_array($earlier) ? self::scalar($earlier['chain'] ?? null) : '';
         $expected = AuditChain::link(
             $previous === '' ? AuditChain::genesis() : $previous,
@@ -739,7 +765,7 @@ final class AuditChainReader
         if (!AuditChain::anchorIsValid($anchorLogId, $anchorChain, self::scalar($anchor['mac'] ?? null), $anchorKey)) {
             return $broken;
         }
-        if (is_array($rows->one(self::NEWER_SQL, [$anchorLogId]))) {
+        if (is_array($rows->one(self::NEWER_SQL, [$anchorLogId, $anchorLogId]))) {
             return $broken;
         }
         if ($anchorLogId === '0') {
@@ -747,7 +773,7 @@ final class AuditChainReader
         }
 
         $stored = $rows->one(
-            "SELECT CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE ((k.log_id IS NULL AND c.log_id = ? AND c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7) OR (k.log_id IS NOT NULL AND k.linked_after_log_id = ?)) ORDER BY IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1",
+            "SELECT CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE ((k.log_id IS NULL AND c.log_id = ? AND c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7) OR (k.log_id IS NOT NULL AND k.linked_after_log_id = ?)) ORDER BY COALESCE(k.id, 0) DESC, c.log_id DESC LIMIT 1",
             [$anchorLogId, $anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
@@ -772,7 +798,10 @@ final class AuditChainReader
         $guard = 0;
         while ($guard < 100000) {
             $guard++;
-            $batch = $rows->many(self::WALK_SQL, [$cursorPos, $maxId, $cursorPos, $maxId, $cursorPos, $cursorPos, $cursorLink, $cursorLink, $cursorId]);
+            $batch = $rows->many(self::WALK_SQL, [
+                $cursorPos, $maxId, $cursorPos, $cursorPos, $cursorLink, $cursorId,
+                $cursorPos, $maxId, $cursorPos, $cursorPos, $cursorLink,
+            ]);
             if ($batch === []) {
                 return true;
             }
@@ -783,10 +812,10 @@ final class AuditChainReader
                 self::addRow($checker, $row);
                 $id = self::scalar(self::column($row, 'log_id'));
                 $pos = self::scalar(self::column($row, 'link_pos'));
-                $isLink = (int) self::scalar(self::column($row, 'is_link'));
+                $linkId = (int) self::scalar(self::column($row, 'link_id'));
                 if ($id !== '') {
                     $lastPos = $pos !== '' ? $pos : $id;
-                    $lastLink = $isLink;
+                    $lastLink = $linkId;
                     $lastId = $id;
                 }
             }

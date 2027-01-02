@@ -568,6 +568,60 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertSame(AuditChainState::TailMissing, $epoch->previousState);
     }
 
+    public function testLinksAtOnePositionAreReadInSigningOrder(): void
+    {
+        $manager = $this->cleanManager();
+        $this->write();
+        [$lower, $higher] = $this->writeWhileBusy(2);
+        // The lower busy row is still open when the next write links the higher one.
+        $this->conn->executeStatement('DELETE FROM log_chain_pending WHERE log_id = ?', [$lower]);
+        $position = $this->write();
+        $this->conn->insert('log_chain_pending', ['log_id' => $lower]);
+        self::assertSame([AuditChainFailure::Restart, AuditChainFailure::Deferred], self::kinds($this->siteFailures()));
+
+        // rotate links the lower row at the same position, after the higher one.
+        $manager->apply(self::change(AuditChainEpochKind::Rotation));
+        $links = $this->conn->fetchAllAssociative(
+            'SELECT log_id, linked_after_log_id FROM log_chain_link WHERE log_id IN (?, ?) ORDER BY id',
+            [$lower, $higher],
+        );
+        self::assertSame(
+            [[$higher, $position], [$lower, $position]],
+            array_map(static fn (array $link): array => [self::int($link['log_id']), self::int($link['linked_after_log_id'])], $links),
+        );
+
+        self::assertSame([AuditChainFailure::Restart, AuditChainFailure::Rotation], self::kinds($this->siteFailures()));
+    }
+
+    public function testTheWalkCrossesPagesWithLinksAndReportsADeletedLogRow(): void
+    {
+        for ($i = 0; $i < 497; $i++) {
+            $this->write();
+        }
+        // Four links share one position, and the 500-row page ends between them.
+        $busy = $this->writeWhileBusy(4);
+        $this->write();
+        self::assertSame(4, self::int($this->conn->fetchOne(
+            'SELECT COUNT(*) FROM log_chain_link WHERE log_id IN (?, ?, ?, ?)',
+            $busy,
+        )));
+        self::assertSame([], self::failures());
+
+        $gone = 0;
+        for ($i = 0; $i < 20; $i++) {
+            $id = $this->write();
+            if ($i === 10) {
+                $gone = $id;
+            }
+        }
+        self::assertSame([], self::failures());
+
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$gone]);
+        $kinds = self::kinds(self::failures());
+        self::assertContains(AuditChainFailure::Break, $kinds);
+        self::assertNotContains(AuditChainFailure::Truncated, $kinds);
+    }
+
     public function testReportOnAuditConnectionIgnoresApplicationTimeZoneForApiRows(): void
     {
         $previousRemoteAddr = $_SERVER['REMOTE_ADDR'] ?? null;

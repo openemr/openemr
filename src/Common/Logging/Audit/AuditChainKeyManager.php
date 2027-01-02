@@ -37,7 +37,7 @@ final readonly class AuditChainKeyManager
             )
         ORDER BY
             COALESCE(k.linked_after_log_id, c.log_id) DESC,
-            IF(k.log_id IS NULL, 0, 1) DESC,
+            COALESCE(k.id, 0) DESC,
             c.log_id DESC
         LIMIT 1
         SQL;

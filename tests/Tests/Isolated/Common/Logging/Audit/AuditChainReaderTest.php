@@ -626,8 +626,8 @@ class AuditChainReaderTest extends TestCase
                 if (str_contains($sql, 'FROM log_chain_epoch')) {
                     return [$this->epoch->columns()];
                 }
-                if (str_contains($sql, 'LIMIT 500') && ($params[4] ?? '') === '3') {
-                    return [['log_id' => '3', 'link_pos' => '3', 'is_link' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3]];
+                if (str_contains($sql, 'LIMIT 500') && ($params[2] ?? '') === '3') {
+                    return [['log_id' => '3', 'link_pos' => '3', 'link_id' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3]];
                 }
                 return [];
             }
@@ -682,8 +682,8 @@ class AuditChainReaderTest extends TestCase
             {
                 if (str_contains($sql, 'LIMIT 500') && ($params[0] ?? '') === '3' && ($params[1] ?? '') === '3') {
                     return [
-                        ['log_id' => '3', 'link_pos' => '3', 'is_link' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3],
-                        ['log_id' => '2', 'link_pos' => '3', 'is_link' => '1', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain2],
+                        ['log_id' => '3', 'link_pos' => '3', 'link_id' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3],
+                        ['log_id' => '2', 'link_pos' => '3', 'link_id' => '1', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain2],
                     ];
                 }
                 return [];
