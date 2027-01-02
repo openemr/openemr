@@ -7,14 +7,17 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016-2022 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -373,35 +376,30 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             return checked;
         }
 
+        // Post to the template script and show its answer. Resolves to whether the request worked.
+        async function postTemplateRequest(data, duration) {
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
+            const errorMessage = xl('The request failed. Please try again.');
+            return import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>).then(
+                ({ sendTemplateRequest }) => sendTemplateRequest('import_template.php', data, { showAlert: asyncAlertMsg, duration, errorMessage }),
+                () => asyncAlertMsg(errorMessage, 5000, 'danger', 'lg').then(() => false)
+            );
+        }
+
         // Move a template to the category chosen in its row's list.
         function updateCategory(id) {
             top.restoreSession();
-            let url = 'import_template.php';
             let category = event.currentTarget.value;
             const data = new FormData();
             data.append('docid', id);
             data.append('category', category);
             data.append('mode', 'update_category');
-            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
-            fetch(url, {
-                method: 'POST',
-                body: data,
-            }).then(rtn => rtn.text()).then((rtn) => {
-                rtn = jsText(rtn);
-                (async (time) => {
-                    await asyncAlertMsg(rtn, time, 'success', 'lg');
-                })(2000).then(rtn => {
-                    //document.edit_form.submit();
-                });
-            }).catch((error) => {
-                console.error('Error:', error);
-            });
+            postTemplateRequest(data, 2000);
         }
 
         // Send the ticked templates and profiles to the selected patients or groups.
-        function sendTemplate(mode = 'send', content = '') {
+        async function sendTemplate(mode = 'send', content = '') {
             top.restoreSession();
-            let url = 'import_template.php';
             let ids = $('#selected_patients').select2('val');
             let category = $('#template_category').val();
             let checked = getSendChecks();
@@ -411,45 +409,22 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
             data.append('content', content);
-            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
-            fetch(url, {
-                method: 'POST',
-                body: data,
-            }).then(rtn => rtn.text()).then((rtn) => {
-                rtn = jsText(rtn);
-                (async (time) => {
-                    await asyncAlertMsg(rtn, time, 'success', 'lg');
-                })(1500).then(rtn => {
-                    document.edit_form.submit();
-                });
-            }).catch((error) => {
-                console.error('Error:', error);
-            });
+            if (await postTemplateRequest(data, 1500)) {
+                document.edit_form.submit();
+            }
         }
 
         // Make the ticked profiles active in the portal.
-        function sendProfiles() {
+        async function sendProfiles() {
             top.restoreSession();
             let mode = 'send_profiles'
-            let url = 'import_template.php';
             let checked = getSendCheckProfiles();
             const data = new FormData();
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
-            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
-            fetch(url, {
-                method: 'POST',
-                body: data,
-            }).then(rtn => rtn.text()).then((rtn) => {
-                rtn = jsText(rtn);
-                (async (time) => {
-                    await asyncAlertMsg(rtn, time, 'success', 'lg');
-                })(1500).then(rtn => {
-                    document.edit_form.submit();
-                });
-            }).catch((error) => {
-                console.error('Error:', error);
-            });
+            if (await postTemplateRequest(data, 1500)) {
+                document.edit_form.submit();
+            }
         }
 
         function handleTemplate(id, mode, content = '', isDocument = '', template = '', csrf = '') {
