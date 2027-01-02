@@ -20,6 +20,9 @@ use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use InvalidArgumentException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use Firehed\Container\Builder;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Console\Command\InstallCommand;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cache\ClaimStoreInterface;
 use PHPUnit\Framework\TestCase;
@@ -308,5 +311,48 @@ final class ServiceContainerTest extends TestCase
         $after = ServiceContainer::getClock();
 
         self::assertNotSame($before, $after);
+    }
+
+    public function testResolvingInstallCommandDoesNotOverwriteSiteDirForAuditLogger(): void
+    {
+        $bag = OEGlobalsBag::getInstance();
+        $hadSiteDir = $bag->has('OE_SITE_DIR');
+        $prevSiteDir = $hadSiteDir ? $bag->get('OE_SITE_DIR') : null;
+        $hadEnv = array_key_exists('OPENEMR_SITE', $_ENV);
+        $prevEnv = $hadEnv ? $_ENV['OPENEMR_SITE'] : null;
+        $prevGetenv = getenv('OPENEMR_SITE');
+
+        try {
+            $bag->remove('OE_SITE_DIR');
+            $_ENV['OPENEMR_SITE'] = 'second';
+            putenv('OPENEMR_SITE=second');
+
+            $builder = new Builder();
+            $builder->addDirectory(__DIR__ . '/../../../../config');
+            $container = $builder->build();
+            $container->get(InstallCommand::class);
+
+            self::assertSame('', $bag->getString('OE_SITE_DIR'));
+            self::assertSame(
+                dirname(__DIR__, 4) . '/sites/second',
+                EventAuditLogger::resolveSiteDir($bag),
+            );
+        } finally {
+            if ($hadSiteDir) {
+                $bag->set('OE_SITE_DIR', $prevSiteDir);
+            } else {
+                $bag->remove('OE_SITE_DIR');
+            }
+            if ($hadEnv) {
+                $_ENV['OPENEMR_SITE'] = $prevEnv;
+            } else {
+                unset($_ENV['OPENEMR_SITE']);
+            }
+            if ($prevGetenv === false) {
+                putenv('OPENEMR_SITE');
+            } else {
+                putenv('OPENEMR_SITE=' . $prevGetenv);
+            }
+        }
     }
 }

@@ -83,7 +83,8 @@ return [
     ),
 
     InstallerInterface::class => Installer::class,
-    Installer::class => fn (TC $c): Installer => new Installer([], $c->get(LoggerInterface::class)),
+    Installer::class => fn (TC $c): Installer => (new \ReflectionClass(Installer::class))
+        ->newLazyProxy(static fn (): Installer => new Installer([], $c->get(LoggerInterface::class))),
 
     Level::class => fn (TC $c): Level => Level::fromName($c->get('LOG_LEVEL')),
     Logger::class => function (TC $c): Logger {

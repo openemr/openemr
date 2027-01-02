@@ -8,6 +8,9 @@
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Core\Header;
+
 ?>
 <?php echo $this->doctype(); ?>
 
@@ -28,14 +31,10 @@
         ->prependStylesheet($this->basePath() . '/css/bootstrap.min.css')
         ?>
         <!-- Scripts -->
+        <?php echo Header::setupAssets(['jquery', 'jquery-ui']); ?>
         <?php echo $this->headScript()->prependFile($this->basePath() . '/js/scripts/syndromicsurveillance.js')
         ->prependFile($this->basePath() . '/js/application/sendTo.js')
         ->prependFile($this->basePath() . '/js/application/common.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery-ui.custom.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery.ui.datepicker.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery.ui.core.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery-ui.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery-1.10.2.min.js')
         ?>
 
     </head>

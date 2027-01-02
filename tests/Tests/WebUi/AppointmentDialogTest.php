@@ -39,6 +39,7 @@ final class AppointmentDialogTest extends TestCase
         '/interface/patient_tracker/patient_tracker.php',
         '/interface/reports/appointments_report.php',
         '/interface/patient_file/summary/demographics.php',
+        '/interface/main/messages/messages.php',
     ];
     private const GLOBALS = '/interface/super/edit_globals.php';
 
