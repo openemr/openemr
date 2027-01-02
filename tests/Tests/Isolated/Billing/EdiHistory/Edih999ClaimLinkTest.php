@@ -393,6 +393,28 @@ final class Edih999ClaimLinkTest extends TestCase
         self::assertStringNotContainsString($other, $html);
     }
 
+    // The existing CSV reader uses the deprecated default fgetcsv escape argument.
+    #[IgnoreDeprecations]
+    public function testErrorReportLinkKeepsTheEnvelopeWhenAnotherSetSharesTheReference(): void
+    {
+        file_put_contents(
+            $this->site . '/documents/edi/history/f278/a.txt',
+            self::ISA . '987654321*0*T*:~GS*HI*S*R*20240101*1200*1*X*005010~'
+                . 'ST*278*0001*005010~BHT*0007*13*OTHERREF*20240101*1200~HL*1**PT~TRN*1*AUTHREF278~REF*EJ*AUTHREF278~SE*6*0001~'
+                . 'ST*278*0002*005010~BHT*0007*13*AUTHREF278*20240101*1200~SE*3*0002~'
+                . 'GE*2*1~IEA*1*987654321~'
+        );
+        $this->writeTables('278', ['a.txt' => '987654321'], [['PATIENT, RIGHT', 'AUTHREF278', 'a.txt', '']]);
+        $this->writeAck($this->interchange('123456789', 'TA1*987654321*240101*1200*A*000~', 'HI', '278', '1', '0002'));
+
+        $report = edih_997_error('ack.999');
+        self::assertTrue(Preg::isMatch('/href=\'(edih_main\.php\?[^\']*)\'/', $report, $match), $report);
+        $html = $this->follow(html_entity_decode((string) $match[1], ENT_QUOTES));
+
+        self::assertStringContainsString('BHT*0007*13*AUTHREF278', $html);
+        self::assertStringNotContainsString('OTHERREF', $html);
+    }
+
     /**
      * @param array<string, array{string, array<int|string, list<array{string, string, string}>>}> $files
      * @param list<array{string, string, string, string}> $rows

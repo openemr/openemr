@@ -348,6 +348,8 @@ function edih_disp_x12trans(): string
     $clm01 = InputString::of(CurrentRequest::get()->query, 'pid') ?? '';
     $trace = InputString::of(CurrentRequest::get()->query, 'trace') ?? '';
     $bht03 = InputString::of(CurrentRequest::get()->query, 'bht03') ?? '';
+    $stn = InputString::of(CurrentRequest::get()->query, 'stn') ?? '';
+    $gsn = InputString::of(CurrentRequest::get()->query, 'gsn') ?? '';
     $err = InputString::of(CurrentRequest::get()->query, 'err') ?? '';
     $summary = InputString::of(CurrentRequest::get()->query, 'summary') ?? false;
     //
@@ -418,7 +420,11 @@ function edih_disp_x12trans(): string
                     }
                 } else {
                     // entire file or transaction if bht03 has a value
-                    $str_htm .= edih_display_text($fn, $ft, $bht03);
+                    // the 999 report also names the envelope of a rejected 278 set
+                    $envelope = $ft === 'f278' && $icn !== '' && $stn !== ''
+                        ? ['ISA13' => $icn, 'GS06' => $gsn, 'ST02' => $stn]
+                        : [];
+                    $str_htm .= edih_display_text($fn, $ft, $bht03, false, '', $envelope);
                 }
             } else {
                 // html format

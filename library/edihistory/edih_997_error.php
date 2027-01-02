@@ -259,6 +259,8 @@ function edih_997_err_report($err_array): string
                     'ftype' => $rtp,
                     // the 278 display selects its transaction by bht03
                     ($rtp === 'f278' ? 'bht03' : 'pid') => $clm01,
+                    // another 278 set can use that bht03 as its account reference
+                    ...($rtp === 'f278' ? ['icn' => $icn, 'stn' => $stn, 'gsn' => $gsn] : []),
                     'fmt' => 'seg',
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
