@@ -151,14 +151,36 @@
         return window.confirm(message);
     }
 
+    function recordNavigationStartPatient() {
+        const shell = window.parent;
+        if (!shell || shell === window || !shell.app_view_model || !shell.app_view_model.application_data) {
+            return;
+        }
+        const patient = shell.app_view_model.application_data.patient();
+        const encounterId = patient && typeof patient.selectedEncounterID === 'function'
+            ? String(patient.selectedEncounterID() || '')
+            : '';
+        const state = { patient: patient, encounterId: encounterId, recordedAt: Date.now() };
+        if (window.frameElement && typeof WeakMap === 'function') {
+            if (!(shell.__lbfStmtNavState instanceof WeakMap)) {
+                shell.__lbfStmtNavState = new WeakMap();
+            }
+            shell.__lbfStmtNavState.set(window.frameElement, state);
+        } else {
+            shell.__lbfStmtStartState = state;
+        }
+    }
+
     document.querySelectorAll('.lbf-stmt-open-encounter').forEach(function (a) {
         a.addEventListener('click', function (e) {
-            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) {
                 return;
             }
             if (!confirmPatientSwitch()) {
                 e.preventDefault();
+                return;
             }
+            recordNavigationStartPatient();
         });
     });
 
@@ -166,7 +188,9 @@
         btn.addEventListener('click', function (e) {
             if (!confirmPatientSwitch()) {
                 e.preventDefault();
+                return;
             }
+            recordNavigationStartPatient();
         });
     });
 

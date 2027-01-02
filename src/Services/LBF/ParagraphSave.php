@@ -18,12 +18,14 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ESign\SignatureWriteLock;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\GenerateController;
 
 final class ParagraphSave
 {
     public bool $lookupFailed = false;
     public bool $kept = false;
+    public bool $formLocked = false;
     public string $error = '';
     /** A paragraph check failed during the save, so the paragraph was kept from saving. */
     private bool $checkFailed = false;
@@ -94,6 +96,9 @@ final class ParagraphSave
     public function lock(mixed $formid, mixed $my_form_id, mixed $formname): void
     {
         $this->kept = false;
+        $this->formLocked = false;
+        $this->locked = false;
+        $this->lockId = 0;
         $this->checkFailed = false;
         $this->rejected = [];
         if ($formid && ($this->field !== '' || $this->openedField !== '')) {
@@ -102,7 +107,7 @@ final class ParagraphSave
             try {
                 $formsRow = $this->queries->querySingleRow(
                     <<<'SQL'
-                    SELECT id
+                    SELECT id, encounter
                     FROM forms
                     WHERE
                         form_id = ?
@@ -112,8 +117,10 @@ final class ParagraphSave
                     [$my_form_id, $formname]
                 );
             } catch (SqlQueryException $formLookupError) {
-                // Without the lock, mayWrite() keeps the paragraph and shows the draft.
+                // Fail closed so a locked form cannot be overwritten when lock state is unknown.
                 $this->logCheckFailure($formLookupError);
+                $this->formLocked = true;
+                $this->kept = true;
                 return;
             }
             $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
@@ -122,11 +129,29 @@ final class ParagraphSave
             } elseif (is_string($formsId) && ctype_digit($formsId)) {
                 $this->lockId = (int) $formsId;
             }
+            $encounterRaw = is_array($formsRow) ? ($formsRow['encounter'] ?? null) : null;
+            $encounterId = Values::asInt($encounterRaw);
             if ($this->lockId > 0) {
                 try {
                     $this->locked = SignatureWriteLock::acquire('forms', $this->lockId);
                 } catch (SqlQueryException $lockError) {
                     $this->logCheckFailure($lockError);
+                    $this->formLocked = true;
+                    $this->kept = true;
+                    return;
+                }
+                if (!$this->locked) {
+                    ServiceContainer::getLogger()->warning('Timed out waiting for signature write lock while saving LBF form', [
+                        'forms_id' => $this->lockId,
+                    ]);
+                    $this->checkFailed = true;
+                    $this->formLocked = true;
+                    $this->kept = true;
+                    return;
+                }
+                $this->formLocked = $this->checkLockingSignature($this->lockId, $encounterId);
+                if ($this->formLocked) {
+                    $this->kept = true;
                 }
             }
         }
@@ -138,6 +163,13 @@ final class ParagraphSave
      */
     public function mayWrite(mixed $formid, mixed $my_form_id, mixed $field_id, mixed $value): bool
     {
+        if ($this->formLocked) {
+            $this->kept = true;
+            if (is_string($field_id) || is_int($field_id)) {
+                $this->rejected[$field_id] = is_scalar($value) ? (string) $value : '';
+            }
+            return false;
+        }
         // Generation may have written the previous destination after this
         // form opened. Leave that stored text when it no longer matches
         // the copy the editor loaded.
@@ -236,6 +268,40 @@ final class ParagraphSave
         return is_scalar($raw) ? (string) $raw : '';
     }
 
+    private function checkLockingSignature(int $formsId, int $encounterId): bool
+    {
+        $globals = OEGlobalsBag::getInstance();
+        try {
+            if ($globals->getBoolean('lock_esign_individual') && $this->hasLockingSignature($formsId, 'forms')) {
+                return true;
+            }
+            if ($globals->getBoolean('lock_esign_all') && $encounterId > 0 && $this->hasLockingSignature($encounterId, 'form_encounter')) {
+                return true;
+            }
+        } catch (SqlQueryException $sigError) {
+            $this->logCheckFailure($sigError);
+            return true;
+        }
+        return false;
+    }
+
+    private function hasLockingSignature(int $tid, string $table): bool
+    {
+        $row = $this->queries->querySingleRow(
+            <<<'SQL'
+            SELECT id
+            FROM esign_signatures
+            WHERE
+                tid = ?
+                AND `table` = ?
+                AND is_lock = 1
+            LIMIT 1
+            SQL,
+            [$tid, $table]
+        );
+        return is_array($row);
+    }
+
     private function logCheckFailure(SqlQueryException $error): void
     {
         ServiceContainer::getLogger()->error('Could not check the statement paragraph while saving an LBF form', [
@@ -264,12 +330,16 @@ final class ParagraphSave
 
     public function appendConflictMessage(mixed $message): mixed
     {
-        if (!$this->kept) {
+        if (!$this->kept && !$this->formLocked) {
             return $message;
         }
-        $kept = $this->checkFailed
-            ? xl('Could not check the statement paragraph, so that field was not saved. Try again.')
-            : xl('The statement paragraph changed after this form was opened, so that field was not saved.');
+        if ($this->formLocked && !$this->checkFailed) {
+            $kept = xl('This form is locked by a signature, so your changes were not saved.');
+        } elseif ($this->checkFailed) {
+            $kept = xl('Could not check the statement paragraph, so that field was not saved. Try again.');
+        } else {
+            $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
+        }
 
         return is_string($message) && $message !== '' ? $message . ' ' . $kept : $kept;
     }

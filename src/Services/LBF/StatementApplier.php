@@ -190,9 +190,37 @@ class StatementApplier
             return [];
         }
         if (Preg::match('/\R/u', $text) === 1) {
-            $out = [];
+            $chunks = [];
+            $current = '';
             foreach (Preg::split('/\R/u', $text) as $line) {
-                foreach ($this->sentenceParts($line) as $part) {
+                $trimmed = trim($line);
+                if ($trimmed === '') {
+                    if ($current !== '') {
+                        $chunks[] = $current;
+                        $current = '';
+                    }
+                    continue;
+                }
+                if ($current === '') {
+                    $current = $trimmed;
+                    continue;
+                }
+                $startsNewSentence = $this->endsWithAbbreviation($current)
+                    ? Preg::match('/^[\p{Ps}\'"\x{201C}\x{2018}]*\p{Lu}/u', $trimmed) === 1
+                    : StatementParagraph::endsWithTerminalMark($current);
+                if ($startsNewSentence) {
+                    $chunks[] = $current;
+                    $current = $trimmed;
+                } else {
+                    $current .= ' ' . $trimmed;
+                }
+            }
+            if ($current !== '') {
+                $chunks[] = $current;
+            }
+            $out = [];
+            foreach ($chunks as $chunk) {
+                foreach ($this->sentenceParts($chunk) as $part) {
                     $out[] = $part;
                 }
             }

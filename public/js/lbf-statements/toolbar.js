@@ -38,6 +38,9 @@
     a.title = label;
     a.textContent = label;
     a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
       if (top.restoreSession) {
         top.restoreSession();
       }

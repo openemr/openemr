@@ -131,5 +131,47 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             );
             $this->assertSame('Normal sinus rhythm.', $out['summary']);
         }
+
+        public function testAppendDoesNotSplitUnpunctuatedInternalLineBreakIntoDuplicateCandidate(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => "No\nstenosis."],
+                [
+                    ['sentence' => 'Stenosis.'],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame("No\nstenosis. Stenosis.", $out['note']);
+        }
+
+        public function testAppendStillDeduplicatesAcrossAbbreviationLineBreak(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => "See Fig.\nStenosis."],
+                [
+                    ['sentence' => 'Stenosis.'],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame("See Fig.\nStenosis.", $out['note']);
+        }
+
+        public function testAppendDoesNotSplitMidSentenceAbbreviationFollowedByLowercase(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => "No approx.\nstenosis."],
+                [
+                    ['sentence' => 'Stenosis.'],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame("No approx.\nstenosis. Stenosis.", $out['note']);
+        }
     }
 }

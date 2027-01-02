@@ -288,7 +288,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         $paragraphForm->lock($formid, $my_form_id, $formname);
 
         // If there is an issue ID, update it in the forms table entry.
-        if (isset($_POST['form_issue_id'])) {
+        if (!$paragraphForm->formLocked && isset($_POST['form_issue_id'])) {
             sqlStatement(
                 "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
                 [$_POST['form_issue_id'], $formname, $my_form_id]
@@ -296,7 +296,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         }
 
         // If there is a provider ID, update it in the forms table entry.
-        if (isset($_POST['form_provider_id'])) {
+        if (!$paragraphForm->formLocked && isset($_POST['form_provider_id'])) {
             sqlStatement(
                 "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
                 [$_POST['form_provider_id'], $formname, $my_form_id]
@@ -331,6 +331,10 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                 continue; // skip static text fields
             }
             $value = get_layout_form_value($frow);
+            if ($paragraphForm->formLocked) {
+                $paragraphForm->mayWrite($formid, $my_form_id, $field_id, $value);
+                continue;
+            }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
             $source = $frow['source'];
             if ($source == 'D' || $source == 'H') {
@@ -420,7 +424,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
-    if (isset($fs)) {
+    if (!$paragraphForm->formLocked && isset($fs)) {
         $bill = is_array($_POST['form_fs_bill']) ? $_POST['form_fs_bill'] : null;
         $prod = is_array($_POST['form_fs_prod']) ? $_POST['form_fs_prod'] : null;
         $alertmsg = $fs->checkInventory($prod);

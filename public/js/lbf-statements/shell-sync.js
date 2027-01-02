@@ -24,10 +24,24 @@
         return;
     }
     const data = script.dataset;
-    // The patient the header showed when this page started. If another one is
-    // chosen before this page finishes loading, this page is out of date.
-    const startPatient = model.application_data.patient();
-    const startEncounterId = startPatient && typeof startPatient.selectedEncounterID === 'function' ? String(startPatient.selectedEncounterID() || '') : '';
+    // The patient and encounter the header showed when navigation to this page
+    // started (scoped to this iframe, expiring after 60s), or when this script ran
+    // if opened without going through the statement screen.
+    let recordedState = null;
+    if (window.frameElement && shell.__lbfStmtNavState && typeof shell.__lbfStmtNavState.get === 'function') {
+        recordedState = shell.__lbfStmtNavState.get(window.frameElement) || null;
+        shell.__lbfStmtNavState.delete(window.frameElement);
+    } else if (Object.prototype.hasOwnProperty.call(shell, '__lbfStmtStartState')) {
+        recordedState = shell.__lbfStmtStartState;
+        delete shell.__lbfStmtStartState;
+    }
+    if (recordedState && typeof recordedState.recordedAt === 'number' && (Date.now() - recordedState.recordedAt) > 60000) {
+        recordedState = null;
+    }
+    const startPatient = recordedState ? recordedState.patient : model.application_data.patient();
+    const startEncounterId = recordedState
+        ? String(recordedState.encounterId || '')
+        : (startPatient && typeof startPatient.selectedEncounterID === 'function' ? String(startPatient.selectedEncounterID() || '') : '');
 
     window.addEventListener('load', function () {
         const pid = data.pid || '';

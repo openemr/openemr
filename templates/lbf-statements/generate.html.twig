@@ -181,7 +181,7 @@
                 <button type="submit" class="btn btn-outline-secondary" id="lbf-stmt-print" name="after" value="print">{{ "Print"|xlt }}</button>
             </form>
             {% elseif formLocked %}
-            <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphEditor|text }}</div>
+            <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphCurrent|text }}</div>
             {% if keptDraft %}
                 <div class="alert alert-warning" role="status">
                     <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>
@@ -196,7 +196,7 @@
                 <a class="btn btn-outline-secondary" href="{{ printUrl|safe_href }}">{{ "Print"|xlt }}</a>
             {% endif %}
             {% elseif not canSave %}
-            <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphEditor|text }}</div>
+            <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphCurrent|text }}</div>
             {% if keptDraft %}
                 <div class="alert alert-warning" role="status">
                     <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>
