@@ -352,6 +352,47 @@ final class Edih999ClaimLinkTest extends TestCase
         self::assertNull((new X12File())->edih_submitted_transaction('987654321', '0001'));
     }
 
+    /** @return array<string, array{string, string, string, string, string, string}> */
+    public static function reportLinkProvider(): array
+    {
+        return [
+            '278 by bht03' => ['HI', '278', '', 'bht03', 'AUTHREF278', 'OTHERREF'],
+            '837 by pid' => ['HC', '837', 'CLAIM1', 'pid', 'CLAIM1', 'CLAIM2'],
+        ];
+    }
+
+    // The existing CSV reader uses the deprecated default fgetcsv escape argument.
+    #[IgnoreDeprecations]
+    #[DataProvider('reportLinkProvider')]
+    public function testErrorReportLinkOpensOnlyTheRejectedTransaction(
+        string $gs,
+        string $type,
+        string $clm,
+        string $parameter,
+        string $rejected,
+        string $other
+    ): void {
+        $this->submit(
+            $type,
+            ['a.txt' => ['987654321', ['1' => [
+                ['0001', 'AUTHREF278', $clm],
+                ['0002', 'OTHERREF', $clm === '' ? '' : $other],
+            ]]]],
+            [['PATIENT, RIGHT', $type === '837' ? '9876543210001' : 'AUTHREF278', 'a.txt', $clm]]
+        );
+        $this->acknowledge($gs, $type, 'TA1*987654321*240101*1200*A*000~');
+
+        $report = edih_997_error('ack.999');
+        self::assertTrue(Preg::isMatch('/href=\'(edih_main\.php\?[^\']*)\'/', $report, $match), $report);
+        $link = html_entity_decode((string) $match[1], ENT_QUOTES);
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+
+        self::assertSame($rejected, $query[$parameter] ?? null);
+        $html = $this->follow($link);
+        self::assertStringContainsString($rejected, $html);
+        self::assertStringNotContainsString($other, $html);
+    }
+
     /**
      * @param array<string, array{string, array<int|string, list<array{string, string, string}>>}> $files
      * @param list<array{string, string, string, string}> $rows

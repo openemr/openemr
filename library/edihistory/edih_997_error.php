@@ -257,7 +257,8 @@ function edih_997_err_report($err_array): string
                     'gtbl' => 'claim',
                     'fname' => $btfn,
                     'ftype' => $rtp,
-                    'pid' => $clm01,
+                    // the 278 display selects its transaction by bht03
+                    ($rtp === 'f278' ? 'bht03' : 'pid') => $clm01,
                     'fmt' => 'seg',
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
