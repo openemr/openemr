@@ -130,7 +130,8 @@ final class AuditChainReader
                     lk.linked_after_log_id AS link_pos,
                     lk.id AS link_id
                 FROM log_chain_link lk
-                INNER JOIN log_comment_encrypt lc ON lc.log_id = lk.log_id AND lc.version = 7
+                INNER JOIN log_comment_encrypt lc
+                    ON lc.log_id = lk.log_id AND lc.version = 7
                 INNER JOIN log ll ON ll.id = lk.log_id
                 WHERE
                     lk.linked_after_log_id >= ?

@@ -68,7 +68,7 @@ final readonly class AuditChainKeyManager
 
         $newKey = AuditChainKey::generate();
         $rows = new AuditChainConnectionRows($this->conn);
-        $lockName = 'oe-audit-deferred-' . (is_string($this->conn->getDatabase()) ? $this->conn->getDatabase() : '');
+        $lockName = 'oe-audit-deferred-' . md5(is_string($this->conn->getDatabase()) ? $this->conn->getDatabase() : '');
         $gotLock = $this->conn->fetchOne('SELECT GET_LOCK(?, 50)', [$lockName]);
         if ($gotLock !== 1 && $gotLock !== '1') {
             throw new AuditChainRefusal('Could not lock deferred audit writes before closing the epoch.');

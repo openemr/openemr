@@ -109,8 +109,9 @@ class LogTablesSink implements SinkInterface
             $this->resolvedKey = $key;
         }
         if ($key === '') {
-            $this->storeUnlinked($event, '');
-            $this->logger()->warning('The audit chain key is unavailable, so this event was stored without a chain link');
+            if ($this->storeUnlinked($event, '')) {
+                $this->logger()->warning('The audit chain key is unavailable, so this event was stored without a chain link');
+            }
 
             return;
         }
@@ -374,7 +375,7 @@ class LogTablesSink implements SinkInterface
     {
         $database = $this->conn->getDatabase();
 
-        return 'oe-audit-deferred-' . (is_string($database) ? $database : '');
+        return 'oe-audit-deferred-' . md5(is_string($database) ? $database : '');
     }
 
     /**

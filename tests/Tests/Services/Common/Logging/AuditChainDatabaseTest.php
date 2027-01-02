@@ -400,7 +400,7 @@ final class AuditChainDatabaseTest extends TestCase
 
         $deferred = self::connect();
         $database = $deferred->getDatabase();
-        $lockName = 'oe-audit-deferred-' . (is_string($database) ? $database : '');
+        $lockName = 'oe-audit-deferred-' . md5(is_string($database) ? $database : '');
         self::assertSame(1, self::int($deferred->fetchOne('SELECT GET_LOCK(?, 5)', [$lockName])));
         $deferred->beginTransaction();
         $logData = [
