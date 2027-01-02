@@ -527,6 +527,7 @@ if (
                 $postedPrimary = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? '';
                 $checkedValue = is_scalar($postedPrimary) ? trim((string) $postedPrimary) : '';
             }
+            $checkedValue = \OpenEMR\Common\Forms\LayoutFieldConstraint::submittedText($checkedValue, $data_type);
             // Multi-entry layout types (e.g. types 21, 22, 23, 25) post form_<field>[<option>] arrays.
             // Check each non-empty posted scalar entry, matching the client-side group check.
             $checkedValues = [$checkedValue];

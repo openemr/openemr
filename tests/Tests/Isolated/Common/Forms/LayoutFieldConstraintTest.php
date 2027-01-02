@@ -680,10 +680,113 @@ JS;
         $this->assertSame('past', LayoutFieldConstraint::rejects($tomorrow, $rule, 0));
     }
 
+    public function testARadioGroupIsCheckedByItsMembers(): void
+    {
+        $payload = Json::encode(['message' => 'bad', 'dateFormat' => 1, 'today' => '2026-12-30', 'rules' => ['form_grp' => ['numericality' => ['onlyInteger' => true, 'lessThanOrEqualTo' => 100]]]]);
+        $script = "var window = {lbfConstraintPayload: " . $payload . "};\nvar alerts = 0;\nfunction alert() { alerts++; }\n"
+            . LayoutFieldConstraint::checkerSource() . "\n"
+            . <<<'JS'
+function radio(value, checked, disabled, display) {
+    var parent = {nodeType: 1, style: {display: display}, parentNode: null};
+    return {type: 'radio', value: value, checked: checked, disabled: disabled, nodeType: 1, style: {}, parentNode: parent, focused: false, focus: function () { this.focused = true; }};
+}
+function group(members) {
+    var list = {length: members.length, value: ''};
+    members.forEach(function (m, i) { list[i] = m; if (m.checked) { list.value = m.value; } });
+    return list;
+}
+var disabled = group([radio('150', true, true, ''), radio('50', false, true, '')]);
+var hidden = group([radio('150', true, false, 'none'), radio('50', false, false, 'none')]);
+var shown = group([radio('150', true, false, ''), radio('50', false, false, '')]);
+var results = [
+    lbfApplyLayoutConstraints({form_grp: disabled, elements: []}),
+    lbfApplyLayoutConstraints({form_grp: hidden, elements: []}),
+    lbfApplyLayoutConstraints({form_grp: shown, elements: []}),
+    shown[0].focused,
+    alerts,
+];
+process.stdout.write(JSON.stringify(results));
+JS;
+        $browser = self::runNode($script);
+        if ($browser === null) {
+            $this->markTestSkipped('node is not installed');
+        }
+        $this->assertSame([true, true, false, true, 1], Json::decode($browser));
+    }
+
+    public function testATextareaIsCheckedWithTheBrowsersLineBreaks(): void
+    {
+        $rule = ['format' => ['pattern' => '.{1,10}', 'flags' => 's']];
+        $posted = "1234\r\n56789";
+        $this->assertNotNull(LayoutFieldConstraint::rejects($posted, $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects(LayoutFieldConstraint::submittedText($posted, 3), $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects(LayoutFieldConstraint::submittedText($posted, '3'), $rule));
+        $this->assertSame($posted, LayoutFieldConstraint::submittedText($posted, 2));
+    }
+
+    public function testADotStopsAtTheSameLineBreaksAsTheBrowser(): void
+    {
+        $dot = ['format' => ['pattern' => '.+']];
+        $dotAll = ['format' => ['pattern' => '.+', 'flags' => 's']];
+        $classDot = ['format' => ['pattern' => '[.]+']];
+        $values = ["A\u{2028}B", "A\u{2029}B", "A\rB", "A\nB", "A\u{0085}B", 'A.B'];
+        foreach ($values as $value) {
+            $this->assertNull(LayoutFieldConstraint::rejects($value, $dotAll), 'dotAll ' . json_encode($value));
+        }
+        foreach (array_slice($values, 0, 4) as $value) {
+            $this->assertNotNull(LayoutFieldConstraint::rejects($value, $dot), 'dot ' . json_encode($value));
+        }
+        $this->assertNull(LayoutFieldConstraint::rejects("A\u{0085}B", $dot));
+        $this->assertNull(LayoutFieldConstraint::rejects('...', $classDot));
+        $this->assertNotNull(LayoutFieldConstraint::rejects('A', $classDot));
+        $this->assertNull(LayoutFieldConstraint::rejects('A.B', ['format' => ['pattern' => 'A\\.B']]));
+        $this->assertNotNull(LayoutFieldConstraint::rejects('AxB', ['format' => ['pattern' => 'A\\.B']]));
+
+        $rules = [$dot, $dotAll];
+        $script = LayoutFieldConstraint::checkerSource() . "\nvar values = " . Json::encode($values) . ";\nvar rules = " . Json::encode($rules)
+            . ";\nprocess.stdout.write(JSON.stringify(rules.map(function (r) { return values.map(function (v) { return lbfConstraintBad(v, r, 1, '2026-12-30'); }); })));\n";
+        $browser = self::runNode($script);
+        if ($browser === null) {
+            $this->markTestSkipped('node is not installed');
+        }
+        $expected = array_map(
+            static fn (array $rule): array => array_map(static fn (string $value): bool => LayoutFieldConstraint::rejects($value, $rule) !== null, $values),
+            $rules
+        );
+        $this->assertSame($expected, Json::decode($browser));
+    }
+
+    public function testEmailAndUrlRefuseTheSameHiddenSpacesAsTheBrowser(): void
+    {
+        $values = [
+            "a\u{FEFF}b@example.com",
+            "a\u{0085}b@example.com",
+            "a\u{00A0}b@example.com",
+            'ab@example.com',
+            "https://example.com/a\u{FEFF}b",
+            "https://example.com/a\u{0085}b",
+            'https://example.com/ab',
+        ];
+        $rules = [['email' => true], ['email' => true], ['email' => true], ['email' => true], ['url' => true], ['url' => true], ['url' => true]];
+        $server = [];
+        foreach ($values as $index => $value) {
+            $server[] = LayoutFieldConstraint::rejects($value, $rules[$index]) !== null;
+        }
+        $this->assertSame([true, true, true, false, true, true, false], $server);
+
+        $script = LayoutFieldConstraint::checkerSource() . "\nvar values = " . Json::encode($values) . ";\nvar rules = " . Json::encode($rules)
+            . ";\nprocess.stdout.write(JSON.stringify(values.map(function (v, i) { return lbfConstraintBad(v, rules[i], 1, '2026-12-30'); })));\n";
+        $browser = self::runNode($script);
+        if ($browser === null) {
+            $this->markTestSkipped('node is not installed');
+        }
+        $this->assertSame($server, Json::decode($browser));
+    }
+
     public function testBrowserScriptSkipsUncheckedScalarCheckboxesAndHiddenInputs(): void
     {
         $js = LayoutFieldConstraint::checkerSource();
-        $this->assertStringContainsString("el.type === 'checkbox' || el.type === 'radio'", $js);
+        $this->assertStringContainsString("member.type === 'checkbox' || member.type === 'radio'", $js);
         $this->assertStringContainsString('function lbfIsHidden(el)', $js);
         $this->assertStringContainsString('if (lbfIsHidden(el))', $js);
     }
@@ -786,6 +889,6 @@ JS;
         // Browser checker skips readOnly controls so an unchangeable Write Once value does not block the form.
         $src = LayoutFieldConstraint::checkerSource();
         $this->assertStringContainsString('groupEl.readOnly', $src);
-        $this->assertStringContainsString('!el.readOnly', $src);
+        $this->assertStringContainsString('member.readOnly', $src);
     }
 }

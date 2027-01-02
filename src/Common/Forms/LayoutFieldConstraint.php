@@ -26,7 +26,13 @@ final class LayoutFieldConstraint
      * A consecutive dot is not an address, and a trailing newline is not the end of it.
      * The server uses Unicode whitespace, matching the browser.
      */
-    private const EMAIL_BODY = '^(?:(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+(?:\\.(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
+    /**
+     * Whitespace that the email and URL checks refuse. PCRE's Unicode \s and the
+     * browser's \s differ (U+0085 and U+FEFF), so both sides list the same set.
+     */
+    private const HIDDEN_SPACE = '\t\n\x0B\f\r \x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';
+
+    private const EMAIL_BODY = '^(?:(?:(?![' . self::HIDDEN_SPACE . '])[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+(?:\\.(?:(?![' . self::HIDDEN_SPACE . '])[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
 
     /**
      * The names rule was stored with a class that includes the characters
@@ -55,6 +61,19 @@ final class LayoutFieldConstraint
     public static function normalizeDate(string $value, int $dateFormat = 1): ?string
     {
         return self::calendarDay($value, true, self::dateFormat($dateFormat));
+    }
+
+    /**
+     * A textarea posts CRLF line breaks, but the browser checked its value with LF
+     * line breaks. Check the text the browser saw.
+     */
+    public static function submittedText(string $value, mixed $dataType): string
+    {
+        if ($dataType !== 3 && $dataType !== '3') {
+            return $value;
+        }
+
+        return str_replace(["\r\n", "\r"], "\n", $value);
     }
 
     public static function anchored(string $pattern): string
@@ -103,7 +122,8 @@ final class LayoutFieldConstraint
                 // u mode makes PCRE \s match Unicode spaces. Rewrite \s and \S to ASCII first,
                 // the same way the browser checker does, unless this is the stock names rule.
                 if (self::repairPattern($pattern) !== self::NAMES_PATTERN && $pattern !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
-                    $pattern = self::literalBraces(self::jsUnicodeEscapes(self::asciiSpace(self::escapeClassHyphens($pattern))));
+                    $dotAll = str_contains(self::patternFlags($format['flags'] ?? null), 's');
+                    $pattern = self::literalBraces(self::jsUnicodeEscapes(self::asciiSpace(self::escapeClassHyphens($pattern), !$dotAll)));
                 }
                 $pattern = self::anchored($pattern);
                 if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
@@ -332,8 +352,20 @@ function lbfApplyLayoutConstraints(f) {
                     checks.push(groupEl);
                 }
             }
-        } else if (!el.disabled && !el.readOnly && !((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) {
-            checks.push(el);
+        } else {
+            // Radio buttons that share a name come back as a collection. A select
+            // also has a length, but it is an element with a tag name.
+            var members = !el.tagName && typeof el.length === 'number' ? el : [el];
+            for (var mi = 0; mi < members.length; mi++) {
+                var member = members[mi];
+                if (!member || member.disabled || member.readOnly) {
+                    continue;
+                }
+                if ((member.type === 'checkbox' || member.type === 'radio') && !member.checked) {
+                    continue;
+                }
+                checks.push(member);
+            }
         }
         for (var ci = 0; ci < checks.length; ci++) {
             el = checks[ci];
@@ -369,7 +401,7 @@ function lbfApplyLayoutConstraints(f) {
 }
 function lbfConstraintBad(v, rule, dateFormat, today) {
     var bad = false;
-    if (rule.email && !/^(?:(?:(?!\s)[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+(?:\.(?:(?!\s)[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/u.test(v)) {
+    if (rule.email && !/^(?:(?:(?![\t\n\v\f\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF])[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+(?:\.(?:(?![\t\n\v\f\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF])[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/u.test(v)) {
         bad = true;
     }
     if (rule.url && !lbfUrl(v, rule.url)) {
@@ -705,7 +737,7 @@ function lbfUrl(value, rule) {
     var ipv6 = '\\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
         + '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\\]';
     var match = new RegExp(
-        '^[A-Za-z][A-Za-z0-9+.-]*:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#]\\S*)?$',
+        '^[A-Za-z][A-Za-z0-9+.-]*:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#][^\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]*)?$',
         'i'
     ).exec(value);
     if (!match) {
@@ -899,7 +931,7 @@ JS;
         return $out;
     }
 
-    private static function asciiSpace(string $body): string
+    private static function asciiSpace(string $body, bool $browserDot = false): string
     {
         $space = '\\t\\n\\x0B\\f\\r ';
         $other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\x{10FFFF}';
@@ -952,6 +984,12 @@ JS;
                     $classStart++;
                     continue;
                 }
+            }
+            if ($ch === '.' && $browserDot) {
+                // Without the s flag the browser's dot also stops at CR and at the
+                // Unicode line and paragraph separators. PCRE's dot stops only at LF.
+                $out .= '[^\\n\\r\\x{2028}\\x{2029}]';
+                continue;
             }
             $out .= $ch;
         }
@@ -1199,7 +1237,7 @@ JS;
                 . '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\]'
                 . '|(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*'
                 . '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-                . ')(?::(?<port>\d{1,5}))?(?:[\/?#]\S*)?\z/iu',
+                . ')(?::(?<port>\d{1,5}))?(?:[\/?#][^' . self::HIDDEN_SPACE . ']*)?\z/iu',
                 $value,
                 $match
             );
