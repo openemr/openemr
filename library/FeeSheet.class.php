@@ -26,9 +26,9 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\NoChargeLine;
 use OpenEMR\Billing\ServiceCategory;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\DrugSalesService;
@@ -1302,6 +1302,7 @@ class FeeSheet
                                 // Changing warehouse.  Requires deleting and re-adding the sale.
                                 // Not setting $somechange because this alone does not affect a prescription.
                                 $this->logFSMessage(xl('Warehouse changed'), $warehouse_id, $logarr);
+                                $insufficientInventory = false;
                                 try {
                                     $sale_id = QueryUtils::inTransaction(function () use (
                                         $sale_id,
@@ -1339,13 +1340,21 @@ class FeeSheet
                                             $pricelevel,
                                             $selector
                                         );
-                                        if (!$replacementSaleId) {
-                                            throw new \RuntimeException('Insufficient inventory for warehouse move');
+                                        if (!is_int($replacementSaleId) || $replacementSaleId <= 0) {
+                                            throw new \DomainException('Insufficient inventory for warehouse move');
                                         }
-                                        return (int) $replacementSaleId;
+                                        return $replacementSaleId;
                                     });
-                                } catch (\RuntimeException) {
-                                    die(xlt("Insufficient inventory for product ID") . " \"" . text($drug_id) . "\".");
+                                } catch (\DomainException) {
+                                    $insufficientInventory = true;
+                                }
+                                if ($insufficientInventory) {
+                                    if (!is_int($drug_id) && !is_string($drug_id)) {
+                                        throw new \UnexpectedValueException('Drug ID must be a string or integer');
+                                    }
+                                    die(
+                                        xlt("Insufficient inventory for product ID") . ' "' . text((string) $drug_id) . '".'
+                                    );
                                 }
                             }
                         }
