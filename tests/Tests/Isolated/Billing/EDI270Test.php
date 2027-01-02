@@ -358,7 +358,9 @@ final class EDI270Test extends TestCase
             self::assertStringStartsWith('Error:', $result);
             self::assertStringContainsString('Unable to contact the eligibility service.', $result);
             self::assertCount(1, $logger->records);
-            self::assertSame('Real-time X12 eligibility request failed', $logger->records[0][0] ?? null);
+            $record = $logger->records[0] ?? null;
+            self::assertIsArray($record);
+            self::assertSame('Real-time X12 eligibility request failed', $record[0] ?? null);
         } finally {
             ServiceContainer::reset();
             if ($hadX12Info) {
