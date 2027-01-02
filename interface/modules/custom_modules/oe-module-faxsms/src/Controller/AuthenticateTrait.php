@@ -6,13 +6,16 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\SDK;
@@ -72,8 +75,9 @@ trait AuthenticateTrait
             }
 
             return $this->loginWithJWT();
-        } catch (\Throwable $e) {
-            return text($e->getMessage());
+        } catch (ApiException | \JsonException | \RuntimeException $e) {
+            ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
+            return xl('Could not sign in to the fax service. See the system log for details.');
         }
     }
 
@@ -141,13 +145,13 @@ trait AuthenticateTrait
                     sleep($delay);
                     continue;
                 }
-                return js_escape(['error' => "API Error: " . text($e->getMessage()) . " - " . text($e->getCode())]);
-            } catch (\Throwable $e) {
-                return js_escape(['error' => "Error: " . text($e->getMessage())]);
+                ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
+                return xl('Could not sign in to the fax service. See the system log for details.');
             }
         }
 
-        return js_escape(['error' => "Login with JWT failed after {$maxRetries} attempts."]);
+        ServiceContainer::getLogger()->error('RingCentral sign-in was rate limited', ['attempts' => $maxRetries]);
+        return xl('The fax service is busy. Try again in a few minutes.');
     }
 
     private function cacheAuthData($platform): void

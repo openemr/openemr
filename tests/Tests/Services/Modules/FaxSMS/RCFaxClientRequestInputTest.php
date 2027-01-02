@@ -7,7 +7,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -98,7 +98,8 @@ final class RCFaxClientRequestInputTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method('error')
-            ->with('RingCentral authentication failed', ['result' => 'Token expired']);
+            // The sign-in logs the exception itself and returns a generic message.
+            ->with('RingCentral authentication failed', ['result' => 'Could not sign in to the fax service. See the system log for details.']);
         $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform, logger: $logger);
 
         $this->assertSame(['error' => 'Authentication failed.'], Json::decode($client->fetchTextMessage()));
