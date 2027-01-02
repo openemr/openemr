@@ -34,6 +34,7 @@ final class InstallerTest extends TestCase
 {
     private Installer $installer;
 
+    /** @return Installer&MockObject */
     private function createMockInstaller(array $config = [], array $mockMethods = []): MockObject
     {
         $defaultConfig = [
@@ -389,6 +390,30 @@ final class InstallerTest extends TestCase
         $result = $mockInstaller->create_database();
 
         $this->assertTrue($result);
+    }
+
+    public function testSetDatabaseCharacterSetDefaultsToUtf8mb4(): void
+    {
+        $mockInstaller = $this->createMockInstaller();
+
+        $mockInstaller->expects($this->once())
+            ->method('execute_sql')
+            ->with('ALTER DATABASE openemr CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci')
+            ->willReturn(true);
+
+        $this->assertTrue($mockInstaller->set_database_character_set());
+    }
+
+    public function testSetDatabaseCharacterSetKeepsCustomCollation(): void
+    {
+        $mockInstaller = $this->createMockInstaller(['collate' => 'utf8mb4_unicode_ci']);
+
+        $mockInstaller->expects($this->once())
+            ->method('execute_sql')
+            ->with('ALTER DATABASE openemr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
+            ->willReturn(true);
+
+        $this->assertTrue($mockInstaller->set_database_character_set());
     }
 
     public function testCreateDatabaseWithCustomCollation(): void
@@ -3050,7 +3075,6 @@ final class InstallerTest extends TestCase
     public function testInstallGaclGivesEachGroupOneAclPerReturnValue(): void
     {
         $mockInstaller = $this->createMockInstaller();
-        $this->assertInstanceOf(Installer::class, $mockInstaller);
         $mockGacl = $this->createMock(\OpenEMR\Gacl\GaclApi::class);
 
         $mockInstaller->method('newGaclApi')->willReturn($mockGacl);

@@ -1304,11 +1304,14 @@ STP2TBLBOT;
                         break;
                     }
 
-                    echo "$ok.<br />\n";
-                    flush();
+                    if ($installer->set_database_character_set()) {
+                        echo "$ok.<br />\n";
+                        flush();
+                        $dump_results = $installer->load_dumpfiles();
+                    } else {
+                        $dump_results = false;
+                    }
 
-                    // Load the database files
-                    $dump_results = $installer->load_dumpfiles();
                     if (! $dump_results) {
                         echo "$error.\n";
                         $errorMsg = $installer->error_message;
