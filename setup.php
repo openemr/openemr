@@ -61,6 +61,7 @@ require_once __DIR__ . "/vendor/autoload.php";
 use Dotenv\Dotenv;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\NginxDocumentLocation;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
 use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
@@ -1681,13 +1682,14 @@ STP4TOP;
                         <h5>1. Deny access to sensitive directories</h5>
                         <p>The <code>\"" . $docsDirectoryGlob . "\"</code> directory contains patient information and the <code>bin/</code> directory contains CLI tools. Block all direct web access to them:</p>
                         <pre><code>"
-                            . text("location ~* ^/sites/*/documents {") . "\n"
+                            . text(NginxDocumentLocation::pattern()) . "\n"
                             . text("    deny all;") . "\n"
                             . text("}") . "\n\n"
                             . text("location ^~ /bin/ {") . "\n"
                             . text("    deny all;") . "\n"
                             . text("}")
                         . "</code></pre>
+                        <p>" . text(NginxDocumentLocation::orderingNote()) . "</p>
 
                         <h5>2. URL rewriting</h5>
                         <p>These rewrite rules are required for Zend modules, the patient portal, the REST API/FHIR, OAuth2, and health check probes:</p>
