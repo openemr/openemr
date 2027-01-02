@@ -22,17 +22,23 @@ readonly class TcpWriter implements WriterInterface
      * $localCert and $caCert behave in accordance with SSL context options.
      *
      * @see https://www.php.net/manual/en/context.ssl.php
+     *
+     * @param (\Closure(string, resource): (resource|false))|null $connector
      */
     public function __construct(
         private string $host,
         private int $port,
         private string $localCert,
         private string $caCert,
+        private ?\Closure $connector = null,
     ) {
     }
 
     public function writeMessage(string $message): bool
     {
+        if ($message === '') {
+            return false;
+        }
         $sslopts = [];
         if ($this->caCert !== '') {
             $sslopts['cafile'] = $this->caCert;
@@ -46,26 +52,55 @@ readonly class TcpWriter implements WriterInterface
 
         $opts = ['tls' => $sslopts, 'ssl' => $sslopts];
         $ctx = stream_context_create($opts);
-        $timeout = 60;
-        $flags = STREAM_CLIENT_CONNECT;
+        $address = 'tls://' . $this->host . ':' . $this->port;
 
-        $socket = @stream_socket_client(
-            'tls://' . $this->host . ":" . $this->port,
-            $errno,
-            $errstr,
-            $timeout,
-            $flags,
-            $ctx
-        );
+        if ($this->connector !== null) {
+            $socket = ($this->connector)($address, $ctx);
+        } else {
+            $timeout = 60;
+            $flags = STREAM_CLIENT_CONNECT;
+
+            $socket = @stream_socket_client(
+                $address,
+                $errno,
+                $errstr,
+                $timeout,
+                $flags,
+                $ctx
+            );
+        }
 
         if ($socket === false) {
             return false;
         }
 
         try {
-            return fwrite($socket, $message) !== false;
+            $framed = self::frame($message);
+            $offset = 0;
+            $length = strlen($framed);
+            while ($offset < $length) {
+                $written = @fwrite($socket, substr($framed, $offset));
+                if (!is_int($written) || $written === 0) {
+                    return false;
+                }
+                $offset += $written;
+            }
+
+            return true;
         } finally {
-            fclose($socket);
+            @fclose($socket);
         }
+    }
+
+    /**
+     * RFC 5425 octet-counting: the byte length, a space, then the syslog line.
+     */
+    public static function frame(string $message): string
+    {
+        if ($message === '') {
+            throw new \InvalidArgumentException('ATNA syslog message must not be empty');
+        }
+
+        return strlen($message) . ' ' . $message;
     }
 }
