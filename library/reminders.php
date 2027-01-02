@@ -17,6 +17,7 @@
  * Include the main CDR engine library, email class and maviq class
  */
 
+use OpenEMR\ClinicalDecisionRules\PatientReminderScope;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Email\MyMailer;
 
@@ -182,15 +183,17 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
  * </pre>
  *
  * @param  string   $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
- * @param int $patient_id pid of patient. If blank then will check all patients.
+ * @param mixed $patient_id legacy patient input, validated as one positive integer or a blank clinic scope.
  * @param int $start applicable patient to start at (when batching process)
  * @param int $batchSize number of patients to batch (when batching process)
  * @return array                 see above for data structure of returned array
+ * @throws InvalidArgumentException if a nonblank patient ID is not one positive integer
  */
 function update_reminders($dateTarget = '', $patient_id = '', $start = null, $batchSize = null): array
 {
 
-    $logging = [];
+    $patient_id = PatientReminderScope::parseLegacyPatientId($patient_id);
+    $logging = PatientReminderScope::emptyUpdateLog();
 
   // Set date to current if not set
     $dateTarget = $dateTarget ?: date('Y-m-d H:i:s');
@@ -202,7 +205,7 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
   //  we instead need to pass in each patient_id separately.
     $collectedReminders = [];
     $patient_id_complete = "";
-    if (!(empty($patient_id))) {
+    if ($patient_id !== null) {
         // only one patient id, so run the function
         $collectedReminders = test_rules_clinic('', 'patient_reminder', $dateTarget, 'reminders-due', $patient_id);
         $patient_id_complete = $patient_id;
@@ -210,6 +213,9 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
         // as described above, need to pass in each patient_id
         // Collect all patient ids
         $patientData = buildPatientArray('', '', '', $start, $batchSize);
+        if (!is_array($patientData) || $patientData === []) {
+            return $logging;
+        }
 
         $first_flag = true;
         foreach ($patientData as $patient) {
@@ -223,8 +229,8 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
             } else {
                 $patient_id_complete .= "," . $patient['pid'];
             }
+            $collectedReminders = array_merge($collectedReminders, $tempCollectReminders);
         }
-        $collectedReminders = array_merge($collectedReminders, $tempCollectReminders);
     }
 
     $logging['total_active_actions'] = count($collectedReminders);
@@ -235,10 +241,6 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
     $logging['total_pre_unsent_reminders'] = count(patient_fetch_reminders($patient_id_complete, 'unsent'));
 
   // Migrate reminders into the patient_reminders table
-    $logging['number_new_reminders'] = 0;
-    $logging['number_updated_reminders'] = 0;
-    $logging['number_unchanged_reminders'] = 0;
-
     foreach ($collectedReminders as $reminder) {
         // See if a reminder already exist
         $sql = "SELECT `id`, `pid`, `due_status`, `category`, `item` FROM `patient_reminders` WHERE " .
@@ -273,7 +275,6 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
   // Inactivate reminders that no longer exist
   // Go through each active reminder and ensure it is in the current list
     $sqlReminders = patient_fetch_reminders($patient_id_complete);
-    $logging['number_inactivated_reminders'] = 0;
     foreach ($sqlReminders as $row) {
         $inactivateFlag = true;
         foreach ($collectedReminders as $reminder) {
@@ -418,7 +419,7 @@ function send_reminders(): array
 /**
  * Function to fetch reminders.
  *
- * @param int|array $patient_id pid(s) of patient(s).
+ * @param int|string|array<array-key, int|string> $patient_id pid, comma-separated pids or array of pids.
  * @param  string         $type        Can choose unsent ('unsent') vs all active (BLANK) reminders
  * @param  string         $due_status  due status of reminders (soon_due,due,past_due). If blank, then will return all.
  * @param  string         $select      Select component of select statement. If blank, then will return all columns.
@@ -431,8 +432,9 @@ function patient_fetch_reminders($patient_id = '', $type = '', $due_status = '',
 
     if (!empty($patient_id)) {
         // check the specified pid(s)
-        $where = "`pid` IN (?) AND ";
-        $arraySqlBind[] = $patient_id;
+        $pids = PatientReminderScope::patientIds($patient_id);
+        $where = "`pid` IN (" . implode(',', array_fill(0, count($pids), '?')) . ") AND ";
+        array_push($arraySqlBind, ...$pids);
     }
 
     if (!empty($due_status)) {

@@ -1102,11 +1102,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/payment.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$tempCollectReminders might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$update_rem_log might not be defined\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/reminders.php',
