@@ -135,49 +135,35 @@ class EventAuditLogger implements AuditLoggerInterface
         $bag = OEGlobalsBag::getInstance();
 
         $site = self::resolveSiteDir($bag);
-        $opts = DatabaseConnectionOptions::forSite($site);
+        $appOpts = DatabaseConnectionOptions::forSite($site);
+        $opts = $appOpts;
+        $auditCredential = Audit\AuditDatabaseCredential::read($site);
+        if (
+            $auditCredential instanceof Audit\AuditDatabaseCredential
+            && $auditCredential->user !== $appOpts->user
+        ) {
+            $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
+        }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        // A dedicated account that cannot connect must not swallow every row.
-        // The factory call stays in openSeparateAuditConnection(). The
-        // deprecation baseline counts call sites, and a second one fails.
-        $auditConn = self::openSeparateAuditConnection($opts);
+        $fallback = null;
         if ($opts->user !== $appOpts->user) {
-            try {
-                $auditConn->executeQuery('SELECT 1');
-                $auditConn->close();
-            } catch (\Doctrine\DBAL\Exception $failure) {
-                ServiceContainer::getLogger()->error('The audit database account could not connect', [
-                    'exception' => $failure::class,
-                ]);
-                try {
-                    $auditConn->close();
-                } catch (\Doctrine\DBAL\Exception $closeFailure) {
-                    ServiceContainer::getLogger()->error('The audit database account could not be closed', [
-                        'exception' => $closeFailure::class,
-                    ]);
-                }
-                $opts = $appOpts;
-                $auditConn = self::openSeparateAuditConnection($appOpts);
-                $auditConn->close();
-            }
-        } else {
-            // The application account is the audit account. Do not keep the
-            // second session open until the first audit write.
-            $auditConn->close();
-        }
-
-        // The experimental CLI container does not load site globals. Read the
-        // selected site's audit settings before the singleton captures them.
-        if (!$bag->has('enable_auditlog')) {
-            self::loadAuditGlobalsFromSite($bag, $auditConn);
+            $fallback = static fn (): \Doctrine\DBAL\Connection => self::openSeparateAuditConnection($appOpts);
         }
 
         $auditConn = self::openSeparateAuditConnection($opts);
         $auditConn->close();
 
+        // The experimental CLI container does not load site globals. Read the
+        // selected site's audit settings before the singleton captures them.
+        // A restricted audit account cannot read globals, so use the
+        // application account for that read.
+        if (!$bag->has('enable_auditlog')) {
+            self::loadAuditGlobalsFromSite($bag, $fallback === null ? $auditConn : $fallback());
+        }
+
         $sinks = [];
-        $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
+        $logTablesSink = new Audit\LogTablesSink(conn: $auditConn, fallback: $fallback);
 
         $forwarder = null;
         $enableAtna = $bag->getBoolean('enable_atna_audit');
@@ -226,6 +212,14 @@ class EventAuditLogger implements AuditLoggerInterface
         );
     }
 
+    /**
+     * The audit row is written on its own connection, so rolling back the
+     * application transaction does not remove it.
+     */
+    private static function openSeparateAuditConnection(DatabaseConnectionOptions $opts): \Doctrine\DBAL\Connection
+    {
+        return DatabaseConnectionFactory::createDbal($opts, false);
+    }
 
     /** @var array<string, SelectRequestSummary> Keyed by 'p:' . $patientId or 'none', in first-read order */
     private array $pendingSelects = [];
