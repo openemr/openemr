@@ -38,7 +38,7 @@ function listingCDRReminderLog($begin_date = '', $end_date = '')
     if (empty($end_date)) {
         $end_date = date('Y-m-d H:i:s');
     }
-    if (empty($begin_date)) {
+    if ($begin_date === '') {
         $endDateTime = new \DateTimeImmutable($end_date);
         $begin_date = $endDateTime->modify('-7 days')->format('Y-m-d H:i:s');
     }
