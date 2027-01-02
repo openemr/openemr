@@ -56,9 +56,11 @@ class X125010837P
      * @param mixed $log
      * @param bool  $encounter_claim
      * @param mixed $SEFLAG
-     * @param mixed $HLcount
-     * @param mixed $edicount
-     * @param mixed $patSegmentCount
+     * @param int $HLcount
+     * @param int $edicount
+     * @param int $patSegmentCount
+     * @param ?int $billingProviderHL
+     * @param bool $emitBillingProvider
      * @return string
      */
     public static function genX12837P(
@@ -72,12 +74,15 @@ class X125010837P
         &$edicount = 0,
         &$patSegmentCount = 0,
         ?string $payerId = null,
-        ?ProfessionalClaimPresentationEvent $presentation = null
+?ProfessionalClaimPresentationEvent $presentation = null,
+?int &$billingProviderHL = null,
+bool $emitBillingProvider = true
     ) {
         // removed $HLBillingPayToProvider until it's supported in the generators
         $now = ServiceContainer::getClock()->now();
         $today = $now->getTimestamp();
         $out = '';
+        $generateByInsuranceCompany = OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co');
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
         if ($presentation !== null) {
             if (
@@ -138,10 +143,10 @@ class X125010837P
         if (
             (
                 $HLcount == 1 // HLcount passed in to function by GeneratorX12Direct class
-                && OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')
+                && $generateByInsuranceCompany
             )
             || (
-                !OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')
+                !$generateByInsuranceCompany
             )
         ) {
             ++$edicount;
@@ -254,11 +259,21 @@ class X125010837P
                 "*" . "46" .
                 "*" . $claim->clearingHouseETIN() .
                 "~\n";
+        }
 
+        if ($generateByInsuranceCompany) {
+            $HLcount += $patSegmentCount;
+        }
+
+        if (!$generateByInsuranceCompany || $emitBillingProvider) {
+            if ($generateByInsuranceCompany && $billingProviderHL !== null) {
+                ++$HLcount;
+            }
+            $billingProviderHL = $HLcount;
             ++$edicount;
 
             $out .= "HL" . // Loop 2000A Billing/Pay-To Provider HL Loop
-            "*" . $HLcount .
+            "*" . $billingProviderHL .
             "*" .
             "*" . "20" .
             "*" . "1" . // 1 indicates there are child segments
@@ -413,10 +428,6 @@ class X125010837P
             // NM1*PE, N3, N4, REF*2U, REF*EI
         }
 
-        if (OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
-            $HLcount += $patSegmentCount;
-        }
-
         $HLcount++;
 
         $PatientHL = $claim->isSelfOfInsured() ? 0 : 1;
@@ -424,10 +435,9 @@ class X125010837P
 
         ++$edicount;
 
-        // replaced $HLBillingPayToProvider with 1 until it's supported in the generators
         $out .= "HL" .        // Loop 2000B Subscriber HL Loop
             "*" . $HLSubscriber .
-            "*" . "1" .
+            "*" . $billingProviderHL .
             "*" . "22" .
             "*" . $PatientHL .
             "~\n";

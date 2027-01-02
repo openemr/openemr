@@ -42,7 +42,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
     /**
      * An array of batches, one for each x-12 partner, indexed by partner id
      *
-     * @var array
+     * @var array<int|string, BillingClaimBatch>
      */
     protected $x12_partner_batches = [];
 
@@ -55,15 +55,13 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
     /**
      * For each X12 partner, track edi counts
-     *
-     * @var array
+     * @var array<int|string, int>
      */
     protected $edi_counts = [];
 
     /**
      * For each X12 partner, track patient segment counts
-     *
-     * @var array
+     * @var array<int|string, int>
      */
     protected $pat_segment_counts = [];
 
@@ -74,6 +72,15 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * @var array<int|string, bool>
      */
     protected array $prior_self_of_insured = [];
+
+    /** @var array<int|string, int> */
+    protected array $additional_billing_provider_hl_count = [];
+
+    /** @var array<int|string, int|null> */
+    protected array $billing_provider_hl_id = [];
+
+    /** @var array<int|string, int|string|null> */
+    protected array $prior_billing_facility_id = [];
 
     /**
      * @param mixed $action
@@ -138,7 +145,11 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         // directories to write to for them
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
-            $partnerDir = $row['x12_sftp_local_dir'];
+            $partnerId = $row['id'];
+            if (!is_int($partnerId) && !is_string($partnerId)) {
+                throw new \UnexpectedValueException('X12 partner has an invalid ID');
+            }
+            $partnerDir = $row['x12_sftp_local_dir'] ?? null;
             if (!is_string($partnerDir) || $partnerDir === '') {
                 // Local Directory not set
                 $partnerDir = null;
@@ -156,7 +167,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
             $batch = new BillingClaimBatch('.txt', $context);
             $filename = $batch->getBatFilename();
-            $filename = str_replace('batch', 'batch-p' . $row['id'], $filename);
+            $filename = str_replace('batch', 'batch-p' . $partnerId, $filename);
             $batch->setBatFilename($filename);
 
             // Only set the batch file directory if we have a valid directory
@@ -165,22 +176,25 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             }
 
             // Store the x-12 partner's data in case we need to reference it (like need the Name or something)
-            $this->x12_partners[$row['id']] = $row;
+            $this->x12_partners[$partnerId] = $row;
 
             // We need to track the edi count for each x-12 partner, initialize them to zero here
-            $this->edi_counts[$row['id']] = 0;
+            $this->edi_counts[$partnerId] = 0;
 
             // We need to track the patient segment count for each x-12 partner, initialize them to zero here
-            $this->pat_segment_counts[$row['id']] = 0;
+            $this->pat_segment_counts[$partnerId] = 0;
+            $this->additional_billing_provider_hl_count[$partnerId] = 0;
+            $this->billing_provider_hl_id[$partnerId] = null;
+            $this->prior_billing_facility_id[$partnerId] = null;
 
             // Store the directory in an associative array with the partner ID as the index
-            $this->x12_partner_batches[$row['id']] = $batch;
+            $this->x12_partner_batches[$partnerId] = $batch;
 
             // Look through the claims and set is_last on each one that
             // is the last for this x-12 partner
             $lastClaim = null;
             foreach ($context['claims'] as $claim) {
-                if ($claim->getPartner() === $row['id']) {
+                if ($claim->getPartner() === $partnerId) {
                     $lastClaim = $claim;
                 }
             }
@@ -246,27 +260,30 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * uses the TR3 format which has a different claim loop than the other
      * gen_x12 function.
      *
-     * @return mixed
      */
-    protected function updateBatchFile(BillingClaim $claim)
+    protected function updateBatchFile(BillingClaim $claim): BillingClaimBatch
     {
+        $partner = $claim->getPartner();
+        if (!is_int($partner) && !is_string($partner)) {
+            throw new \UnexpectedValueException('Claim has an invalid X12 partner ID');
+        }
+        $partnerKey = $partner;
+
         // Get the correct batch file using the X-12 partner ID
-        $batch = $this->x12_partner_batches[$claim->getPartner()];
+        $batch = $this->x12_partner_batches[$partnerKey];
 
         // Get the correct edi count for this x-12 partner using the partner ID
-        $edicount = $this->edi_counts[$claim->getPartner()];
+        $edicount = $this->edi_counts[$partnerKey];
 
         // Get the correct patient segment count for this x-12 partner using the partner ID
-        $patSegmentCount = $this->pat_segment_counts[$claim->getPartner()];
+        $patSegmentCount = $this->pat_segment_counts[$partnerKey];
 
         // Tell our batch that we've processed this claim
         $batch->addClaim($claim);
 
         $log = 'X12Direct ' . $claim->action . ' ';
         $is_last_claim = $claim->getIsLast();
-        $HLCount = count($batch->getClaims());
-        $partner = $claim->getPartner();
-        $partnerKey = is_int($partner) || is_string($partner) ? $partner : '';
+        $HLCount = count($batch->getClaims()) + $this->additional_billing_provider_hl_count[$partnerKey];
         // The preceding claim's flag was worked out while that claim was being
         // processed, so its reads were audited against its own patient.
         if ($HLCount > 1 && !($this->prior_self_of_insured[$partnerKey] ?? true)) {
@@ -275,12 +292,18 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         // Build this claim for the payer it's generated for; that payer is at
         // index 0, so its subscriber relationship is the one this claim's
         // hierarchy uses. The next claim for this partner reads it.
-        $this->prior_self_of_insured[$partnerKey] = (new Claim(
+        $claimDetails = new Claim(
             $claim->getPid(),
             $claim->getEncounter(),
             $partner,
             $claim->getSelectedPayerId()
-        ))->isSelfOfInsured(0);
+        );
+        $this->prior_self_of_insured[$partnerKey] = $claimDetails->isSelfOfInsured(0);
+        $billingFacilityId = $claimDetails->billingFacilityId();
+        $billingProviderHL = $this->billing_provider_hl_id[$partnerKey];
+        $emitBillingProvider = $billingProviderHL === null
+            || $billingFacilityId !== $this->prior_billing_facility_id[$partnerKey];
+        $previousBillingProviderHL = $billingProviderHL;
 
         $segs = explode("~\n", (string) X125010837P::genX12837P(
             $claim->getPid(),
@@ -293,12 +316,19 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $edicount,
             $patSegmentCount,
             $claim->getSelectedPayerId(),
-            presentation: $this->presentation[spl_object_id($claim)] ?? null
+presentation: $this->presentation[spl_object_id($claim)] ?? null,
+billingProviderHL: $billingProviderHL,
+emitBillingProvider: $emitBillingProvider
         ));
+        if ($emitBillingProvider && $previousBillingProviderHL !== null) {
+            $this->additional_billing_provider_hl_count[$partnerKey]++;
+        }
+        $this->billing_provider_hl_id[$partnerKey] = $billingProviderHL;
+        $this->prior_billing_facility_id[$partnerKey] = $billingFacilityId;
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
-        $this->edi_counts[$claim->getPartner()] = $edicount;
+        $this->edi_counts[$partnerKey] = $edicount;
         // also for the patient segment counts
-        $this->pat_segment_counts[$claim->getPartner()] = $patSegmentCount;
+        $this->pat_segment_counts[$partnerKey] = $patSegmentCount;
         $this->appendToLog($log);
         $batch->append_claim($segs);
 

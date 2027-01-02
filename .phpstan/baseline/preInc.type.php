@@ -146,10 +146,5 @@ $ignoreErrors[] = [
     'count' => 2,
     'path' => __DIR__ . '/../../src/Billing/ParseERA.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Cannot use \\+\\+ on mixed\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Billing/X125010837P.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];
