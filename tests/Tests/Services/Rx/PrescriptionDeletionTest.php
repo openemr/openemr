@@ -57,6 +57,10 @@ final class PrescriptionDeletionTest extends TestCase
     {
         QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS prescription_deletion_fixture');
         QueryUtils::sqlStatementThrowException('DELETE FROM prescriptions WHERE patient_id = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException(
+            'DELETE lm FROM lists_medication lm INNER JOIN lists l ON l.id = lm.list_id WHERE l.pid = ?',
+            [self::PID]
+        );
         QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE pid = ?', [self::PID]);
     }
 
@@ -108,6 +112,81 @@ final class PrescriptionDeletionTest extends TestCase
 
         self::assertSame(0, $this->prescriptionCount());
         self::assertCount(1, $this->logger->records);
+    }
+
+    #[Test]
+    public function linkedMedicationIsDeletedEvenWhenTitleDiffersAndUnlinkedDuplicatesRemain(): void
+    {
+        $linkedListId = QueryUtils::sqlInsert(
+            'INSERT INTO lists (pid, type, title) VALUES (?, ?, ?)',
+            [self::PID, 'medication', ' ' . self::DRUG . ' ']
+        );
+        QueryUtils::sqlInsert(
+            'INSERT INTO lists_medication (list_id, prescription_id, usage_category_title, request_intent_title) VALUES (?, ?, ?, ?)',
+            [$linkedListId, $this->prescriptionId, '', '']
+        );
+
+        $sink = self::createStub(SinkInterface::class);
+        $this->deletion($sink)->delete($this->prescriptionId);
+
+        self::assertSame(0, $this->prescriptionCount());
+        self::assertSame(
+            ['allergy: ' . self::DRUG, 'medication: Another drug', 'medication: ' . self::DRUG],
+            $this->listEntries()
+        );
+        $remainingLinks = QueryUtils::fetchRecords(
+            'SELECT id FROM lists_medication WHERE list_id = ?',
+            [$linkedListId]
+        );
+        self::assertSame([], $remainingLinks);
+    }
+
+    #[Test]
+    public function sharedLinkedMedicationIsRelinkedWhenAnotherPrescriptionUsesTheSameDrug(): void
+    {
+        $secondPrescriptionId = QueryUtils::sqlInsert(
+            'INSERT INTO prescriptions (patient_id, drug) VALUES (?, ?)',
+            [self::PID, self::DRUG]
+        );
+        $linkedListId = QueryUtils::sqlInsert(
+            'INSERT INTO lists (pid, type, title) VALUES (?, ?, ?)',
+            [self::PID, 'medication', ' ' . self::DRUG]
+        );
+        QueryUtils::sqlInsert(
+            'INSERT INTO lists_medication (list_id, prescription_id, usage_category_title, request_intent_title) VALUES (?, ?, ?, ?)',
+            [$linkedListId, $this->prescriptionId, '', '']
+        );
+
+        $sink = self::createStub(SinkInterface::class);
+        $this->deletion($sink)->delete($this->prescriptionId);
+
+        self::assertSame(0, $this->prescriptionCount());
+        self::assertContains('medication:  ' . self::DRUG, $this->listEntries());
+        $link = QueryUtils::querySingleRow(
+            'SELECT prescription_id FROM lists_medication WHERE list_id = ?',
+            [$linkedListId]
+        );
+        self::assertIsArray($link);
+        self::assertIsNumeric($link['prescription_id']);
+        self::assertSame($secondPrescriptionId, (int) $link['prescription_id']);
+    }
+
+    #[Test]
+    public function unlinkedLegacyFallbackDeletesOnlyOneMatchingMedicationEntry(): void
+    {
+        QueryUtils::sqlInsert(
+            'INSERT INTO lists (pid, type, title) VALUES (?, ?, ?)',
+            [self::PID, 'medication', self::DRUG]
+        );
+
+        $sink = self::createStub(SinkInterface::class);
+        $this->deletion($sink)->delete($this->prescriptionId);
+
+        self::assertSame(0, $this->prescriptionCount());
+        self::assertSame(
+            ['allergy: ' . self::DRUG, 'medication: Another drug', 'medication: ' . self::DRUG],
+            $this->listEntries()
+        );
     }
 
     #[Test]

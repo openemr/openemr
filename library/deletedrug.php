@@ -21,7 +21,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Rx\PrescriptionDeletion;
 
 // ensure user has proper access
-if (!AclMain::aclCheckCore('patient', 'rx', '', 'write')) {
+if (!AclMain::aclCheckCore('patients', 'rx', '', 'write')) {
     echo xlt('ACL Administration Not Authorized');
     exit;
 }
