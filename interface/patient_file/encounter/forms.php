@@ -947,6 +947,9 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     $lbfMayPrint = is_array($lbfPolicy)
                         && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($lbfPolicy);
                 }
+            } else {
+                $lbfMayPrint = AclMain::aclCheckCore('admin', 'super')
+                    || AclMain::aclCheckCore('groups', 'glog', '', ['view', 'write']);
             }
             foreach ($result as $iter) {
                 $formdir = $iter['formdir'];

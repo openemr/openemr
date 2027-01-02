@@ -1936,6 +1936,12 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                                     $lbfPolicy = (new \OpenEMR\Services\LBF\LbfReader())->encounterPolicy($printPid, $printEncounter);
                                     $lbfMayPrint = is_array($lbfPolicy)
                                         && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($lbfPolicy);
+                                } elseif (
+                                    \OpenEMR\Services\LBF\Values::asInt($session->get('therapy_group')) > 0
+                                    && \OpenEMR\Services\LBF\Values::asInt($printEncounter) > 0
+                                ) {
+                                    $lbfMayPrint = AclMain::aclCheckCore('admin', 'super')
+                                        || AclMain::aclCheckCore('groups', 'glog', '', ['view', 'write']);
                                 }
                                 if (!$from_issue_form) {
                                     if ($lbfMayPrint) {

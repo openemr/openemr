@@ -49,11 +49,13 @@ $visitid = is_scalar($rawVisitId) ? intval($rawVisitId) : 0;
 // and this request does not change the session chart.
 if ($formid > 0) {
     $formOwner = QueryUtils::querySingleRow(
-        "SELECT pid, encounter, formdir FROM forms WHERE form_id = ? AND (formdir LIKE 'LBF%' OR formdir = 'HIS') AND deleted = 0",
+        "SELECT pid, encounter, formdir, therapy_group_id FROM forms WHERE form_id = ? AND (formdir LIKE 'LBF%' OR formdir = 'HIS') AND deleted = 0",
         [$formid]
     );
     $ownerPid = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['pid'] ?? 0) : 0;
     $ownerEncounter = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['encounter'] ?? 0) : 0;
+    $ownerGroup = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['therapy_group_id'] ?? 0) : 0;
+    $groupOwned = is_array($formOwner) && $ownerPid <= 0 && $ownerGroup > 0 && $ownerEncounter > 0;
     $reader = new \OpenEMR\Services\LBF\LbfReader();
     $layoutAllowed = true;
     if (is_array($formOwner) && !AclMain::aclCheckCore('admin', 'super')) {
@@ -64,7 +66,36 @@ if ($formid > 0) {
                 && AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value']);
         }
     }
-    if ($ownerEncounter > 0) {
+    if ($groupOwned) {
+        // Group-encounter LBF forms have no patient owner. Authorize them from the
+        // active group encounter, groups|glog, and that encounter's sensitivity and category.
+        $sessionGroup = \OpenEMR\Services\LBF\Values::asInt($session->get('therapy_group'));
+        $sessionEncounter = \OpenEMR\Services\LBF\Values::asInt($session->get('encounter'));
+        $groupRow = QueryUtils::querySingleRow(
+            "SELECT sensitivity, pc_catid FROM form_groups_encounter WHERE group_id = ? AND encounter = ?",
+            [$ownerGroup, $ownerEncounter]
+        );
+        $sensitivity = is_array($groupRow) && is_string($groupRow['sensitivity'] ?? null) ? $groupRow['sensitivity'] : '';
+        $sensitivityAllowed = $sensitivity === '' || AclMain::aclCheckCore('sensitivities', $sensitivity);
+        $categoryAllowed = true;
+        $pcCatId = is_array($groupRow) ? \OpenEMR\Services\LBF\Values::asInt($groupRow['pc_catid'] ?? 0) : 0;
+        if ($pcCatId > 0) {
+            $spec = AclMain::fetchPostCalendarCategoryACO($pcCatId);
+            if (is_string($spec) && $spec !== '') {
+                $rule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($spec);
+                $categoryAllowed = is_array($rule) && AclMain::aclCheckCore($rule['section'], $rule['value']);
+            }
+        }
+        $encounterAllowed = is_array($groupRow)
+            && $sessionGroup === $ownerGroup
+            && $sessionEncounter === $ownerEncounter
+            && (
+                AclMain::aclCheckCore('admin', 'super')
+                || AclMain::aclCheckCore('groups', 'glog', '', ['view', 'write'])
+            )
+            && $sensitivityAllowed
+            && $categoryAllowed;
+    } elseif ($ownerEncounter > 0) {
         $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
         $encounterAllowed = $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
             && is_array($policy)
@@ -86,11 +117,12 @@ if ($formid > 0) {
                 )
             );
     }
-    $demographicsAllowed = $ownerPid === \OpenEMR\Common\Session\PatientSessionUtil::getPid()
+    $demographicsAllowed = $groupOwned
+        || $ownerPid === \OpenEMR\Common\Session\PatientSessionUtil::getPid()
         || AclMain::aclCheckCore('admin', 'super')
         || AclMain::aclCheckCore('patients', 'demo');
     $mayPrint = is_array($formOwner)
-        && $ownerPid > 0
+        && ($ownerPid > 0 || $groupOwned)
         && $encounterAllowed
         && $layoutAllowed
         && $demographicsAllowed;
