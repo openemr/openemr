@@ -75,6 +75,32 @@ final class LabOrderParentReferenceIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function explicitNullComponentsAreTreatedAsEmpty(): void
+    {
+        foreach (['""', '""^""', '1^""'] as $obr29) {
+            $reference = self::reference($obr29);
+
+            $this->assertSame('', $reference->parentReportKey(), "OBR-29 '$obr29' has no report key");
+            $this->assertNull(
+                $reference->unresolvedParentError(parentFound: false, hasOwnOrderNumber: false),
+                "OBR-29 '$obr29' is not a parent reference"
+            );
+        }
+
+        $emptyResultKey = self::reference('1^PARENT', '')->parentResultKey();
+        foreach (['', '""', '""^""'] as $obr26) {
+            $reference = self::reference('1^PARENT', $obr26);
+
+            $this->assertSame('PARENT', $reference->parentReportKey());
+            $this->assertSame(
+                $emptyResultKey,
+                $reference->parentResultKey(),
+                "OBR-26 '$obr26' matches an empty parent result"
+            );
+        }
+    }
+
+    #[Test]
     public function missingParentIsAnErrorOnlyWithoutOwnOrder(): void
     {
         $reference = self::reference('1^FILL-PARENT', '1^1');

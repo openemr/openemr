@@ -379,6 +379,17 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function explicitNullOrderNumbersDoNotKeyOrdersOnLiteralNull(): void
+    {
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '""', '""'));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '111', '""', '""'));
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'Each report with explicit null order numbers gets its own order');
+        $this->assertSame(0, $this->orderCountKeyedOn(self::FIRST_PUBPID, '""'), 'An explicit null OBR-3 must not become a control ID');
+        $this->assertSame(['110', '111'], $this->resultsForPatient(self::FIRST_PUBPID));
+    }
+
+    #[Test]
     public function explicitNullPv119IsNotStoredAsPatientAccount(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-ACCOUNT-NULL-VISIT', null, '""'));

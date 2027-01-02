@@ -35,6 +35,7 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
             'empty placer and filler' => ['', '', null, null],
             'explicit null placer and filler' => ['""', '""', null, null],
             'explicit null placer with assigning authority' => ['""^LAB', 'FILL-0001', null, 'FILL-0001'],
+            'explicit null filler with assigning authority' => ['4410023', '""^LAB', '4410023', null],
             'all-zero placer' => ['0', 'FILL-0001', null, 'FILL-0001'],
             'all-zero placer with padding' => ['0000', 'FILL-0001', null, 'FILL-0001'],
             'a placer with a non-zero character' => ['000A', 'FILL-0001', '000A', 'FILL-0001'],

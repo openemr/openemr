@@ -1031,11 +1031,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $in_procedure_name = $tmp[4];
                 }
             }
-            // Filler identifier is supposed to be unique for each incoming report.
-            $in_filler_id = $a[3];
             // The placer and filler identifiers are the first component of
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
+            // Filler identifier is supposed to be unique for each incoming report.
+            $in_filler_id = $obrIdentifiers->fillerOrderNumber ?? '';
             if ($direction == 'R') {
                 $hasOwnOrderNumber = $obrIdentifiers->hasPlacerOrderNumber();
                 if ($hasOwnOrderNumber) {
@@ -1128,7 +1128,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 // sends one. The filler ID (OBR-3) changes with each report. An
                 // OBR-2 whose ID component is empty or all zeros is a placeholder.
                 $placer_order_id = trim($a[2] ?? '');
-                $filler_order_id = $a[3] ?? '';
+                $filler_order_id = $obrIdentifiers->fillerOrderNumber ?? '';
                 $has_placer = $obrIdentifiers->hasPlacerOrderNumber();
                 $external_order_id = $has_placer ? $placer_order_id : $filler_order_id;
                 $porow = false;
@@ -1227,7 +1227,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $datetime_report = rhl7DateTime($a[22]);
                     $encounter_id = 0;
                     $provider_id = 0;
-                    $external_id = rhl7Text($a[3]) ?? null;
+                    $external_id = rhl7Text($filler_order_id);
                     // Look for the most recent encounter within 30 days of the report date.
                     $encrow = sqlQuery(
                         "SELECT encounter FROM form_encounter WHERE " .

@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\ProcedureOrder;
 
+use OpenEMR\Common\Hl7\Hl7Field;
+
 final readonly class LabOrderParentReference
 {
     private function __construct(
@@ -47,19 +49,24 @@ final readonly class LabOrderParentReference
         $parentReportKey = str_replace(
             $escapeCharacter,
             $componentSeparator,
-            $reportParts[1] ?? ''
+            Hl7Field::firstComponent($reportParts[1] ?? '', $componentSeparator)
         );
         if ($parentReportKey === '') {
             return new self(false, '', '');
         }
 
         $resultParts = explode($componentSeparator, $obr26Field);
+        $parentResultIdentifier = str_replace(
+            $escapeCharacter,
+            $componentSeparator,
+            Hl7Field::firstComponent($resultParts[0] ?? '', $componentSeparator)
+        );
+        $parentResultSubId = Hl7Field::firstComponent($resultParts[1] ?? '', $componentSeparator);
 
         return new self(
             true,
             $parentReportKey,
-            str_replace($escapeCharacter, $componentSeparator, $resultParts[0])
-                . $fieldSeparator . ($resultParts[1] ?? ''),
+            $parentResultIdentifier . $fieldSeparator . $parentResultSubId,
         );
     }
 
