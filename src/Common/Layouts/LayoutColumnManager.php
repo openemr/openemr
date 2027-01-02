@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Layouts;
 
+use Composer\Pcre\Preg;
 use InvalidArgumentException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -38,7 +39,7 @@ final readonly class LayoutColumnManager
             return;
         }
 
-        if (preg_match('/\A[a-zA-Z0-9_]+\z/', $fieldId) !== 1) {
+        if (Preg::match('/\A[a-zA-Z0-9_]+\z/', $fieldId) !== 1) {
             throw new InvalidArgumentException('Invalid layout field ID');
         }
         $table = QueryUtils::escapeTableName($tableName);
