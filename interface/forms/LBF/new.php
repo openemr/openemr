@@ -172,6 +172,10 @@ if (!$patientPortalSession && $formid > 0) {
 }
 
 $visitid = (int)(InputString::isBlank(CurrentRequest::get()->query, 'visitid') ? $encounter : InputString::of(CurrentRequest::get()->query, 'visitid'));
+if (!$patientPortalSession) {
+    // The visit's own values are shown and saved too, and it need not be the form's encounter.
+    (new EncounterSensitivityGuard())->requireMayOpen($pid, $visitid);
+}
 
 // If necessary get the encounter from the forms table entry for this form.
 if ($formid && !$visitid && $is_core) {
@@ -260,6 +264,8 @@ if (
     !empty($_POST['bn_save_close'])
 ) {
     CsrfUtils::checkCsrfInput(INPUT_POST, session: $session, dieOnFail: true);
+    // A locked document ends auditing from the Portal Dashboard, as it does for questionnaires. In the
+    // patient's chart the form stays an ordinary encounter form.
     if ($auditForm?->locked === true) {
         AccessDeniedHelper::deny('LBF/new.php: the portal document holding this form is locked');
     }

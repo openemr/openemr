@@ -144,6 +144,30 @@ final class LayoutFormPageTest extends TestCase
     }
 
     #[Test]
+    public function theVisitAFormIsOpenedWithNeedsItsSensitivityToo(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $pid = $this->addPatient($admin, $token);
+        $high = $this->addEncounter($admin, $token, 'high');
+        $normal = $this->addEncounter($admin, $token, 'normal');
+        $id = $this->addForm($admin, $token);
+        [$clinician, $clinicianToken] = $this->signIn($this->addClinician($admin, $token), self::CLINICIAN_PASSWORD);
+        $this->openEncounter($clinician, $clinicianToken, $pid, $normal);
+
+        $this->assertHolds($this->view($clinician, $id, ['visitid' => $normal]), self::FIRST, 'the open visit');
+        foreach (['a saved form' => $id, 'a new form' => '0'] as $name => $form) {
+            $this->assertRefused($this->view($clinician, $form, ['visitid' => $high]), 403, self::FIRST, $name);
+            $this->assertRefused($this->save($clinician, $clinicianToken, $form, self::CHANGE, ['visitid' => $high]), 403, self::FIRST, 'a save of ' . $name);
+        }
+        $this->assertHolds($this->view($admin, $id, ['visitid' => $high]), self::FIRST, 'a user with the sensitivity');
+
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $own = $this->addForm($admin, $token);
+        $this->assertRefused($this->view($admin, $own, ['visitid' => $normal]), 403, self::FIRST, "another patient's visit");
+    }
+
+    #[Test]
     public function aPortalDocumentsFormOpensAndSavesWithoutItsPatientsChart(): void
     {
         $dashboard = ['formOrigin' => '1'];
