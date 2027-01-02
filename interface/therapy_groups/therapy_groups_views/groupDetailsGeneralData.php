@@ -245,7 +245,6 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
     parent.left_nav.setTherapyGroup(<?php echo js_escape($groupData['group_id'])?>, <?php echo js_escape($groupData['group_name'])?>);
     top.restoreSession();
-    // Load the past encounters frame without pulling focus from the group page.
     parent.left_nav.loadFrame('enc2', 'RBot', 'patient_file/history/encounters.php', false);
     $(parent.Title.document.getElementById('clear_active')).hide();
     /* show the encounters menu in the title menu (code like interface/forms/newGroupEncounter/save.php) */
