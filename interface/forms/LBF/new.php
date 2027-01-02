@@ -345,18 +345,19 @@ if (
     $my_form_id = $formid ?: $newid;
 
     // If there is an issue ID, update it in the forms table entry.
-    if ($formid && isset($_POST['form_issue_id'])) {
+    $postedHeaderIds = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+    if ($formid && array_key_exists('form_issue_id', $postedHeaderIds)) {
         sqlStatement(
             "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_issue_id'], $formname, $my_form_id]
+            [$postedHeaderIds['form_issue_id'], $formname, $my_form_id]
         );
     }
 
     // If there is a provider ID, update it in the forms table entry.
-    if ($formid && isset($_POST['form_provider_id'])) {
+    if ($formid && array_key_exists('form_provider_id', $postedHeaderIds)) {
         sqlStatement(
             "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_provider_id'], $formname, $my_form_id]
+            [$postedHeaderIds['form_provider_id'], $formname, $my_form_id]
         );
     }
 
