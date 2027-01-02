@@ -316,14 +316,14 @@ class UuidRegistry
             );
         }
         $row = QueryUtils::querySingleRow(
-            'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+            'SELECT * FROM ' . QueryUtils::escapeTableName($tableName) . ' WHERE BINARY `' . $idColumn . '` = ?',
             [$idValue],
             false
         );
         if (is_array($row) && ($row['uuid'] === null || $row['uuid'] === '' || $row['uuid'] === str_repeat("\0", 16))) {
             self::createMissingUuidForRow($tableName, $idColumn, $idValue);
             $row = QueryUtils::querySingleRow(
-                'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+                'SELECT * FROM ' . QueryUtils::escapeTableName($tableName) . ' WHERE BINARY `' . $idColumn . '` = ?',
                 [$idValue],
                 false
             );
@@ -478,7 +478,7 @@ class UuidRegistry
                 $sqlColumns = array_map(fn($u): string => '`uuid` = ?', $uuids);
                 $sqlWhere = implode(" OR ", $sqlColumns);
                 // If using $this->table_name, then ensure uuid is unique in that table
-                $dbUUIDs =  QueryUtils::fetchRecordsNoLog("SELECT `uuid` FROM `" . $this->table_name . "` WHERE " . $sqlWhere, $uuids);
+                $dbUUIDs = QueryUtils::fetchRecordsNoLog("SELECT `uuid` FROM " . QueryUtils::escapeTableName($this->table_name) . " WHERE " . $sqlWhere, $uuids);
             } elseif ($this->document_drive === 1) {
                 $sqlColumns = array_map(fn($u): string => '`drive_uuid` = ?', $uuids);
                 $sqlWhere = implode(" OR ", $sqlColumns);
@@ -575,10 +575,10 @@ class UuidRegistry
         $query = "SELECT " . implode(",", $columnsQtwo) . "
         FROM
           (SELECT " . implode(",", $columns) . "
-          FROM `" . $this->table_name . "`
+          FROM " . QueryUtils::escapeTableName($this->table_name) . "
           WHERE `uuid` IS NOT NULL AND `uuid` != '' AND `uuid` != '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'
           GROUP BY " . implode(",", $columns) . ") AS `q1`
-        RIGHT OUTER JOIN `" . $this->table_name . "` as `q2`
+        RIGHT OUTER JOIN " . QueryUtils::escapeTableName($this->table_name) . " as `q2`
         ON " . implode(" AND ", $columnsOn) . "
         WHERE " . implode(" AND ", $columnsWhere) . "
         GROUP BY " . implode(",", $columnsQtwo) . "
@@ -590,7 +590,7 @@ class UuidRegistry
         if ($number > 0) {
             $batchUUids = $this->getUnusedUuidBatch($number);
             $this->insertUuidsIntoRegistry($batchUUids);
-            $sqlUpdate = "UPDATE `" . $this->table_name . "` SET `uuid` = ? WHERE " .
+            $sqlUpdate = "UPDATE " . QueryUtils::escapeTableName($this->table_name) . " SET `uuid` = ? WHERE " .
                 implode(" AND ", array_map(fn($col): string => "`$col` = ? ", $this->table_vertical));
             while ($row = QueryUtils::fetchArrayFromResultSet($groupsWithoutUuid)) {
                 $mappedValues = array_map(fn($col): mixed => $row[$col], $this->table_vertical);
@@ -621,10 +621,10 @@ class UuidRegistry
         $query = "SELECT " . implode(",", $columnsQtwo) . "
         FROM
           (SELECT " . implode(",", $columns) . "
-          FROM `" . $this->table_name . "`
+          FROM " . QueryUtils::escapeTableName($this->table_name) . "
           WHERE `uuid` IS NULL OR `uuid` = '' OR `uuid` = '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'
           GROUP BY " . implode(",", $columns) . ") AS `q1`
-        INNER JOIN `" . $this->table_name . "` as `q2`
+        INNER JOIN " . QueryUtils::escapeTableName($this->table_name) . " as `q2`
         ON " . implode(" AND ", $columnsOn) . "
         WHERE `q2`.`uuid` IS NOT NULL AND `q2`.`uuid` != '' AND `q2`.`uuid` != '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'
         GROUP BY " . implode(",", $columnsQtwo) . "
@@ -634,7 +634,7 @@ class UuidRegistry
 
         // populate the groups with the already existent uuids
         if ($number > 0) {
-            $sqlUpdate = "UPDATE `" . $this->table_name . "` SET `uuid` = ? WHERE " .
+            $sqlUpdate = "UPDATE " . QueryUtils::escapeTableName($this->table_name) . " SET `uuid` = ? WHERE " .
                 implode(" AND ", array_map(fn($col): string => "`$col` = ? ", $this->table_vertical));
             while ($row = QueryUtils::fetchArrayFromResultSet($groupsWithoutUuid)) {
                 $mappedValues = array_map(fn($col): mixed => $row[$col], array_merge(['uuid'], $this->table_vertical));
