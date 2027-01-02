@@ -14,6 +14,7 @@ namespace OpenEMR\Modules\FaxSMS\Controllers;
 
 require_once(__DIR__ . "/../../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -24,8 +25,11 @@ $serviceType = 'voice';
 AppDispatch::setModuleType($serviceType);
 // kick off app endpoints controller
 $clientApp = AppDispatch::getApiService($serviceType);
-if (!$clientApp->verifyAcl()) {
-    die("<h3>" . xlt("Not Authorised!") . "</h3>");
+if (!$clientApp instanceof AppDispatch) {
+    die("<h3>" . xlt("Service unavailable.") . "</h3>");
+}
+if (!$clientApp->canManageCredentials()) {
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for admin/docs: Setup Credentials', xl('Setup Credentials'));
 }
 $c = $clientApp->getCredentials();
 $credEnableEvents = is_array($c) ? ($c['enable_events'] ?? null) : null;

@@ -8,7 +8,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -478,8 +478,27 @@ abstract class AppDispatch
         return $authUser;
     }
 
+    /**
+     * Whether the user may open and save the credentials the setup pages load.
+     * Users manage an account of their own. The shared account, the primary
+     * user's and any other user's take the Setup Services permission.
+     */
+    public function canManageCredentials(): bool
+    {
+        $userId = $this->getSession('authUserID');
+        $owner = $this->resolveCredentialOwner();
+        if ($owner > 0 && is_numeric($userId) && (int)$userId === $owner) {
+            return true;
+        }
+
+        return $this->verifyAcl('admin', 'docs');
+    }
+
     protected function saveSetup(array $setup = []): string
     {
+        if (!$this->canManageCredentials()) {
+            AccessDeniedHelper::deny('ACL check failed for admin/docs: save account credentials');
+        }
         if (empty($setup)) {
             $setup = $this->buildSetupFromRequest();
         }
@@ -593,14 +612,20 @@ abstract class AppDispatch
         return $service->getVendorKey() ?: null;
     }
 
-    public function getEmailSetup(): mixed
+    /**
+     * @return array<mixed>
+     */
+    public function getEmailSetup(): array
     {
         $this->authUser = $this->resolveCredentialOwner(false);
 
         return $this->credentialsRepository()->loadEmailSetup($this->authUser);
     }
 
-    public function saveEmailSetup($credentials): void
+    /**
+     * @param array<mixed> $credentials
+     */
+    public function saveEmailSetup(array $credentials): void
     {
         $this->authUser = $this->resolveCredentialOwner(false);
 

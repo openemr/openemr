@@ -78,8 +78,8 @@ final class BackgroundReminderTask
             ? $client->getEmailSetup()
             : $client->getCredentials();
 
-        // getCredentials() / getEmailSetup() are typed `mixed` because the
-        // various vendor clients return their own credential shapes.
+        // getCredentials() is typed `mixed` because the various vendor
+        // clients return their own credential shapes.
         // Narrow defensively so a misconfigured credential row can't
         // smuggle non-scalar junk through.
         $credentialsArray = is_array($credentials) ? $credentials : [];
