@@ -40,6 +40,8 @@ $session->set('site_id', 'default');
 $session->set('authorized', 1);
 $session->set('userauthorized', 1);
 OpenEMR\Common\Csrf\CsrfUtils::setupCsrfKey($session);
+// The page saves a payment only for a patient whose payment page was opened in this session.
+OpenEMR\PaymentProcessing\PaymentPagePatients::add((int) $patientId);
 
 $_POST = [
     'form_save' => 'Save',
