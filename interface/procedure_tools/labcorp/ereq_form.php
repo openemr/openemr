@@ -24,6 +24,7 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Services\ProcedureOrder\RequisitionClinicalInformation;
 use OpenEMR\Services\ProcedureOrder\RequisitionException;
 use OpenEMR\Services\ProcedureOrder\RequisitionFiling;
+use OpenEMR\Services\Storage\CacheDirectory;
 
 /**
  * @param int|string $pid
@@ -45,7 +46,7 @@ STYLES;
     $lc_2d = $barcodeobj->getBarcodePngData(4, 4, array(0,0,0));
     $lc_2d = "data:image/png;base64," . base64_encode($lc_2d);*/
     try {
-        $mpdf = new mPDF();
+        $mpdf = new mPDF(['tempDir' => (new CacheDirectory())->for('openemr-mpdf')]);
         $pdfContent = '<!DOCTYPE html>';
         $pdfContent .= '<html lang="en">';
         $pdfContent .= '<head></head>';
