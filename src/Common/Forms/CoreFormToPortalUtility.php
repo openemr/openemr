@@ -106,21 +106,60 @@ class CoreFormToPortalUtility
      */
     public static function questionnaireDocumentForm(int $formId): ?QuestionnaireDocumentForm
     {
+        return self::documentForm(
+            $formId,
+            'questionnaire_assessments',
+            '/interface/forms/questionnaire_assessments/questionnaire_assessments.php',
+        );
+    }
+
+    /**
+     * The portal document's layout-based form (LBF or HIS), if a document holds it, by the same
+     * rules as questionnaireDocumentForm(). Every layout shares one page, so the document's frame
+     * must also name this one.
+     */
+    public static function layoutDocumentForm(int $formId, string $formName): ?QuestionnaireDocumentForm
+    {
+        return self::documentForm($formId, $formName, '/interface/forms/LBF/new.php', $formName);
+    }
+
+    /**
+     * @param string  $page     the end of the path of the page the document's frame shows
+     * @param ?string $formName the `formname` in that frame's URL; null accepts any
+     */
+    private static function documentForm(
+        int $formId,
+        string $formDir,
+        string $page,
+        ?string $formName = null,
+    ): ?QuestionnaireDocumentForm {
         if ($formId <= 0) {
             return null;
         }
         $rows = QueryUtils::fetchRecords(
-            'SELECT od.pid, od.template_data, od.denial_reason, f.encounter FROM `onsite_documents` AS od'
-            . " JOIN `forms` AS f ON f.form_id = od.encounter AND f.formdir = 'questionnaire_assessments'"
-            . ' AND f.pid = od.pid AND f.deleted = 0'
-            . ' WHERE od.encounter = ?',
-            [$formId]
+            <<<'SQL'
+            SELECT
+                od.pid,
+                od.template_data,
+                od.denial_reason,
+                f.encounter
+            FROM onsite_documents AS od
+            JOIN
+                forms AS f
+                ON
+                    f.form_id = od.encounter
+                    AND f.formdir = ?
+                    AND f.pid = od.pid
+                    AND f.deleted = 0
+            WHERE od.encounter = ?
+            SQL,
+            [$formDir, $formId]
         );
         $found = null;
         $locked = false;
         foreach ($rows as $row) {
             $pid = self::positiveInt($row['pid'] ?? null);
-            if ($pid === null || !self::embedsQuestionnaireForm($row['template_data'] ?? null)) {
+            if ($pid === null || !self::embedsForm($row['template_data'] ?? null, $page, $formName)) {
                 continue;
             }
             $found ??= ['pid' => $pid, 'encounter' => self::positiveInt($row['encounter'] ?? null) ?? 0];
@@ -137,10 +176,10 @@ class CoreFormToPortalUtility
     }
 
     /**
-     * Did the document save a questionnaire_assessments frame? template_data is the JSON list of
+     * Did the document save a frame that shows this page? template_data is the JSON list of
      * {name, value} elements the document page saves; encounterForm is its embedded frame's src.
      */
-    private static function embedsQuestionnaireForm(mixed $templateData): bool
+    private static function embedsForm(mixed $templateData, string $page, ?string $formName): bool
     {
         if (!is_string($templateData) || $templateData === '') {
             return false;
@@ -154,8 +193,11 @@ class CoreFormToPortalUtility
                 continue;
             }
             $path = parse_url($element['value'], PHP_URL_PATH);
-            return is_string($path)
-                && str_ends_with($path, '/interface/forms/questionnaire_assessments/questionnaire_assessments.php');
+            if (!is_string($path) || !str_ends_with($path, $page)) {
+                return false;
+            }
+            parse_str((string) parse_url($element['value'], PHP_URL_QUERY), $query);
+            return $formName === null || ($query['formname'] ?? null) === $formName;
         }
         return false;
     }

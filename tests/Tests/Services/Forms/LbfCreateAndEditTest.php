@@ -315,11 +315,10 @@ class LbfCreateAndEditTest extends TestCase
      */
     private function openForm(CookieJar $cookies, array $fields, int $formId = 0): string
     {
-        return $this->request(
-            $cookies,
-            $this->appBase() . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
-            $fields
-        );
+        $url = $this->appBase() . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId;
+        $page = $this->request($cookies, $url);
+
+        return $this->request($cookies, $url, $fields + ['csrf_token_form' => $this->token($page)]);
     }
 
     /**
