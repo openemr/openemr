@@ -1,0 +1,37 @@
+{#
+ * Globals save result alert, optional frame reload, and redirect.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<div id="globals-save-result"
+     hidden
+     data-alert="{{ alertText|default('')|attr }}"
+     data-redirect="{{ redirectUrl|attr }}"
+     data-reload-frames="{{ reloadFrames|default(false) ? '1' : '0' }}"></div>
+<script>
+(function () {
+    var el = document.getElementById('globals-save-result');
+    if (!el) {
+        return;
+    }
+    if (el.dataset.alert) {
+        alert(el.dataset.alert);
+    }
+    if (el.dataset.reloadFrames === '1' && parent.left_nav && parent.left_nav.location) {
+        parent.left_nav.location.reload();
+        parent.Title.location.reload();
+        if (self.name === 'RTop') {
+            parent.RBot.location.reload();
+        } else {
+            parent.RTop.location.reload();
+        }
+    }
+    if (el.dataset.redirect) {
+        self.location.href = el.dataset.redirect;
+    }
+})();
+</script>

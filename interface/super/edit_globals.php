@@ -33,9 +33,11 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Storage\CouchDB;
@@ -43,6 +45,7 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
+use OpenEMR\Services\Globals\GlobalsSaveGuard;
 use OpenEMR\Services\Globals\UserSettingsService;
 use Ramsey\Uuid\Uuid;
 
@@ -178,17 +181,32 @@ function checkBackgroundServices(): void
 <html>
 <head>
     <?php
+    $saveHandled = false;
+
     // If we are saving user_specific globals.
     //
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && $userMode) {
+        $saveHandled = true;
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+        $postedUserGlobals = CurrentRequest::get()->request;
+        $rawUserGlobalIdMap = InputString::of($postedUserGlobals, 'global_id_map');
+        $userGlobalIdMap = GlobalsSaveGuard::decodeGlobalIdMap($rawUserGlobalIdMap);
+        $userTruncated = $postedUserGlobals->has('global_id_map_expected') && $userGlobalIdMap === null;
+        $userHasLegacyIds = $userGlobalIdMap === null && GlobalsSaveGuard::hasPostedGlobalIds($postedUserGlobals->keys());
         $i = 0;
+        $userSkippedMismatches = 0;
         $authUserID = $session->get('authUserID');
-        foreach ($GLOBALS_METADATA as $grpname => $grparr) {
+        foreach ($userTruncated ? [] : $GLOBALS_METADATA as $grpname => $grparr) {
             if (in_array($grpname, $USER_SPECIFIC_TABS)) {
                 foreach ($grparr as $fldid => $fldarr) {
                     if (in_array($fldid, $USER_SPECIFIC_GLOBALS)) {
+                        $postedId = $userGlobalIdMap !== null ? ($userGlobalIdMap[$i] ?? null) : InputString::of($postedUserGlobals, "global_id_$i");
+                        if (!GlobalsSaveGuard::postedGlobalIdMatches((string) $fldid, $postedId, $userGlobalIdMap !== null || $userHasLegacyIds)) {
+                            ++$userSkippedMismatches;
+                            ++$i;
+                            continue;
+                        }
                         [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                         $label = "global:" . $fldid;
                         if ($fldtype == "encrypted") {
@@ -227,18 +245,17 @@ function checkBackgroundServices(): void
             }
         }
 
-        echo "<script>";
-        echo "if (parent.left_nav.location) {";
-        echo "  parent.left_nav.location.reload();";
-        echo "  parent.Title.location.reload();";
-        echo "  if(self.name=='RTop'){";
-        echo "  parent.RBot.location.reload();";
-        echo "  }else{";
-        echo "  parent.RTop.location.reload();";
-        echo "  }";
-        echo "}";
-        echo "self.location.href='edit_globals.php?mode=user&unique=yes';";
-        echo "</script>";
+        $userAlertText = '';
+        if ($userTruncated) {
+            $userAlertText = xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).');
+        } elseif ($userSkippedMismatches > 0) {
+            $userAlertText = xl('Some settings were not saved because they no longer matched the form. Enter those settings again.');
+        }
+        echo ServiceContainer::getTwig()->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => $userAlertText,
+            'redirectUrl' => 'edit_globals.php?mode=user&unique=yes',
+            'reloadFrames' => !$userTruncated,
+        ]);
     }
     ?>
 
@@ -246,123 +263,155 @@ function checkBackgroundServices(): void
     // If we are saving main globals.
     //
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && !$userMode) {
+        $saveHandled = true;
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-        // Aug 22, 2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
-        // Check the current status of Audit Logging
-        $auditLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('enable_auditlog');
-        $forceBreakglassLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('gbl_force_log_breakglass');
-
-        /*
-         * Compare form values with old database values.
-         * Only save if values differ. Improves speed.
-         */
-
-        // Get all the globals from DB
-        $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
         $postedGlobals = CurrentRequest::get()->request;
-        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
-            $i = 0;
-            foreach ($GLOBALS_METADATA as $grparr) {
-                foreach ($grparr as $fldid => $fldarr) {
-                    [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
+        $rawGlobalIdMap = InputString::of($postedGlobals, 'global_id_map');
+        $globalIdMap = GlobalsSaveGuard::decodeGlobalIdMap($rawGlobalIdMap);
+        $globalsTruncated = $postedGlobals->has('global_id_map_expected') && $globalIdMap === null;
+        $skippedMismatches = 0;
+        $hasPostedGlobalIds = $globalIdMap === null && GlobalsSaveGuard::hasPostedGlobalIds($postedGlobals->keys());
+
+        if (!$globalsTruncated) {
+            // Aug 22, 2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
+            // Check the current status of Audit Logging
+            $auditLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('enable_auditlog');
+            $forceBreakglassLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('gbl_force_log_breakglass');
+
+            /*
+             * Compare form values with old database values.
+             * Only save if values differ. Improves speed.
+             */
+
+            // Get all the globals from DB
+            $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
+            QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalIdMap, $hasPostedGlobalIds, &$skippedMismatches): void {
+                $i = 0;
+                foreach ($GLOBALS_METADATA as $grparr) {
+                    foreach ($grparr as $fldid => $fldarr) {
+                        $postedId = $globalIdMap !== null ? ($globalIdMap[$i] ?? null) : InputString::of($postedGlobals, "global_id_$i");
+                        if (!GlobalsSaveGuard::postedGlobalIdMatches((string) $fldid, $postedId, $globalIdMap !== null || $hasPostedGlobalIds)) {
+                            ++$skippedMismatches;
+                            ++$i;
+                            continue;
+                        }
+                        [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                     /* Multiple choice fields - do not compare , overwrite */
-                    if (!is_array($fldtype) && str_starts_with((string)$fldtype, 'm_')) {
-                        if ($postedGlobals->has("form_$i")) {
-                            $fldindex = 0;
+                        if (!is_array($fldtype) && str_starts_with((string)$fldtype, 'm_')) {
+                            if ($postedGlobals->has("form_$i")) {
+                                $fldindex = 0;
 
-                            sqlStatement("DELETE FROM globals WHERE gl_name = ?", [$fldid]);
+                                sqlStatement("DELETE FROM globals WHERE gl_name = ?", [$fldid]);
 
-                            foreach ($postedGlobals->all("form_$i") as $fldvalue) {
-                                $fldvalue = trim((string)$fldvalue);
-                                sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?,?,?)', [$fldid, $fldindex, $fldvalue]);
-                                ++$fldindex;
-                            }
-                        }
-                    } else {
-                        /* check value of single field. Don't update if the database holds the same value */
-                        $fldvalue = trim($postedGlobals->getString("form_$i"));
-
-                        if ($fldtype == 'encrypted') {
-                            $fldvalue = empty(trim($fldvalue)) ? '' : $cryptoGen->encryptForDatabase($fldvalue);
-                        } elseif ($fldtype == 'encrypted_hash') {
-                            $tmpValue = trim($fldvalue);
-                            if (empty($tmpValue)) {
-                                $fldvalue = '';
-                            } else {
-                                if (!AuthHash::hashValid($tmpValue)) {
-                                    // a new value has been inputted, so create the hash that will then be stored
-                                    $tmpValue = (new AuthHash())->passwordHash($tmpValue);
+                                foreach ($postedGlobals->all("form_$i") as $fldvalue) {
+                                    $fldvalue = trim((string)$fldvalue);
+                                    sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?,?,?)', [$fldid, $fldindex, $fldvalue]);
+                                    ++$fldindex;
                                 }
-                                $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
                             }
-                        }
+                        } else {
+                            /* check value of single field. Don't update if the database holds the same value */
+                            $fldvalue = trim($postedGlobals->getString("form_$i"));
 
-                        // An encrypted value that could not be decrypted was shown empty;
-                        // leaving it empty keeps the stored value rather than clearing it.
-                        $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
-                            $fldtype,
-                            $fldvalue,
-                            $postedGlobals->getString(EncryptedGlobalValue::undecryptableFieldName($i))
-                        );
+                            if ($fldtype == 'encrypted') {
+                                $fldvalue = empty(trim($fldvalue)) ? '' : $cryptoGen->encryptForDatabase($fldvalue);
+                            } elseif ($fldtype == 'encrypted_hash') {
+                                $tmpValue = trim($fldvalue);
+                                if (empty($tmpValue)) {
+                                    $fldvalue = '';
+                                } else {
+                                    if (!AuthHash::hashValid($tmpValue)) {
+                                        // a new value has been inputted, so create the hash that will then be stored
+                                        $tmpValue = (new AuthHash())->passwordHash($tmpValue);
+                                    }
+                                    $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
+                                }
+                            }
 
-                        // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
-                        if (
-                            !$keepUndecryptable
-                            &&
-                            (
+                            // An encrypted value that could not be decrypted was shown empty;
+                            // leaving it empty keeps the stored value rather than clearing it.
+                            $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
+                                $fldtype,
+                                $fldvalue,
+                                $postedGlobals->getString(EncryptedGlobalValue::undecryptableFieldName($i))
+                            );
+
+                            // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
+                            if (
+                                !$keepUndecryptable
+                                &&
+                                (
                                 !isset($old_globals[$fldid]) // if the key not found in database - update database
                                 ||
                                 (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
-                            )
-                        ) {
-                            // special treatment for some vars
-                            if ($fldid == 'first_day_week') {
-                                // update PostCalendar config as well
-                                sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
+                                )
+                            ) {
+                                // special treatment for some vars
+                                if ($fldid == 'first_day_week') {
+                                    // update PostCalendar config as well
+                                    sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
+                                }
+
+                                // Replace old values
+                                sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
+                                sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
                             }
-
-                            // Replace old values
-                            sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
-                            sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
-                        } else {
-                            // error_log("No need to update $fldid");
                         }
+
+                        ++$i;
                     }
-
-                    ++$i;
                 }
-            }
-        });
+            });
 
-        checkCreateCDB();
-        checkBackgroundServices();
+            checkCreateCDB();
+            checkBackgroundServices();
 
         // July 1, 2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
         // If Audit Logging status has changed, log it.
-        $auditLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'enable_auditlog'");
-        $auditLogStatusFieldNew = $auditLogStatusNew['gl_value'];
-        if ($auditLogStatusFieldOld != $auditLogStatusFieldNew) {
-            EventAuditLogger::getInstance()->auditSQLAuditTamper('enable_auditlog', $auditLogStatusFieldNew);
-        }
-        $forceBreakglassLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'gbl_force_log_breakglass'");
-        $forceBreakglassLogStatusFieldNew = $forceBreakglassLogStatusNew['gl_value'];
-        if ($forceBreakglassLogStatusFieldOld != $forceBreakglassLogStatusFieldNew) {
-            EventAuditLogger::getInstance()->auditSQLAuditTamper('gbl_force_log_breakglass', $forceBreakglassLogStatusFieldNew);
+            $auditLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'enable_auditlog'");
+            $auditLogStatusFieldNew = $auditLogStatusNew['gl_value'];
+            if ($auditLogStatusFieldOld != $auditLogStatusFieldNew) {
+                EventAuditLogger::getInstance()->auditSQLAuditTamper('enable_auditlog', $auditLogStatusFieldNew);
+            }
+            $forceBreakglassLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'gbl_force_log_breakglass'");
+            $forceBreakglassLogStatusFieldNew = $forceBreakglassLogStatusNew['gl_value'];
+            if ($forceBreakglassLogStatusFieldOld != $forceBreakglassLogStatusFieldNew) {
+                EventAuditLogger::getInstance()->auditSQLAuditTamper('gbl_force_log_breakglass', $forceBreakglassLogStatusFieldNew);
+            }
         }
 
-        echo "<script>";
-        echo "if (parent.left_nav.location) {";
-        echo "  parent.left_nav.location.reload();";
-        echo "  parent.Title.location.reload();";
-        echo "  if(self.name=='RTop'){";
-        echo "  parent.RBot.location.reload();";
-        echo "  }else{";
-        echo "  parent.RTop.location.reload();";
-        echo "  }";
-        echo "}";
-        echo "self.location.href='edit_globals.php?unique=yes';";
-        echo "</script>";
+        $mainAlertText = '';
+        if ($globalsTruncated) {
+            $mainAlertText = xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).');
+        } elseif ($skippedMismatches > 0) {
+            $mainAlertText = xl('Some settings were not saved because they no longer matched the form. Enter those settings again.');
+        }
+        echo ServiceContainer::getTwig()->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => $mainAlertText,
+            'redirectUrl' => 'edit_globals.php?unique=yes',
+            'reloadFrames' => !$globalsTruncated,
+        ]);
+    }
+
+    $currentRequest = CurrentRequest::get();
+    $postedRequest = $currentRequest->request;
+    if (
+        !$saveHandled
+        && $currentRequest->isMethod('POST')
+        && !$postedRequest->has('form_search')
+        && GlobalsSaveGuard::isTruncatedGlobalPost(
+            $postedRequest->has('global_id_map_expected'),
+            InputString::of($postedRequest, 'global_id_map')
+        )
+    ) {
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        $redirectUrl = $userMode ? 'edit_globals.php?mode=user&unique=yes' : 'edit_globals.php?unique=yes';
+        $twig = ServiceContainer::getTwig();
+        echo $twig->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).'),
+            'redirectUrl' => $redirectUrl,
+        ]);
     }
 
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
@@ -492,7 +541,8 @@ function checkBackgroundServices(): void
                 <?php } else { ?>
                     <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php' onsubmit='return top.restoreSession()'>
                 <?php } ?>
-                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
+                        <?php $renderedGlobalIds = []; ?>
+                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" /><?php echo ServiceContainer::getTwig()->render('super/edit_globals_expected_input.html.twig'); ?>
                         <div class="clearfix">
                             <div class="btn-group oe-margin-b-10">
                                 <button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save' value='<?php echo xla('Save'); ?>'><?php echo xlt('Save'); ?></button>
@@ -597,6 +647,7 @@ function checkBackgroundServices(): void
                                                         $settingDefault = "";
                                                     }
                                                 }
+                                                $renderedGlobalIds[$i] = (string) $fldid;
                                                 if ($fldtype == GlobalSetting::DATA_TYPE_HTML_DISPLAY_SECTION) {
                                                     // if the field is an html display box we want to take over the entire real estate so we will continue from here.
                                                     include 'templates/field_html_display_section.php';
@@ -939,6 +990,12 @@ function checkBackgroundServices(): void
                                 ?>
                             </div><!--End of tabContainer div-->
                         </div><!--End of globals-div div-->
+                        <?php
+                        $manifestTwig = ServiceContainer::getTwig();
+                        echo $manifestTwig->render('super/edit_globals_manifest_input.html.twig', [
+                            'manifest' => Json::encode($renderedGlobalIds),
+                        ]);
+                        ?>
                     </form>
             </div>
         </div>
