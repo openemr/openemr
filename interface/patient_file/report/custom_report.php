@@ -715,12 +715,13 @@ function getContent()
                             continue;
                         }
                         // The selection page offers Issues only to users with patients/med, so a posted
-                        // issue_N needs that permission whatever the issue type. Medication rows also
-                        // need the medication issue permission.
+                        // issue_N needs that permission whatever the issue type. Each issue type also
+                        // requires its own configured issue ACL.
                         if (!AclMain::aclCheckCore('patients', 'med')) {
                             continue;
                         }
-                        if (($irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')) {
+                        $issueType = is_string($irow['type'] ?? null) ? $irow['type'] : '';
+                        if ($issueType !== '' && !AclMain::aclCheckIssue($issueType)) {
                             continue;
                         }
                         $diagnosis = $irow['diagnosis'];

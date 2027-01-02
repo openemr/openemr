@@ -41,12 +41,14 @@ class ActiveMedicationListService extends BaseService
         $out = [];
         /** @var array<string, int> $seen */
         $seen = [];
+        /** @var array<int, int> $byPrescriptionId */
+        $byPrescriptionId = [];
         foreach ($issues as $row) {
             $title = self::cell($row['title'] ?? null);
             if ($title === '') {
                 continue;
             }
-            self::keepCurrent($out, $seen, [
+            $index = self::keepCurrent($out, $seen, [
                 'source' => 'issue',
                 'title' => $title,
                 'dose' => self::cell($row['drug_dosage_instructions'] ?? null),
@@ -54,20 +56,66 @@ class ActiveMedicationListService extends BaseService
                 'end' => self::optionalDate($row['enddate'] ?? null),
                 'comments' => self::cell($row['comments'] ?? null),
             ]);
+            $rxId = ValidationUtils::validateInt($row['prescription_id'] ?? null, min: 1);
+            if ($rxId !== false) {
+                $byPrescriptionId[$rxId] = $index;
+            }
         }
         foreach ($prescriptions as $row) {
             $title = self::cell($row['drug'] ?? null);
             if ($title === '') {
                 continue;
             }
-            self::keepCurrent($out, $seen, [
+            $candidate = [
                 'source' => 'prescription',
                 'title' => $title,
                 'dose' => self::prescriptionDose($row),
                 'start' => self::optionalDate($row['start_date'] ?? null),
                 'end' => self::optionalDate($row['end_date'] ?? null),
                 'comments' => self::cell($row['note'] ?? null),
-            ]);
+            ];
+            $rxId = ValidationUtils::validateInt($row['prescription_id'] ?? $row['id'] ?? null, min: 1);
+            if (
+                $rxId !== false
+                && isset($byPrescriptionId[$rxId])
+                && self::nameKey($out[$byPrescriptionId[$rxId]]['title']) === self::nameKey($title)
+            ) {
+                $linkedIndex = $byPrescriptionId[$rxId];
+                $oldKey = self::rowKey($out[$linkedIndex]);
+                $candKey = self::rowKey($candidate);
+                if (self::candidateIsCurrent($candidate, $out[$linkedIndex])) {
+                    $out[$linkedIndex] = $candidate;
+                    if ($oldKey !== $candKey && ($seen[$oldKey] ?? null) === $linkedIndex) {
+                        unset($seen[$oldKey]);
+                    }
+                }
+                if (isset($seen[$candKey]) && $seen[$candKey] !== $linkedIndex) {
+                    $otherIndex = $seen[$candKey];
+                    if (self::candidateIsCurrent($out[$linkedIndex], $out[$otherIndex])) {
+                        $out[$otherIndex] = $out[$linkedIndex];
+                    }
+                    // Remove redundant slot and reindex $seen and $byPrescriptionId
+                    array_splice($out, $linkedIndex, 1);
+                    foreach ($seen as $k => $idx) {
+                        if ($idx === $linkedIndex) {
+                            $seen[$k] = $otherIndex > $linkedIndex ? $otherIndex - 1 : $otherIndex;
+                        } elseif ($idx > $linkedIndex) {
+                            $seen[$k] = $idx - 1;
+                        }
+                    }
+                    foreach ($byPrescriptionId as $pidKey => $idx) {
+                        if ($idx === $linkedIndex) {
+                            $byPrescriptionId[$pidKey] = $otherIndex > $linkedIndex ? $otherIndex - 1 : $otherIndex;
+                        } elseif ($idx > $linkedIndex) {
+                            $byPrescriptionId[$pidKey] = $idx - 1;
+                        }
+                    }
+                } else {
+                    $seen[$candKey] = $linkedIndex;
+                }
+                continue;
+            }
+            self::keepCurrent($out, $seen, $candidate);
         }
         usort(
             $out,
@@ -92,18 +140,20 @@ class ActiveMedicationListService extends BaseService
      * @param array<string, int> $seen
      * @param array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string} $row
      */
-    private static function keepCurrent(array &$out, array &$seen, array $row): void
+    private static function keepCurrent(array &$out, array &$seen, array $row): int
     {
         $key = self::rowKey($row);
         if (!isset($seen[$key])) {
-            $seen[$key] = count($out);
+            $index = count($out);
+            $seen[$key] = $index;
             $out[] = $row;
-            return;
+            return $index;
         }
         $index = $seen[$key];
         if (self::candidateIsCurrent($row, $out[$index])) {
             $out[$index] = $row;
         }
+        return $index;
     }
 
     /**
@@ -174,7 +224,8 @@ SELECT
     l.begdate,
     l.enddate,
     l.comments,
-    m.drug_dosage_instructions
+    m.drug_dosage_instructions,
+    m.prescription_id
 FROM lists l
 LEFT JOIN lists_medication m ON m.list_id = l.id
 WHERE
@@ -196,6 +247,7 @@ SQL,
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
                 <<<'SQL'
 SELECT
+    p.id AS prescription_id,
     p.drug,
     p.dosage,
     p.drug_dosage_instructions,
@@ -260,7 +312,8 @@ SELECT
     l.begdate,
     l.enddate,
     l.comments,
-    m.drug_dosage_instructions
+    m.drug_dosage_instructions,
+    m.prescription_id
 FROM lists l
 LEFT JOIN lists_medication m ON m.list_id = l.id
 WHERE
@@ -283,6 +336,7 @@ SQL,
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
                 <<<'SQL'
 SELECT
+    p.id AS prescription_id,
     p.drug,
     p.dosage,
     p.drug_dosage_instructions,
@@ -528,6 +582,7 @@ SELECT
     l.enddate,
     l.comments,
     m.drug_dosage_instructions,
+    m.prescription_id,
     CASE
         WHEN
             l.activity = 1
@@ -556,6 +611,7 @@ SQL,
             $rxRows = self::translateListTitles(QueryUtils::fetchRecords(
                 <<<'SQL'
 SELECT
+    p.id AS prescription_id,
     p.drug,
     p.dosage,
     p.drug_dosage_instructions,

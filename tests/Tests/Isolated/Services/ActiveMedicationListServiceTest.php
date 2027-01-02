@@ -913,4 +913,59 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('OldMed', $parts['inactive'][0]['title']);
         $this->assertSame('LegacyMed', $parts['inactive'][1]['title']);
     }
+
+    public function testReconcilesLinkedPrescriptionAndGeneratedMedicationIssue(): void
+    {
+        $issues = [[
+            'title' => 'Lisinopril',
+            'drug_dosage_instructions' => "10mg\t\t1 in tablet BID",
+            'begdate' => '2026-01-10',
+            'enddate' => null,
+            'comments' => '',
+            'prescription_id' => 42,
+        ]];
+        $prescriptions = [[
+            'prescription_id' => 42,
+            'drug' => 'Lisinopril',
+            'dosage' => '1',
+            'form_title' => 'tablet',
+            'interval_title' => 'BID',
+            'size' => '10',
+            'unit_title' => 'mg',
+            'start_date' => '2026-01-10',
+            'end_date' => null,
+            'note' => '',
+        ]];
+
+        $merged = ActiveMedicationListService::merge($issues, $prescriptions);
+        $this->assertCount(1, $merged);
+        $this->assertSame('Lisinopril', $merged[0]['title']);
+    }
+
+    public function testKeepsUnlinkedDifferentDosesSeparate(): void
+    {
+        $issues = [[
+            'title' => 'Lisinopril',
+            'drug_dosage_instructions' => '10 mg daily',
+            'begdate' => '2026-01-10',
+            'enddate' => null,
+            'comments' => '',
+            'prescription_id' => null,
+        ]];
+        $prescriptions = [[
+            'prescription_id' => 99,
+            'drug' => 'Lisinopril',
+            'dosage' => '1',
+            'form_title' => 'tablet',
+            'interval_title' => 'daily',
+            'size' => '20',
+            'unit_title' => 'mg',
+            'start_date' => '2026-02-01',
+            'end_date' => null,
+            'note' => '',
+        ]];
+
+        $merged = ActiveMedicationListService::merge($issues, $prescriptions);
+        $this->assertCount(2, $merged);
+    }
 }
