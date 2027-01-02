@@ -19,12 +19,10 @@ use OpenEMR\Common\Database\{
 };
 use OpenEMR\Common\Logging\{
     Audit,
-    AuditConfig,
     AuditLoggerInterface,
     BreakglassChecker,
     BreakglassCheckerInterface,
     EventAuditLogger,
-    EventCategory,
 };
 use OpenEMR\Common\Logging\Audit\MultiSink;
 use Psr\Clock\ClockInterface;
@@ -82,13 +80,6 @@ return [
         serverName: '', // SERVER[SERVER_NAME]
         serverAddress: '', // SERVER[SERVER_ADDRESS]
     ),
-    'AUDIT_ENABLE' => env('AUDIT_ENABLE', 'true')->asBool(),
-    'AUDIT_QUERIES' => env('AUDIT_QUERIES', 'true')->asBool(),
-    'AUDIT_HTTP_REQUESTS' => env('AUDIT_HTTP_REQUESTS', 'true')->asBool(),
-    'AUDIT_EVENT_TYPES' => env('AUDIT_EVENT_TYPES', 'patient-record,scheduling,order,lab-order,lab-results,security-administration,other'),
-    'AUDIT_BREAKGLASS_ACTIVITY' => env('AUDIT_BREAKGLASS_ACTIVITY', 'true')->asBool(),
-
-
     'ATNA_ENABLED' => env('ATNA_ENABLED', 'false')->asBool(),
     'ATNA_AUDIT_HOST' => env('ATNA_AUDIT_HOST'),
     'ATNA_AUDIT_PORT' => env('ATNA_AUDIT_PORT', '6514')->asInt(),

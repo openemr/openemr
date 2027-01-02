@@ -23,6 +23,8 @@ use OpenEMR\BC\{
     ServiceContainer,
 };
 use OpenEMR\Common\Auth\AuthEvent;
+use OpenEMR\Common\Logging\Audit\AuditRequestLabel;
+use OpenEMR\Common\Logging\Audit\SelectRequestSummary;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Traits\SingletonTrait;
@@ -128,15 +130,37 @@ class EventAuditLogger implements AuditLoggerInterface
         }
     }
 
+    public static function chainKeyManager(string $site): Audit\AuditChainKeyManager
+    {
+        return new Audit\AuditChainKeyManager(
+            self::auditConnection($site),
+            $site,
+            ServiceContainer::getClock(),
+            ServiceContainer::getLogger(),
+        );
+    }
+
+    public static function auditConnection(string $site): \Doctrine\DBAL\Connection
+    {
+        return DatabaseConnectionFactory::createDbal(DatabaseConnectionOptions::forSite($site), false);
+    }
+
     protected static function createInstance(): static
     {
         $bag = OEGlobalsBag::getInstance();
 
-        $site = self::resolveSiteDir($bag);
-        $opts = DatabaseConnectionOptions::forSite($site);
-        $auditCredential = Audit\AuditDatabaseCredential::read($site);
-        if ($auditCredential instanceof Audit\AuditDatabaseCredential) {
-            $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
+        $site = self::siteDirectory($bag);
+        // A console command that skips globals has no site directory.
+        // forSite() would look for /sqlconf.php and throw before the
+        // connection failure path can keep the command running.
+        if ($site === '') {
+            $logger = self::loggerWithoutAuditDatabase();
+            // self is not static when a subclass builds the logger.
+            if (!$logger instanceof static) {
+                throw new \LogicException('The audit logger could not be built');
+            }
+
+            return $logger;
         }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
@@ -150,25 +174,9 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         $sinks = [];
-        $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
+        $logTablesSink = new Audit\LogTablesSink(conn: $auditConn, siteDir: $site);
 
-        $forwarder = null;
-        $enableAtna = $bag->getBoolean('enable_atna_audit');
-        if ($enableAtna) {
-            $writer = new Audit\Atna\TcpWriter(
-                host: $bag->getString('atna_audit_host'),
-                port: $bag->getInt('atna_audit_port'),
-                localCert: $bag->getString('atna_audit_localcert'),
-                caCert: $bag->getString('atna_audit_cacert'),
-            );
-            $forwarder = new Audit\AtnaSink(
-                clock: ServiceContainer::getClock(),
-                writer: $writer,
-                host: $bag->getString('atna_audit_host'),
-                serverName: $_SERVER['SERVER_NAME'] ?? '',
-                serverAddress: $_SERVER['SERVER_ADDR'] ?? '',
-            );
-        }
+        $forwarder = self::atnaSink($bag);
 
         $auditConfig = self::auditConfig($bag);
 
@@ -225,6 +233,9 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         if ($pid !== null && $pid < 1) {
             throw new \InvalidArgumentException('Patient id must be positive');
+        }
+        if ($pid === $this->requestPatientId) {
+            return;
         }
         $this->requestPatientId = $pid;
     }
@@ -632,6 +643,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the audit event based on the database tables */
         $eventCategory = EventCategory::Other;
         $category = "other";
+        $matchedTable = '';
 
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
@@ -667,54 +679,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = $table;
                 break;
-            } elseif (preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $matchedTable = strtolower($formMatch[1]);
+            } elseif (str_contains($truncated_sql, "form_")) {
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = '';
                 break;
-            }
-        }
-        // The table after FROM is the read. A joined users row must not
-        // replace an unknown form table, and a known table named there
-        // wins over a table that only appears later in the statement.
-        // On a read, a security table is the exception: a joined chart,
-        // order, or lab table is the read, so turning security auditing
-        // off does not drop that patient. A write keeps its own target.
-        if ($primaryTable !== '' && array_key_exists($primaryTable, self::LOG_TABLES)) {
-            $matchedTable = $primaryTable;
-            $eventCategory = self::LOG_TABLES[$primaryTable];
-            if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($scanSql) ?? self::clinicalTableInAnyBranch($statement);
-                if ($joined !== null) {
-                    $matchedTable = $joined;
-                    $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
-                }
-            }
-            $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
-        } elseif ($primaryTable !== '' && str_starts_with($primaryTable, 'form_')) {
-            $matchedTable = $primaryTable;
-            $eventCategory = EventCategory::PatientRecord;
-            $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
-        } else {
-            foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
-                if (str_contains($truncated_sql, $table)) {
-                    $eventCategory = $eventCategoryMatch;
-                    $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
-                    $matchedTable = $table;
-                    break;
-                }
-            }
-            // A form table counts only when the statement names no known table.
-            $formTable = null;
-            if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $captured = $formMatch[1] ?? null;
-                $formTable = is_string($captured) ? $captured : null;
-            }
-            if (is_string($formTable)) {
-                $matchedTable = strtolower($formTable);
-                $eventCategory = EventCategory::PatientRecord;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
         }
 
@@ -732,14 +701,21 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        /* If the event is a patient-record, then note the patient id */
+        /* A patient-record read belongs to the open chart. A schedule, order,
+         * or lab read does not: one page can name many patients, and charging
+         * them all to the open chart hides the patients that were actually read.
+         * A write keeps the open chart only for the patient record itself.
+         */
         $pid = 0;
-        if ($eventCategory === EventCategory::PatientRecord) {
+        $attributesSessionPatient = $querytype === 'select'
+            ? $this->selectHasSessionPatient($eventCategory)
+            : $eventCategory === EventCategory::PatientRecord;
+        if ($attributesSessionPatient) {
             $pid = $this->patientRecordPatientId();
         }
 
         $breakglass = $this->config->forceBreakglass
-            && $this->breakglassChecker->isBreakglassUser($user);
+            && $this->isBreakglassUser($user);
         // A request summary is only a statement whose first word is SELECT.
         // Anything else this logger records is its own row.
         if (
@@ -792,17 +768,6 @@ class EventAuditLogger implements AuditLoggerInterface
 
 
     /**
-     * Quote a bound value for the audit comment. A value with no string form shows its type.
-     */
-    private static function quoteBind(mixed $value): string
-    {
-        $text = is_scalar($value) || $value === null || $value instanceof \Stringable
-            ? (string) $value
-            : get_debug_type($value);
-        return "'" . $text . "'";
-    }
-
-    /**
      * The patient set for this request, else the session's open chart, else 0.
      */
     private function patientRecordPatientId(): int
@@ -821,7 +786,7 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * Write the SELECT summary for this user action, if one is waiting.
+ for this user action, if one is waiting.
      *
      * Registered for request shutdown. A later change in the same action
      * flushes the summary first so the read is recorded before the write.
@@ -941,15 +906,27 @@ class EventAuditLogger implements AuditLoggerInterface
         } finally {
             $this->forwarding = false;
         }
-        try {
-            $this->sink->flush();
-        } catch (\RuntimeException $failure) {
-            ServiceContainer::getLogger()->error('The audit log could not be written', [
-                'exceptionClass' => $failure::class,
-            ]);
-            $this->sink->reportUnwrittenCommitted($failure);
-            if ($committedWrite) {
-                throw $failure;
+    }
+
+    /**
+     * Whether this read is about the patient already open in the session.
+     */
+    private function selectHasSessionPatient(EventCategory $category): bool
+    {
+        return $category === EventCategory::PatientRecord;
+    }
+
+    /**
+     * When membership cannot be read, a signed-in user counts as break-glass.
+     */
+    private function isBreakglassUser(string $user): bool
+    {
+        if (!$this->breakglassUnavailable) {
+            try {
+                return $this->breakglassChecker->isBreakglassUser($user);
+            } catch (\Doctrine\DBAL\Exception $failure) {
+                // Do not wait on a refused connection for every query of this request.
+                $this->breakglassUnavailable = $failure instanceof \Doctrine\DBAL\Exception\ConnectionException;
             }
         }
 
@@ -999,6 +976,7 @@ class EventAuditLogger implements AuditLoggerInterface
             queryEvents: self::flag($bag, 'audit_events_query'),
             httpRequestEvents: self::flag($bag, 'audit_events_http-request'),
             enabledEventTypes: array_values($enabledEventCategories),
+            queryDetail: AuditQueryDetail::fromGlobal($bag->getString('audit_events_query_mode', 'request')),
         );
     }
 
@@ -1018,18 +996,15 @@ class EventAuditLogger implements AuditLoggerInterface
     private static function loggerWithoutAuditDatabase(): self
     {
         $bag = OEGlobalsBag::getInstance();
-        $sinks = [new Audit\UnavailableAuditSink()];
-        $atnaSink = self::atnaSink($bag);
-        if ($atnaSink !== null) {
-            $sinks[] = $atnaSink;
-        }
 
         return new self(
-            sink: new Audit\MultiSink($sinks),
+            sink: new Audit\UnavailableAuditSink(),
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
             config: self::auditConfig($bag),
             breakglassChecker: new Audit\UnavailableBreakglassChecker(),
             clock: ServiceContainer::getClock(),
+            failureLogger: ServiceContainer::getLogger(),
+            forwarder: self::atnaSink($bag),
         );
     }
 
@@ -1182,7 +1157,11 @@ class EventAuditLogger implements AuditLoggerInterface
         $user_notes = '',
         $api = null,
         ?string $recordedAt = null,
+        bool $committedWrite = false,
     ) {
+        // Reads buffered earlier in this request are written first.
+        // The summary consume empties that buffer before it records, so this does not loop.
+        $this->flushPendingQuerySummary();
         if ($patientId == "NULL") {
             $patientId = null;
         }
@@ -1343,5 +1322,16 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         return $event;
+    }
+
+    /**
+     * Quote a bound value for the audit comment. A value with no string form shows its type.
+     */
+    private static function quoteBind(mixed $value): string
+    {
+        $bindText = is_scalar($value) || $value === null || $value instanceof \Stringable
+            ? (string) $value
+            : get_debug_type($value);
+        return "'" . $bindText . "'";
     }
 }

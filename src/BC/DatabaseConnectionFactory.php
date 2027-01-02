@@ -75,15 +75,14 @@ class DatabaseConnectionFactory
         }
 
         $conn->port = $config->port;
-        if ($persistent) {
-            $conn->PConnect(
+        $connected = $persistent
+            ? $conn->PConnect(
                 argHostname: $config->host,
                 argUsername: $config->user,
                 argPassword: $config->password,
                 argDatabaseName: $config->dbname,
-            );
-        } else {
-            $conn->Connect(
+            )
+            : $conn->Connect(
                 argHostname: $config->host,
                 argUsername: $config->user,
                 argPassword: $config->password,
@@ -95,12 +94,6 @@ class DatabaseConnectionFactory
                 sprintf('Could not connect to the database (%s)', $conn->ErrorMsg()),
                 $conn->ErrorNo(),
             );
-        if ($connected !== true) {
-            $driverError = $conn->ErrorMsg();
-            $detail = $driverError !== ''
-                ? $driverError
-                : 'The database connection failed.';
-            throw new RuntimeException($detail);
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
