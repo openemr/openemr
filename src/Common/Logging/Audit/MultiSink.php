@@ -24,15 +24,10 @@ readonly class MultiSink implements SinkInterface
     ) {
     }
 
-    public function record(Event $event): ?int
+    public function record(Event $event): void
     {
-        $apiLogId = null;
         foreach ($this->sinks as $sink) {
-            $sinkApiLogId = $sink->record($event);
-            if ($sinkApiLogId !== null) {
-                $apiLogId = $sinkApiLogId;
-            }
+            $sink->record($event);
         }
-        return $apiLogId;
     }
 }

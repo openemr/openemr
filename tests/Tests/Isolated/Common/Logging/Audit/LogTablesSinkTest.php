@@ -101,7 +101,7 @@ final class LogTablesSinkTest extends TestCase
 
         $sink = new LogTablesSink(conn: $this->connection);
 
-        self::assertNull($sink->record($event));
+        $sink->record($event);
     }
 
     public function testRecordInsertsIntoLogCommentEncryptWithCorrectChecksum(): void
@@ -153,7 +153,7 @@ final class LogTablesSinkTest extends TestCase
 
         $sink = new LogTablesSink(conn: $this->connection);
 
-        self::assertNull($sink->record($event));
+        $sink->record($event);
 
         self::assertIsArray($capturedLogCommentData);
         self::assertSame('No', $capturedLogCommentData['encrypt']);
@@ -241,7 +241,7 @@ final class LogTablesSinkTest extends TestCase
     /**
      * @return ApiData
      */
-    private function createApiData(): array
+    private function createApiData(?int $apiWriteAuditId = null): array
     {
         return [
             'user_id' => 1,
@@ -252,6 +252,7 @@ final class LogTablesSinkTest extends TestCase
             'request_url' => 'https://example.com/api/patient',
             'request_body' => '{"foo":"bar"}',
             'response' => '{"status":"ok"}',
+            'api_write_audit_id' => $apiWriteAuditId,
         ];
     }
 
@@ -271,7 +272,7 @@ final class LogTablesSinkTest extends TestCase
 
         $sink = new LogTablesSink(conn: $this->connection);
 
-        self::assertSame(42, $sink->record($event));
+        $sink->record($event);
 
         self::assertSame(['log', 'log_comment_encrypt', 'api_log'], $insertedTables);
     }
@@ -292,7 +293,7 @@ final class LogTablesSinkTest extends TestCase
 
         $sink = new LogTablesSink(conn: $this->connection);
 
-        self::assertNull($sink->record($event));
+        $sink->record($event);
 
         self::assertSame(['log', 'log_comment_encrypt'], $insertedTables);
     }
@@ -329,6 +330,7 @@ final class LogTablesSinkTest extends TestCase
         self::assertSame('{"foo":"bar"}', $capturedApiLogData['request_body']);
         self::assertSame('{"status":"ok"}', $capturedApiLogData['response']);
         self::assertSame('2026-03-11 12:00:00', $capturedApiLogData['created_time']);
+        self::assertNull($capturedApiLogData['api_write_audit_id']);
         // IP address comes from collectIpAddresses()
         self::assertArrayHasKey('ip_address', $capturedApiLogData);
     }
@@ -368,7 +370,7 @@ final class LogTablesSinkTest extends TestCase
      */
     public function testRecordApiChecksumMatchesTamperReportRecompute(): void
     {
-        $event = $this->createEvent(api: $this->createApiData());
+        $event = $this->createEvent(api: $this->createApiData(apiWriteAuditId: 321));
 
         $capturedLogCommentData = null;
         $capturedApiLogData = null;
@@ -407,8 +409,10 @@ final class LogTablesSinkTest extends TestCase
             . self::field($capturedApiLogData, 'request_body')
             . self::field($capturedApiLogData, 'response')
             . self::field($capturedApiLogData, 'created_time')
+            . self::field($capturedApiLogData, 'api_write_audit_id')
         );
 
+        self::assertSame(321, $capturedApiLogData['api_write_audit_id']);
         self::assertSame($recompute, $capturedLogCommentData['checksum_api']);
     }
 

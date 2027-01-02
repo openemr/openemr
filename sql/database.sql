@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 612
+-- v_database: 614
 --
 
 --
@@ -102,8 +102,10 @@ CREATE TABLE `api_log` (
   `request_body` longtext,
   `response` longtext,
   `created_time` timestamp NULL,
-  PRIMARY KEY (`id`)
-) ENGINE = InnoDB;
+  `api_write_audit_id` bigint(20) DEFAULT NULL COMMENT 'API write audit record associated with this request, when present',
+  PRIMARY KEY (`id`),
+  KEY `idx_api_log_write_audit` (`api_write_audit_id`)
+) ENGINE = InnoDB COMMENT = 'API request and response audit log entries';
 
 -- --------------------------------------------------------
 
@@ -112,27 +114,29 @@ CREATE TABLE `api_log` (
 --
 
 CREATE TABLE `api_write_audit` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `created_time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `client_id` varchar(80) NOT NULL,
-  `user_id` bigint(20) DEFAULT NULL,
-  `patient_id` bigint(20) DEFAULT NULL,
-  `resource_type` varchar(80) NOT NULL,
-  `resource_uuid` varchar(80) NOT NULL,
-  `action` enum('create','update','delete') NOT NULL,
-  `scope` text NOT NULL,
-  `token_id` varchar(80) NOT NULL,
-  `before_snapshot` longtext DEFAULT NULL,
-  `after_snapshot` longtext DEFAULT NULL,
-  `api_log_id` bigint(20) DEFAULT NULL,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Unique identifier for the audit record',
+  `created_time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Time when the successful FHIR write was recorded',
+  `client_id` varchar(80) NOT NULL COMMENT 'OAuth2 client identifier that performed the write',
+  `user_id` bigint(20) DEFAULT NULL COMMENT 'OpenEMR user id associated with the request, when available',
+  `patient_id` bigint(20) DEFAULT NULL COMMENT 'OpenEMR patient id affected by the write, when known',
+  `resource_type` varchar(80) NOT NULL COMMENT 'FHIR resource type written',
+  `resource_uuid` varchar(80) NOT NULL COMMENT 'UUID of the FHIR resource written',
+  `action` enum('create','update','delete') NOT NULL COMMENT 'Successful write operation recorded',
+  `scope` text NOT NULL COMMENT 'OAuth2 scope authorizing the write',
+  `token_id` varchar(80) NOT NULL COMMENT 'Identifier of the access token authorizing the write',
+  `before_snapshot` longtext DEFAULT NULL COMMENT 'Persisted resource before an update when Full Logging is enabled',
+  `after_snapshot` longtext DEFAULT NULL COMMENT 'Persisted resource after a write when Full Logging is enabled',
   PRIMARY KEY (`id`),
   KEY `idx_api_write_audit_client_time` (`client_id`, `created_time`),
   KEY `idx_api_write_audit_user_time` (`user_id`, `created_time`),
   KEY `idx_api_write_audit_patient_time` (`patient_id`, `created_time`),
   KEY `idx_api_write_audit_resource` (`resource_type`, `resource_uuid`),
-  KEY `idx_api_write_audit_token` (`token_id`),
-  KEY `idx_api_write_audit_api_log` (`api_log_id`)
-) ENGINE = InnoDB;
+  KEY `idx_api_write_audit_token` (`token_id`)
+) ENGINE = InnoDB COMMENT = 'Immutable audit records for successful OAuth2 FHIR resource writes';
+
+ALTER TABLE `api_log`
+  ADD CONSTRAINT `fk_api_log_write_audit`
+  FOREIGN KEY (`api_write_audit_id`) REFERENCES `api_write_audit` (`id`);
 
 -- --------------------------------------------------------
 

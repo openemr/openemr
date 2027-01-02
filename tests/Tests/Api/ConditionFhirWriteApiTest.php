@@ -82,6 +82,36 @@ final class ConditionFhirWriteApiTest extends TestCase
         // with it and leaking a registered client per failed run.
         foreach ($this->auditResourceUuids as $resourceUuid) {
             QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE FROM `log_comment_encrypt` WHERE `log_id` IN (
+                    SELECT `api_log`.`log_id`
+                    FROM `api_log`
+                    JOIN `api_write_audit` ON `api_write_audit`.`id` = `api_log`.`api_write_audit_id`
+                    WHERE `api_write_audit`.`resource_uuid` = ?
+                    )
+                    SQL,
+                [$resourceUuid]
+            );
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE FROM `log` WHERE `id` IN (
+                    SELECT `api_log`.`log_id`
+                    FROM `api_log`
+                    JOIN `api_write_audit` ON `api_write_audit`.`id` = `api_log`.`api_write_audit_id`
+                    WHERE `api_write_audit`.`resource_uuid` = ?
+                    )
+                    SQL,
+                [$resourceUuid]
+            );
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE FROM `api_log` WHERE `api_write_audit_id` IN (
+                    SELECT `id` FROM `api_write_audit` WHERE `resource_uuid` = ?
+                    )
+                    SQL,
+                [$resourceUuid]
+            );
+            QueryUtils::sqlStatementThrowException(
                 'DELETE FROM `api_write_audit` WHERE `resource_uuid` = ?',
                 [$resourceUuid]
             );
@@ -118,9 +148,12 @@ final class ConditionFhirWriteApiTest extends TestCase
         $this->auditResourceUuids[] = $resourceUuid;
 
         $auditRow = $this->querySingleRow(
-            'SELECT `client_id`, `resource_type`, `resource_uuid`, `action`, `scope`, `token_id`,
-                `before_snapshot`, `after_snapshot`, `api_log_id`
-             FROM `api_write_audit` WHERE `resource_uuid` = ? AND `action` = ?',
+            <<<'SQL'
+                SELECT `id`, `client_id`, `resource_type`, `resource_uuid`, `action`, `scope`, `token_id`,
+                    `before_snapshot`, `after_snapshot`
+                FROM `api_write_audit`
+                WHERE `resource_uuid` = ? AND `action` = ?
+                SQL,
             [$resourceUuid, 'create']
         );
         $auditCount = $this->querySingleRow(
@@ -137,12 +170,16 @@ final class ConditionFhirWriteApiTest extends TestCase
         if ($auditRow['after_snapshot'] !== null) {
             $this->assertJsonSnapshot($auditRow['after_snapshot']);
         }
-        if ($auditRow['api_log_id'] !== null) {
-            $linkedApiLog = $this->querySingleRow(
-                'SELECT `id` FROM `api_log` WHERE `id` = ?',
-                [$auditRow['api_log_id']]
+        $linkedApiLogCount = $this->querySingleRow(
+            'SELECT COUNT(*) AS `count` FROM `api_log` WHERE `api_write_audit_id` = ?',
+            [$auditRow['id']]
+        );
+        if ((int) $linkedApiLogCount['count'] > 0) {
+            $this->assertEquals(
+                1,
+                $linkedApiLogCount['count'],
+                'An API write audit record should link from at most one API log entry'
             );
-            $this->assertArrayHasKey('id', $linkedApiLog);
         }
     }
 

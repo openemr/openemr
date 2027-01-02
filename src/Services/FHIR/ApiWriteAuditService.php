@@ -5,7 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright (c) 2026 OpenEMR
+ * @author    Micky Tomar
+ * @copyright Copyright (c) 2026 Micky Tomar
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,6 +16,7 @@ namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -33,14 +35,14 @@ final class ApiWriteAuditService
     public function recordSuccessfulWrite(
         HttpRestRequest $request,
         string $resourceType,
-        FHIRDomainResource $afterResource,
+        string $resourceUuid,
         ApiWriteAction $action,
         ?FHIRDomainResource $beforeResource,
+        ?FHIRDomainResource $afterResource,
         ?string $patientUuid,
         int $auditOption
     ): int {
-        $resourceId = $afterResource->getId()->getValue();
-        if ($resourceId === '') {
+        if ($resourceUuid === '') {
             throw new \LogicException('A successful FHIR write returned an empty resource id');
         }
 
@@ -66,37 +68,31 @@ final class ApiWriteAuditService
         }
         $storeSnapshots = $auditOption === 2;
         $beforeSnapshot = $storeSnapshots && $beforeResource !== null
-            ? json_encode($beforeResource, JSON_THROW_ON_ERROR)
+            ? Json::encode($beforeResource)
             : null;
-        $afterSnapshot = $storeSnapshots
-            ? json_encode($afterResource, JSON_THROW_ON_ERROR)
+        $afterSnapshot = $storeSnapshots && $afterResource !== null
+            ? Json::encode($afterResource)
             : null;
 
-        return QueryUtils::sqlInsert(
-            'INSERT INTO `api_write_audit` (
-                `client_id`, `user_id`, `patient_id`, `resource_type`, `resource_uuid`,
-                `action`, `scope`, `token_id`, `before_snapshot`, `after_snapshot`
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        return QueryUtils::sqlInsertNoLog(
+            <<<'SQL'
+                INSERT INTO `api_write_audit` (
+                    `client_id`, `user_id`, `patient_id`, `resource_type`, `resource_uuid`,
+                    `action`, `scope`, `token_id`, `before_snapshot`, `after_snapshot`
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                SQL,
             [
                 $clientId,
                 $userId,
                 $patientId,
                 $resourceType,
-                $resourceId,
+                $resourceUuid,
                 $action->value,
                 $request->getRequestRequiredScope()->getIdentifier(),
                 $request->getAccessTokenId(),
                 $beforeSnapshot,
                 $afterSnapshot,
             ]
-        );
-    }
-
-    public function linkApiLog(int $auditId, int $apiLogId): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE `api_write_audit` SET `api_log_id` = ? WHERE `id` = ?',
-            [$apiLogId, $auditId]
         );
     }
 

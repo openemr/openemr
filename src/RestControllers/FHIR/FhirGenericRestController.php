@@ -17,8 +17,8 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\SMART\ResourceConstraintFilterer;
@@ -284,31 +284,38 @@ class FhirGenericRestController implements IGlobalsAware
         }
 
         $auditEnabled = ServiceContainer::getApiWriteAuditService()->shouldAudit($this->request);
+        $auditOption = $this->getGlobalsBag()->getInt('api_write_audit_option');
+        $captureAfterSnapshot = $auditEnabled && $auditOption === 2;
+        $auditId = null;
         try {
-            $write = function () use ($fhirResource, $fhirJson, $auditEnabled): Response {
+            $write = function () use ($fhirResource, $fhirJson, $auditEnabled, $captureAfterSnapshot, &$auditId): Response {
                 $processingResult = $this->getFhirService()->insert($fhirResource);
                 $response = RestControllerHelper::handleFhirProcessingResult($processingResult, 201);
                 if ($auditEnabled && !$response->isSuccessful()) {
                     throw new FhirWriteResponseException($response);
                 }
                 if ($auditEnabled && $response->getStatusCode() === Response::HTTP_CREATED && $processingResult->hasData()) {
-                    $resource = $this->getFhirResourceForAudit(
+                    $resourceUuid = $this->getFhirResourceUuidForAudit(
                         $processingResult->getFirstDataResult(),
                         $fhirResource
                     );
-                    $this->recordSuccessfulWrite(
-                        $resource,
+                    $afterResource = $captureAfterSnapshot
+                        ? $this->getPersistedFhirResourceForAudit($resourceUuid)
+                        : null;
+                    $auditId = $this->recordSuccessfulWrite(
+                        $resourceUuid,
                         ApiWriteAction::Create,
-                        patientUuid: $this->getAuditPatientUuid($fhirJson, $resource)
+                        afterResource: $afterResource,
+                        patientUuid: $this->getAuditPatientUuid($fhirJson, $resourceUuid)
                     );
                 }
                 return $response;
             };
-            // TaskService sets isolation before its snapshot read, so it cannot run inside
-            // the controller transaction; its writes manage their own transaction.
+            // TaskService::getOne() runs search(), which sets transaction isolation before
+            // opening its own transaction; Task writes therefore cannot join this outer transaction.
             $response = $this->expectedResourceType === 'Task'
                 ? $write()
-                : QueryUtils::inTransaction($write);
+                : ($auditEnabled ? QueryUtils::inOuterTransaction($write) : QueryUtils::inTransaction($write));
         } catch (FhirWriteResponseException $e) {
             return $e->getResponse();
         } catch (\InvalidArgumentException $e) {
@@ -335,6 +342,9 @@ class FhirGenericRestController implements IGlobalsAware
                 $e,
                 'post'
             );
+        }
+        if ($auditId !== null) {
+            $this->request->attributes->set('apiWriteAuditId', $auditId);
         }
         return $response;
     }
@@ -398,7 +408,10 @@ class FhirGenericRestController implements IGlobalsAware
 
         $auditService = ServiceContainer::getApiWriteAuditService();
         $auditEnabled = $auditService->shouldAudit($this->request);
-        $captureBeforeSnapshot = $auditEnabled && $this->getGlobalsBag()->getInt('api_write_audit_option') === 2;
+        $auditOption = $this->getGlobalsBag()->getInt('api_write_audit_option');
+        $captureBeforeSnapshot = $auditEnabled && $auditOption === 2;
+        $captureAfterSnapshot = $captureBeforeSnapshot;
+        $auditId = null;
 
         try {
             $write = function () use (
@@ -406,7 +419,9 @@ class FhirGenericRestController implements IGlobalsAware
                 $fhirResource,
                 $fhirJson,
                 $auditEnabled,
-                $captureBeforeSnapshot
+                $captureBeforeSnapshot,
+                $captureAfterSnapshot,
+                &$auditId
             ): Response {
                 $beforeResource = null;
                 if ($captureBeforeSnapshot) {
@@ -424,9 +439,24 @@ class FhirGenericRestController implements IGlobalsAware
                             : null;
                         if (!$beforeResource instanceof FHIRDomainResource) {
                             $beforeResource = null;
+                            ServiceContainer::getLogger()->warning(
+                                'FHIR resource readback did not return the persisted resource before an update',
+                                [
+                                    'resourceType' => $this->expectedResourceType,
+                                    'resourceUuid' => $fhirId,
+                                ]
+                            );
                         }
-                    } catch (SqlQueryException) {
+                    } catch (SqlQueryException $exception) {
                         $beforeResource = null;
+                        ServiceContainer::getLogger()->warning(
+                            'FHIR resource snapshot could not be read before an update',
+                            [
+                                'resourceType' => $this->expectedResourceType,
+                                'resourceUuid' => $fhirId,
+                                'exception' => $exception,
+                            ]
+                        );
                     }
                 }
 
@@ -436,23 +466,29 @@ class FhirGenericRestController implements IGlobalsAware
                     throw new FhirWriteResponseException($response);
                 }
                 if ($auditEnabled && $response->getStatusCode() === Response::HTTP_OK && $processingResult->hasData()) {
-                    $resource = $this->getFhirResourceForAudit(
+                    $resourceUuid = $this->getFhirResourceUuidForAudit(
                         $processingResult->getFirstDataResult(),
                         $fhirResource,
                         $fhirId
                     );
-                    $this->recordSuccessfulWrite(
-                        $resource,
+                    $afterResource = $captureAfterSnapshot
+                        ? $this->getPersistedFhirResourceForAudit($resourceUuid)
+                        : null;
+                    $auditId = $this->recordSuccessfulWrite(
+                        $resourceUuid,
                         ApiWriteAction::Update,
-                        $beforeResource,
-                        $this->getAuditPatientUuid($fhirJson, $resource)
+                        afterResource: $afterResource,
+                        beforeResource: $beforeResource,
+                        patientUuid: $this->getAuditPatientUuid($fhirJson, $resourceUuid)
                     );
                 }
                 return $response;
             };
+            // TaskService::getOne() runs search(), which sets transaction isolation before
+            // opening its own transaction; Task writes therefore cannot join this outer transaction.
             $response = $this->expectedResourceType === 'Task'
                 ? $write()
-                : QueryUtils::inTransaction($write);
+                : ($auditEnabled ? QueryUtils::inOuterTransaction($write) : QueryUtils::inTransaction($write));
         } catch (FhirWriteResponseException $e) {
             return $e->getResponse();
         } catch (\InvalidArgumentException $e) {
@@ -480,42 +516,73 @@ class FhirGenericRestController implements IGlobalsAware
                 'put'
             );
         }
+        if ($auditId !== null) {
+            $this->request->attributes->set('apiWriteAuditId', $auditId);
+        }
         return $response;
     }
 
     private function recordSuccessfulWrite(
-        FHIRDomainResource $afterResource,
+        string $resourceUuid,
         ApiWriteAction $action,
+        ?FHIRDomainResource $afterResource = null,
         ?FHIRDomainResource $beforeResource = null,
         ?string $patientUuid = null
-    ): void {
+    ): ?int {
         $auditService = ServiceContainer::getApiWriteAuditService();
-        if (!$auditService->shouldAudit($this->request)) {
-            return;
-        }
         if ($this->expectedResourceType === null) {
             throw new \LogicException('FHIR write route did not set the expected resource type');
         }
-        $auditId = $auditService->recordSuccessfulWrite(
-            $this->request,
-            $this->expectedResourceType,
-            $afterResource,
-            $action,
-            $beforeResource,
-            $patientUuid,
-            $this->getGlobalsBag()->getInt('api_write_audit_option')
-        );
-        $this->request->attributes->set('apiWriteAuditId', $auditId);
+        try {
+            return $auditService->recordSuccessfulWrite(
+                $this->request,
+                $this->expectedResourceType,
+                $resourceUuid,
+                $action,
+                $beforeResource,
+                $afterResource,
+                $patientUuid,
+                $this->getGlobalsBag()->getInt('api_write_audit_option')
+            );
+        } catch (SqlQueryException $exception) {
+            if ($this->expectedResourceType !== 'Task') {
+                throw $exception;
+            }
+
+            $session = $this->request->hasSession() ? $this->request->getSession() : null;
+            ServiceContainer::getLogger()->error(
+                'FHIR Task write committed but its API write audit record could not be saved',
+                [
+                    'audit_record' => [
+                        'client_id' => $this->request->getClientId(),
+                        'user_id' => $session?->get('authUserID'),
+                        'patient_uuid' => $patientUuid,
+                        'resource_type' => $this->expectedResourceType,
+                        'resource_uuid' => $resourceUuid,
+                        'action' => $action->value,
+                        'scope' => $this->request->getRequestRequiredScope()->getIdentifier(),
+                        'token_id' => $this->request->getAccessTokenId(),
+                        'before_snapshot' => $beforeResource === null ? null : Json::encode($beforeResource),
+                        'after_snapshot' => $afterResource === null ? null : Json::encode($afterResource),
+                    ],
+                    'exception' => $exception,
+                ]
+            );
+            return null;
+        }
     }
 
-    private function getFhirResourceForAudit(
+    private function getFhirResourceUuidForAudit(
         mixed $result,
         FHIRDomainResource $submittedResource,
         ?string $fallbackUuid = null
-    ): FHIRDomainResource
+    ): string
     {
         if ($result instanceof FHIRDomainResource) {
-            return $result;
+            $resourceUuid = $result->getId()->getValue();
+            if (is_string($resourceUuid) && $resourceUuid !== '') {
+                return $resourceUuid;
+            }
         }
 
         $resourceUuid = is_array($result)
@@ -525,16 +592,54 @@ class FhirGenericRestController implements IGlobalsAware
             $resourceUuid = $fallbackUuid;
         }
         if (!is_string($resourceUuid) || $resourceUuid === '') {
+            $resourceUuid = $submittedResource->getId()->getValue();
+        }
+        if (!is_string($resourceUuid) || $resourceUuid === '') {
             throw new \LogicException('Successful FHIR write did not return a resource UUID for auditing');
         }
 
-        // Insert services return different result shapes, so retain the submitted
-        // resource and replace its ID with the persisted UUID for the audit snapshot.
-        $resourceId = new FHIRId();
-        $resourceId->setValue($resourceUuid);
-        $submittedResource->setId($resourceId);
+        return $resourceUuid;
+    }
 
-        return $submittedResource;
+    private function getPersistedFhirResourceForAudit(string $resourceUuid): ?FHIRDomainResource
+    {
+        try {
+            $result = $this->getFhirService()->getOne($resourceUuid);
+        } catch (SqlQueryException $exception) {
+            ServiceContainer::getLogger()->warning(
+                'FHIR resource snapshot could not be read after a successful write',
+                [
+                    'resourceType' => $this->expectedResourceType,
+                    'resourceUuid' => $resourceUuid,
+                    'exception' => $exception,
+                ]
+            );
+            return null;
+        }
+
+        if (!$result->isValid() || !$result->hasData()) {
+            ServiceContainer::getLogger()->warning(
+                'FHIR resource readback did not return a saved resource for its audit snapshot',
+                [
+                    'resourceType' => $this->expectedResourceType,
+                    'resourceUuid' => $resourceUuid,
+                ]
+            );
+            return null;
+        }
+
+        $resource = $result->getFirstDataResult();
+        if (!$resource instanceof FHIRDomainResource) {
+            ServiceContainer::getLogger()->warning(
+                'FHIR resource readback returned an unexpected value for its audit snapshot',
+                [
+                    'resourceType' => $this->expectedResourceType,
+                    'resourceUuid' => $resourceUuid,
+                ]
+            );
+            return null;
+        }
+        return $resource;
     }
 
     /**
@@ -543,14 +648,14 @@ class FhirGenericRestController implements IGlobalsAware
      *
      * @param array<string, mixed> $fhirJson
      */
-    private function getAuditPatientUuid(array $fhirJson, FHIRDomainResource $resource): ?string
+    private function getAuditPatientUuid(array $fhirJson, string $resourceUuid): ?string
     {
         $patientUuid = self::extractPatientUuidFromFhirJson($fhirJson);
         if ($patientUuid !== null || $this->expectedResourceType !== 'Patient') {
             return $patientUuid;
         }
 
-        return $resource->getId()->getValue();
+        return $resourceUuid;
     }
 
     /**
