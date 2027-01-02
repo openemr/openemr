@@ -87,462 +87,462 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/ccda_import/import_ccda.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentController\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\DocumentController\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method DocumentCategoryController\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Categories\\\\DocumentCategoryController\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Patient\\\\PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PharmacyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PharmacyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PracticeSettingsController\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\PracticeSettingsController\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -1242,37 +1242,37 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/billing/ub04_helpers.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_data\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_data\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_date\\(\\) has parameter \\$dt with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_date\\(\\) has parameter \\$dt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapModel\\:\\:set_user\\(\\) has parameter \\$u with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapModel\\:\\:set_user\\(\\) has parameter \\$u with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AbstractClickmapController\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Clickmap\\\\AbstractClickmapController\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -2217,31 +2217,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/code_check.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$category with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code_type with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$description with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$price with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function functional_cognitive_status_report\\(\\) has parameter \\$cols with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/functional_cognitive_status/report.php',
@@ -2712,42 +2687,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/phq9/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_comments\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_comments\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_date_from\\(\\) has parameter \\$dt with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_date_from\\(\\) has parameter \\$dt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_date_to\\(\\) has parameter \\$dt with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_date_to\\(\\) has parameter \\$dt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormPriorAuth\\:\\:set_prior_auth_number\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\PriorAuth\\\\FormPriorAuth\\:\\:set_prior_auth_number\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/FormPriorAuth.class.php',
 ];
@@ -2922,717 +2897,717 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/reviewofs/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_blood\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_blood\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_hair_growth\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_hair_growth\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_abnormal_mammogram\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_abnormal_mammogram\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_allergies\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_allergies\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anemia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anemia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anorexia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anorexia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_anxiety\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_anxiety\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_ap\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_ap\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_apnea\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_apnea\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_arrythmia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_arrythmia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_arthritis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_arthritis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_asthma\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_asthma\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_belching\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_belching\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_biopsy\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_biopsy\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_bleeding_problems\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_bleeding_problems\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_blind_spots\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_blind_spots\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_bloating\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_bloating\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_breast_discharge\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_breast_discharge\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_breast_mass\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_breast_mass\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_change_in_vision\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_change_in_vision\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_changed_bowel\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_changed_bowel\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_chest_pain\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_chest_pain\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_chills\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_chills\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_constipation\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_constipation\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_copd\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_copd\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_cough\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_cough\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dementia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dementia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_depression\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_depression\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_diabetes\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_diabetes\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_diarrhea\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_diarrhea\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_discharge\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_discharge\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_doe\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_doe\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_double_vision\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_double_vision\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dribbling\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dribbling\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dysphagia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dysphagia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_dysuria\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_dysuria\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_edema\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_edema\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_ejaculations\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_ejaculations\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_erections\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_erections\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_excessive_tearing\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_excessive_tearing\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_eye_pain\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_eye_pain\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_flow\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_flow\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_frequency\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_frequency\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_hirsutism\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_hirsutism\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_f_symptoms\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_f_symptoms\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fatigue\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fatigue\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fever\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fever\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fh_blood_problems\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fh_blood_problems\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_flatulence\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_flatulence\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_fms\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_fms\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_food_intolerance\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_food_intolerance\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequency\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequency\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequent_colds\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequent_colds\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_frequent_illness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_frequent_illness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_g\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_g\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_gastro_pain\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_gastro_pain\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_glaucoma_history\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_glaucoma_history\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hai_status\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hai_status\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hearing_loss\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hearing_loss\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heart_problem\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heart_problem\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heartburn\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heartburn\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_heat_or_cold\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_heat_or_cold\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematemesis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematemesis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematochezia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematochezia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hematuria\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hematuria\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hemoptsyis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hemoptsyis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hepatitis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hepatitis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hesitancy\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hesitancy\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_history_murmur\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_history_murmur\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_hiv\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_hiv\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_incontinence\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_incontinence\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_insomnia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_insomnia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_intellectual_decline\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_intellectual_decline\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_intolerance\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_intolerance\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_irritability\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_irritability\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_irritation\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_irritation\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_jaundice\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_jaundice\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_joint_pain\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_joint_pain\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_lc\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_lc\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_legpain_cramping\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_legpain_cramping\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_lmp\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_lmp\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_loc\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_loc\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_aches\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_aches\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_redness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_redness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_stiffness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_stiffness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_m_warm\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_m_warm\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_mearche\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_mearche\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_memory_problems\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_memory_problems\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_menopause\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_menopause\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_muscle\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_muscle\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_headache\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_headache\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_numbness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_numbness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_n_weakness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_n_weakness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nausea\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nausea\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_night_sweats\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_night_sweats\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nocturia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nocturia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_nosebleed\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_nosebleed\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_orthopnea\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_orthopnea\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p_diagnosis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p_diagnosis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_p_medication\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_p_medication\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pain\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pain\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_palpitation\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_palpitation\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_paralysis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_paralysis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_peripheal\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_peripheal\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_photophobia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_photophobia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_pnd\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_pnd\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_polydypsia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_polydypsia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_polyuria\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_polyuria\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_post_nasal_drip\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_post_nasal_drip\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_psoriasis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_psoriasis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_redness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_redness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_renal_stones\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_renal_stones\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_acne\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_acne\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_cancer\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_cancer\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_disease\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_disease\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_s_other\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_s_other\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_seizures\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_seizures\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_shortness_of_breath\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_shortness_of_breath\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sinus_problems\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sinus_problems\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_snoring\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_snoring\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_social_difficulties\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_social_difficulties\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sore_throat\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sore_throat\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_sputum\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_sputum\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_stream\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_stream\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_stroke\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_stroke\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_swelling\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_swelling\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_syncope\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_syncope\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_thyroid_problems\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_thyroid_problems\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_tia\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_tia\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_tinnitus\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_tinnitus\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_urgency\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_urgency\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_utis\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_utis\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_vertigo\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_vertigo\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_vomiting\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_vomiting\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_weakness\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_weakness\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_weight_change\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_weight_change\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:set_wheezing\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:set_wheezing\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormROS\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Ros\\\\FormROS\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
@@ -3677,57 +3652,57 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/sdoh/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_activity\\(\\) has parameter \\$tf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_assessment\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_assessment\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_date\\(\\) has parameter \\$dt with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_date\\(\\) has parameter \\$dt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_objective\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_objective\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_pid\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_plan\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_plan\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_subjective\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_subjective\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:set_user\\(\\) has parameter \\$u with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:set_user\\(\\) has parameter \\$u with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormSOAP\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Soap\\\\FormSOAP\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
@@ -3812,22 +3787,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/treatment_plan/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FormVitalsController\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\Vitals\\\\FormVitalsController\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -10117,192 +10092,192 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/super/layout_service_codes.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method BaseController\\:\\:loadView\\(\\) has parameter \\$template with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\BaseController\\:\\:loadView\\(\\) has parameter \\$template with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ParticipantsController\\:\\:index\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\ParticipantsController\\:\\:index\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/participants_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:checkIfHasApptOrEncounter\\(\\) has parameter \\$group_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:checkIfHasApptOrEncounter\\(\\) has parameter \\$group_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:deleteGroup\\(\\) has parameter \\$group_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:deleteGroup\\(\\) has parameter \\$group_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareCounselorsList\\(\\) has parameter \\$counselors with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareCounselorsList\\(\\) has parameter \\$counselors with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareGroups\\(\\) has parameter \\$counselors with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareGroups\\(\\) has parameter \\$counselors with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:prepareGroups\\(\\) has parameter \\$therapy_groups with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:prepareGroups\\(\\) has parameter \\$therapy_groups with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:shortenNotes\\(\\) has parameter \\$notes with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:shortenNotes\\(\\) has parameter \\$notes with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:getCounselors\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:getCounselors\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsEncounters\\:\\:getGroupEncounters\\(\\) has parameter \\$gid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsEncounters\\:\\:getGroupEncounters\\(\\) has parameter \\$gid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_encounters_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) has parameter \\$gid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) has parameter \\$gid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_events_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$group_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$group_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$status with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$status with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$startDate with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$startDate with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$column with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$column with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$result_columns with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$result_columns with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$search_params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$search_params with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroups\\:\\:getGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroups\\:\\:getGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:saveParticipant\\(\\) has parameter \\$participantData with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:saveParticipant\\(\\) has parameter \\$participantData with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$patientId with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$patientId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:checkIfMultiple\\(\\) has parameter \\$eid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:checkIfMultiple\\(\\) has parameter \\$eid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:getProvidersOfEvent\\(\\) has parameter \\$eid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:getProvidersOfEvent\\(\\) has parameter \\$eid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:getUserNameById\\(\\) has parameter \\$uid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:getUserNameById\\(\\) has parameter \\$uid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];
@@ -25135,6 +25110,31 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\FHIR\\\\SMART\\\\SmartLaunchController\\:\\:redirectAndLaunchSmartApp\\(\\) has parameter \\$intent with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/SmartLaunchController.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$category with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code_type with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$description with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Forms\\\\FeeSheet\\\\Review\\\\FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$price with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/FeeSheetOption.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\MedicalDevice\\\\MedicalDevice\\:\\:__construct\\(\\) has parameter \\$udi_data with no type specified\\.$#',

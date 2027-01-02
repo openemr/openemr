@@ -18,6 +18,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\TherapyGroups\Controllers;
+
 require_once __DIR__ . '/base_controller.php';
 require_once __DIR__ . '/therapy_groups_controller.php';
 
@@ -132,3 +134,6 @@ class ParticipantsController extends BaseController
         $this->index($groupId, ['participant_data' => null]);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ParticipantsController::class, 'ParticipantsController');

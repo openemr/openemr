@@ -782,37 +782,37 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/history/history_sdoh_widget.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:alreadyExist\\(\\) should return bool but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:alreadyExist\\(\\) should return bool but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:saveNewGroup\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:saveNewGroup\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsController\\:\\:updateGroup\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Controllers\\\\TherapyGroupsController\\:\\:updateGroup\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method GroupStatuses\\:\\:getGroupAttendanceStatuses\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\GroupStatuses\\:\\:getGroupAttendanceStatuses\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/group_statuses_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method GroupStatuses\\:\\:getGroupStatuses\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\GroupStatuses\\:\\:getGroupStatuses\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/group_statuses_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method TherapyGroupsEncounters\\:\\:getGroupEncounters\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\TherapyGroupsEncounters\\:\\:getGroupEncounters\\(\\) should return list\\<array\\<string, mixed\\>\\> but returns list\\<non\\-empty\\-array\\>\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_encounters_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Users\\:\\:checkIfMultiple\\(\\) should return ADORecordSet_mysqli\\|bool but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\TherapyGroups\\\\Models\\\\Users\\:\\:checkIfMultiple\\(\\) should return ADORecordSet_mysqli\\|bool but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/users_model.php',
 ];

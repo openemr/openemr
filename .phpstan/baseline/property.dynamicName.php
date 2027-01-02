@@ -17,7 +17,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/EtherFax/FaxStatus.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(BaseController\\)\\.$#',
+    'message' => '#^Variable property access on \\$this\\(OpenEMR\\\\TherapyGroups\\\\Controllers\\\\BaseController\\)\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];

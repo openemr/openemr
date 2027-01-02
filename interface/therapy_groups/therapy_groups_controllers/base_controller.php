@@ -18,6 +18,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\TherapyGroups\Controllers;
+
 use Composer\Pcre\Preg;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -54,9 +56,13 @@ class BaseController
             // Model files are named for the class in snake case: TherapyGroupsEvents is therapy_groups_events_model.php.
             $file = strtolower(Preg::replace('/(?<!^)[A-Z]/', '_$0', $name));
             require(__DIR__ . '/../' . self::MODEL_FOLDER . '/' . $file . '_model.php');
-            $this->{$name} = new $name();
+            $class = 'OpenEMR\\TherapyGroups\\Models\\' . $name;
+            $this->{$name} = new $class();
         }
 
         return $this->{$name};
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(BaseController::class, 'BaseController');

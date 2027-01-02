@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\X12Partner;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;

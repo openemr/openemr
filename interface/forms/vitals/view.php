@@ -14,6 +14,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Forms\Vitals\FormVitalsController;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();

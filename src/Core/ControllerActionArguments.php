@@ -27,7 +27,9 @@ final class ControllerActionArguments
 {
     /**
      * Legacy query-string parameter names, keyed by "ControllerClass::method",
-     * then by the action method parameter they supply.
+     * then by the action method parameter they supply. ControllerClass is the
+     * short class name: the controllers live outside the autoloaded code, so
+     * composer-require-checker can't resolve their namespaced names.
      *
      * Exact method parameter names always take precedence over aliases. Each
      * alias below comes from URLs or redirects in the tree that predate named
@@ -117,7 +119,7 @@ final class ControllerActionArguments
         }
 
         $aliases = self::LEGACY_PARAMETER_ALIASES[
-            $reflection->getDeclaringClass()->getName() . '::' . $reflection->getName()
+            $reflection->getDeclaringClass()->getShortName() . '::' . $reflection->getName()
         ] ?? [];
 
         $arguments = [];

@@ -8,6 +8,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Documents\Categories;
+
+use CategoryTree;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\TreeMenu\TreeMenu;
 use OpenEMR\Common\TreeMenu\TreeMenuDhtml;

@@ -16,6 +16,7 @@ require_once(__DIR__ . '/../../globals.php');
 
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Forms\PainMap\FormPainMapController;
 
 /* include our smarty derived controller class. */
 require('C_FormPainMap.class.php');

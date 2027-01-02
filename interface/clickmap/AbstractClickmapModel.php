@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Forms\Clickmap;
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -190,3 +192,6 @@ abstract class AbstractClickmapModel extends ORDataObject
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractClickmapModel::class, 'AbstractClickmapModel');

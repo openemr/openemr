@@ -14,6 +14,10 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\TherapyGroups\Models;
+
+use ADORecordSet_mysqli;
+
 class Users
 {
     const TABLE = 'users';
@@ -93,3 +97,6 @@ class Users
         return $result['pc_multiple'];
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Users::class, 'Users');

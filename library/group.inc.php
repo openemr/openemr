@@ -22,6 +22,12 @@ require_once(__DIR__ . "/../interface/therapy_groups/therapy_groups_models/thera
 require_once(__DIR__ . "/../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php");
 
 use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\TherapyGroups\Controllers\TherapyGroupsController;
+use OpenEMR\TherapyGroups\Models\GroupStatuses;
+use OpenEMR\TherapyGroups\Models\TherapyGroups;
+use OpenEMR\TherapyGroups\Models\TherapyGroupsCounselors;
+use OpenEMR\TherapyGroups\Models\TherapyGroupsParticipants;
+use OpenEMR\TherapyGroups\Models\Users;
 
 //Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups)
 function getGroup($gid)

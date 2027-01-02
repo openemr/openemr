@@ -9,9 +9,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Forms\PainMap;
+
 /* include the class we are extending. */
 
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\Clickmap\AbstractClickmapModel;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/interface/clickmap/AbstractClickmapModel.php");
 
@@ -51,3 +54,6 @@ class FormPainMap extends AbstractClickmapModel
         return FormPainMapController::$FORM_CODE;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormPainMap::class, 'FormPainMap');

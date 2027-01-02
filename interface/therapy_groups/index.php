@@ -26,6 +26,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\TherapyGroupSessionUtil;
+use OpenEMR\TherapyGroups\Controllers\ParticipantsController;
+use OpenEMR\TherapyGroups\Controllers\TherapyGroupsController;
 
 $request = CurrentRequest::get();
 $method = $request->query->getString('method');

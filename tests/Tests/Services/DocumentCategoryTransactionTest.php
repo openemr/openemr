@@ -16,12 +16,12 @@ namespace OpenEMR\Tests\Services;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use DocumentController;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;

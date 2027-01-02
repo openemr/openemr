@@ -17,10 +17,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Billing\X12Partner;
+use OpenEMR\Billing\X12PartnerController;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
-use X12PartnerController;
 
 final class X12PartnerIdLengthTest extends TestCase
 {

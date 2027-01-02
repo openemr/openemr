@@ -17,6 +17,7 @@ use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\Document;
+use OpenEMR\Documents\DocumentController;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
@@ -50,7 +51,7 @@ class Documents extends AbstractPlugin
         // against a controller that forgets its own ownership gate.
         $d = new Document((int) $documentId);
         $foreignId = (int) $d->get_foreign_id();
-        $obj = new \DocumentController();
+        $obj = new DocumentController();
         $obj->onReturnRetrieveKey();
         $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
         return is_string($content) ? $content : '';

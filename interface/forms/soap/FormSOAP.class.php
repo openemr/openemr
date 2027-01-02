@@ -10,13 +10,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Forms\Soap;
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
 
-define("EVENT_VEHICLE", 1);
-define("EVENT_WORK_RELATED", 2);
-define("EVENT_SLIP_FALL", 3);
-define("EVENT_OTHER", 4);
+// These stay global constants. The leading backslash lets
+// composer-require-checker see the definitions from namespaced code.
+\define("EVENT_VEHICLE", 1);
+\define("EVENT_WORK_RELATED", 2);
+\define("EVENT_SLIP_FALL", 3);
+\define("EVENT_OTHER", 4);
 
 
 class FormSOAP extends ORDataObject
@@ -160,3 +164,6 @@ class FormSOAP extends ORDataObject
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormSOAP::class, 'FormSOAP');
