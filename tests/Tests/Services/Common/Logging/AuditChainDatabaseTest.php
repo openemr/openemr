@@ -483,8 +483,8 @@ final class AuditChainDatabaseTest extends TestCase
 
     private static function clock(string $now): ClockInterface
     {
-        return new class ($now) implements ClockInterface {
-            public function __construct(private readonly string $now)
+        return new readonly class ($now) implements ClockInterface {
+            public function __construct(private string $now)
             {
             }
 
