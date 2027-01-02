@@ -47,6 +47,9 @@ if ($upgradeFile === false || !is_file($upgradeFile) || !is_readable($upgradeFil
 
 $ignoreAuth = true;
 $sessionAllowWrite = true;
+// As sql_upgrade.php does. The audit log has its own connection, which stays on the fresh
+// database, so auditing the upgrade would add rows there that the comparison reports.
+$skipAuditLog = true;
 require_once __DIR__ . '/../../interface/globals.php';
 
 QueryUtils::sqlStatementThrowException('USE `parity_upgraded`', [], true);
