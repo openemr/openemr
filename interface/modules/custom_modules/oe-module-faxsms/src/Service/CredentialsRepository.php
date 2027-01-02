@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -156,12 +158,16 @@ class CredentialsRepository
     }
 
     /**
-     * Persist the email-notification credentials for the given owner.
+     * Persist the email-notification credentials for the given owner. The setup
+     * form never shows the saved password, so a blank one means "unchanged".
      *
-     * @param mixed $credentials
+     * @param array<mixed> $credentials
      */
-    public function storeEmailSetup(int $authUser, $credentials): void
+    public function storeEmailSetup(int $authUser, array $credentials): void
     {
+        if (($credentials['smtp_password'] ?? '') === '') {
+            $credentials['smtp_password'] = $this->loadEmailSetup($authUser)['smtp_password'] ?? '';
+        }
         $vendor = '_email';
         $encoded = json_encode($credentials);
         $encrypted = $this->crypto->encryptForDatabase($encoded !== false ? $encoded : null);

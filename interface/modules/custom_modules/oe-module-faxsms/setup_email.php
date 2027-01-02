@@ -8,18 +8,25 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
+
+// The same permission as the Setup Services menu entry, which opens this page.
+if (!AclMain::aclCheckCore('admin', 'docs')) {
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for admin/docs: Patient Reminder Setup', xl('Patient Reminder Setup'));
+}
 
 $emailSetup = new EmailClient(CurrentRequest::get());
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -47,6 +54,7 @@ $credentials = $emailSetup->getEmailSetup();
 if (empty($credentials['email_message'] ?? '') || strlen((string) $credentials['email_message']) < 10) {
     $credentials['email_message'] = "A courtesy reminder for ***NAME*** \r\nFor the appointment scheduled on: ***DATE*** At: ***STARTTIME*** Until: ***ENDTIME*** \r\nWith: ***PROVIDER*** Of: ***ORG***\r\nPlease call if unable to attend.";
 }
+$hasPassword = ($credentials['smtp_password'] ?? '') !== '';
 
 ?>
 <!DOCTYPE html>
@@ -146,7 +154,7 @@ if (empty($credentials['email_message'] ?? '') || strlen((string) $credentials['
                 <div class="col-md-6">
                     <div class="form-group">
                         <label for="smtp_password"><?php echo xlt("SMTP Password for Authentication") ?></label>
-                        <input id="smtp_password" type="password" name="smtp_password" class="form-control" value='<?php echo attr($credentials['smtp_password']) ?>' required>
+                        <input id="smtp_password" type="password" name="smtp_password" class="form-control" autocomplete="new-password" <?php echo $hasPassword ? 'placeholder="' . xla('Leave blank to keep the saved password') . '"' : 'required'; ?>>
                     </div>
                 </div>
             </div>

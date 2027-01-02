@@ -8,7 +8,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -593,14 +593,20 @@ abstract class AppDispatch
         return $service->getVendorKey() ?: null;
     }
 
-    public function getEmailSetup(): mixed
+    /**
+     * @return array<mixed>
+     */
+    public function getEmailSetup(): array
     {
         $this->authUser = $this->resolveCredentialOwner(false);
 
         return $this->credentialsRepository()->loadEmailSetup($this->authUser);
     }
 
-    public function saveEmailSetup($credentials): void
+    /**
+     * @param array<mixed> $credentials
+     */
+    public function saveEmailSetup(array $credentials): void
     {
         $this->authUser = $this->resolveCredentialOwner(false);
 
