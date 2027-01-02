@@ -81,10 +81,7 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
      */
     public $link;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DiagnosticReport.Media';
+    private string $_fhirElementName = 'DiagnosticReport.Media';
 
     /**
      * A comment about the image. Typically, this is used to provide an explanation for why the image is included, or to draw the viewer's attention to important features.

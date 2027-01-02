@@ -182,10 +182,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      */
     public $dosage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationStatement';
+    private string $_fhirElementName = 'MedicationStatement';
 
     /**
      * Identifiers associated with this Medication Statement that are defined by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate. They are business identifiers assigned to this resource by the performer or other systems and remain constant as the resource is updated and propagates from server to server.

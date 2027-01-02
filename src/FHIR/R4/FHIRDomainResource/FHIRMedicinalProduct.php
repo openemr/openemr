@@ -190,10 +190,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      */
     public $specialDesignation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct';
+    private string $_fhirElementName = 'MedicinalProduct';
 
     /**
      * Business identifier for this product. Could be an MPID.

@@ -118,10 +118,7 @@ class FHIRFlag extends FHIRDomainResource implements \JsonSerializable
      */
     public $author;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Flag';
+    private string $_fhirElementName = 'Flag';
 
     /**
      * Business identifiers assigned to this flag by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

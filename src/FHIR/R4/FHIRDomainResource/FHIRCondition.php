@@ -210,10 +210,7 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Condition';
+    private string $_fhirElementName = 'Condition';
 
     /**
      * Business identifiers assigned to this condition by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

@@ -91,10 +91,7 @@ class FHIRClaimAccident extends FHIRBackboneElement implements \JsonSerializable
      */
     public $locationReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Accident';
+    private string $_fhirElementName = 'Claim.Accident';
 
     /**
      * Date of an accident event  related to the products and services contained in the claim.

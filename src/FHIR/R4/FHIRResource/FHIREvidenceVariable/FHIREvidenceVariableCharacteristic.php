@@ -149,10 +149,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      */
     public $groupMeasure;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EvidenceVariable.Characteristic';
+    private string $_fhirElementName = 'EvidenceVariable.Characteristic';
 
     /**
      * A short, natural language description of the characteristic that could be used to communicate the criteria to an end-user.

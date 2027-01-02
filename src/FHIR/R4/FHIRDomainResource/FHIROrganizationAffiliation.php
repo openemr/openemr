@@ -142,10 +142,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      */
     public $endpoint = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OrganizationAffiliation';
+    private string $_fhirElementName = 'OrganizationAffiliation';
 
     /**
      * Business identifiers that are specific to this role.

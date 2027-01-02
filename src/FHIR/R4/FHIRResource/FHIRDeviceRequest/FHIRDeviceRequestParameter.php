@@ -95,10 +95,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      */
     public $valueBoolean;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceRequest.Parameter';
+    private string $_fhirElementName = 'DeviceRequest.Parameter';
 
     /**
      * A code or string that identifies the device detail being asserted.

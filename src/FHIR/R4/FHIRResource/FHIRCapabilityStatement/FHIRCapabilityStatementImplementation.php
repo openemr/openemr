@@ -87,10 +87,7 @@ class FHIRCapabilityStatementImplementation extends FHIRBackboneElement implemen
      */
     public $custodian;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Implementation';
+    private string $_fhirElementName = 'CapabilityStatement.Implementation';
 
     /**
      * Information about the specific installation that this capability statement relates to.

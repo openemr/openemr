@@ -105,10 +105,7 @@ class FHIRClaimResponsePayment extends FHIRBackboneElement implements \JsonSeria
      */
     public $identifier;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.Payment';
+    private string $_fhirElementName = 'ClaimResponse.Payment';
 
     /**
      * Whether this represents partial or complete payment of the benefits payable.

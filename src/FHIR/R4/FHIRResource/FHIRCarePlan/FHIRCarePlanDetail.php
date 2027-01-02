@@ -184,10 +184,7 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CarePlan.Detail';
+    private string $_fhirElementName = 'CarePlan.Detail';
 
     /**
      * A description of the kind of resource the in-line definition of a care plan activity is representing.  The CarePlan.activity.detail is an in-line definition when a resource is not referenced using CarePlan.activity.reference.  For example, a MedicationRequest, a ServiceRequest, or a CommunicationRequest.

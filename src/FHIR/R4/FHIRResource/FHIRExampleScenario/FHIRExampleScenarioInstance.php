@@ -105,10 +105,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      */
     public $containedInstance = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Instance';
+    private string $_fhirElementName = 'ExampleScenario.Instance';
 
     /**
      * The id of the resource for referencing.

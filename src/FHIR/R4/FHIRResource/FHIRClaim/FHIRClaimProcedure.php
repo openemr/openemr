@@ -103,10 +103,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $udi = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Procedure';
+    private string $_fhirElementName = 'Claim.Procedure';
 
     /**
      * A number to uniquely identify procedure entries.

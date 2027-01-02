@@ -84,10 +84,7 @@ class FHIRCommunicationRequestPayload extends FHIRBackboneElement implements \Js
      */
     public $contentReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CommunicationRequest.Payload';
+    private string $_fhirElementName = 'CommunicationRequest.Payload';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRString

@@ -87,10 +87,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Condition.Stage';
+    private string $_fhirElementName = 'Condition.Stage';
 
     /**
      * A simple summary of the stage such as "Stage 3". The determination of the stage is disease-specific.

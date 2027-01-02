@@ -166,10 +166,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      */
     public $procedure;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductAuthorization';
+    private string $_fhirElementName = 'MedicinalProductAuthorization';
 
     /**
      * Business identifier for the marketing authorization, as assigned by a regulator.

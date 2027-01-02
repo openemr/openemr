@@ -129,10 +129,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      */
     public $section = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Composition.Section';
+    private string $_fhirElementName = 'Composition.Section';
 
     /**
      * The label for this particular section.  This will be part of the rendered content for the document, and is often used to build a table of contents.

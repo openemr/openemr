@@ -94,10 +94,7 @@ class FHIRDataRequirementCodeFilter extends FHIRElement implements \JsonSerializ
      */
     public $code = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DataRequirement.CodeFilter';
+    private string $_fhirElementName = 'DataRequirement.CodeFilter';
 
     /**
      * The code-valued attribute of the filter. The specified path SHALL be a FHIRPath resolveable on the specified type of the DataRequirement, and SHALL consist only of identifiers, constant indexers, and .resolve(). The path is allowed to contain qualifiers (.) to traverse sub-elements, as well as indexers ([x]) to traverse multiple-cardinality sub-elements (see the [Simple FHIRPath Profile](fhirpath.html#simple) for full details). Note that the index must be an integer constant. The path must resolve to an element of type code, Coding, or CodeableConcept.

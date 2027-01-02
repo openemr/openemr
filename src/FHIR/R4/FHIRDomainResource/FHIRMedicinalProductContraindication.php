@@ -112,10 +112,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      */
     public $population = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductContraindication';
+    private string $_fhirElementName = 'MedicinalProductContraindication';
 
     /**
      * The medication for which this is an indication.

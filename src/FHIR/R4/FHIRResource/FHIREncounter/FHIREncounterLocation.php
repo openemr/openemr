@@ -93,10 +93,7 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.Location';
+    private string $_fhirElementName = 'Encounter.Location';
 
     /**
      * The location where the encounter takes place.

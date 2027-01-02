@@ -117,10 +117,7 @@ class FHIRClaimResponseSubDetail1 extends FHIRBackboneElement implements \JsonSe
      */
     public $adjudication = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.SubDetail1';
+    private string $_fhirElementName = 'ClaimResponse.SubDetail1';
 
     /**
      * When the value is a group code then this item collects a set of related claim details, otherwise this contains the product, service, drug or other billing code for the item.

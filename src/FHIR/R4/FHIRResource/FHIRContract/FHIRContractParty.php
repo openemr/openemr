@@ -81,10 +81,7 @@ class FHIRContractParty extends FHIRBackboneElement implements \JsonSerializable
      */
     public $role;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Party';
+    private string $_fhirElementName = 'Contract.Party';
 
     /**
      * Participant in the offer.

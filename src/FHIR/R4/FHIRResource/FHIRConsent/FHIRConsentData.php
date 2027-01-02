@@ -81,10 +81,7 @@ class FHIRConsentData extends FHIRBackboneElement implements \JsonSerializable
      */
     public $reference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent.Data';
+    private string $_fhirElementName = 'Consent.Data';
 
     /**
      * How the resource reference is interpreted when testing consent restrictions.

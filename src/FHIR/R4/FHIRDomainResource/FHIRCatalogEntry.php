@@ -148,10 +148,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      */
     public $relatedEntry = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CatalogEntry';
+    private string $_fhirElementName = 'CatalogEntry';
 
     /**
      * Used in supporting different identifiers for the same product, e.g. manufacturer code and retailer code.

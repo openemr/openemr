@@ -87,10 +87,7 @@ class FHIREffectEvidenceSynthesisCertaintySubcomponent extends FHIRBackboneEleme
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EffectEvidenceSynthesis.CertaintySubcomponent';
+    private string $_fhirElementName = 'EffectEvidenceSynthesis.CertaintySubcomponent';
 
     /**
      * Type of subcomponent of certainty rating.

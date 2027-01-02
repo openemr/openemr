@@ -93,10 +93,7 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItemDefinition.PriceComponent';
+    private string $_fhirElementName = 'ChargeItemDefinition.PriceComponent';
 
     /**
      * This code identifies the type of the component.

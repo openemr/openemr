@@ -87,10 +87,7 @@ class FHIREffectEvidenceSynthesisSampleSize extends FHIRBackboneElement implemen
      */
     public $numberOfParticipants;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EffectEvidenceSynthesis.SampleSize';
+    private string $_fhirElementName = 'EffectEvidenceSynthesis.SampleSize';
 
     /**
      * Human-readable summary of sample size.

@@ -87,10 +87,7 @@ class FHIRConsentVerification extends FHIRBackboneElement implements \JsonSerial
      */
     public $verificationDate;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent.Verification';
+    private string $_fhirElementName = 'Consent.Verification';
 
     /**
      * Has the instruction been verified.

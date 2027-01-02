@@ -112,10 +112,7 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      */
     public $ingredient = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Substance';
+    private string $_fhirElementName = 'Substance';
 
     /**
      * Unique identifier for the substance.

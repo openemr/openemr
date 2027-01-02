@@ -91,10 +91,7 @@ class FHIRExplanationOfBenefitAccident extends FHIRBackboneElement implements \J
      */
     public $locationReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Accident';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Accident';
 
     /**
      * Date of an accident event  related to the products and services contained in the claim.

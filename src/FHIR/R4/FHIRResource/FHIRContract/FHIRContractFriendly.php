@@ -79,10 +79,7 @@ class FHIRContractFriendly extends FHIRBackboneElement implements \JsonSerializa
      */
     public $contentReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Friendly';
+    private string $_fhirElementName = 'Contract.Friendly';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment

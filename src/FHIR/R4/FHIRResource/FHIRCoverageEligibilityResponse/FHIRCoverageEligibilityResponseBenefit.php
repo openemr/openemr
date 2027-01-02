@@ -105,10 +105,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      */
     public $usedMoney;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityResponse.Benefit';
+    private string $_fhirElementName = 'CoverageEligibilityResponse.Benefit';
 
     /**
      * Classification of benefit being provided.

@@ -135,10 +135,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      */
     public $provision = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent.Provision';
+    private string $_fhirElementName = 'Consent.Provision';
 
     /**
      * Action  to take - permit or deny - when the rule conditions are met.  Not permitted in root rule, required in all nested rules.

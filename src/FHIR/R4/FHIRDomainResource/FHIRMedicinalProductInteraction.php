@@ -112,10 +112,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      */
     public $management;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductInteraction';
+    private string $_fhirElementName = 'MedicinalProductInteraction';
 
     /**
      * The medication for which this is a described interaction.

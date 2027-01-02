@@ -105,10 +105,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      */
     public $ifNoneExist;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle.Request';
+    private string $_fhirElementName = 'Bundle.Request';
 
     /**
      * In a transaction or batch, this is the HTTP action to be executed for this entry. In a history bundle, this indicates the HTTP action that occurred.

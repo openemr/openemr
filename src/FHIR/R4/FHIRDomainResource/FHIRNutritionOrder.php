@@ -172,10 +172,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder';
+    private string $_fhirElementName = 'NutritionOrder';
 
     /**
      * Identifiers assigned to this order by the order sender or by the order receiver.

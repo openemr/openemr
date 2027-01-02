@@ -166,10 +166,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Invoice';
+    private string $_fhirElementName = 'Invoice';
 
     /**
      * Identifier of this Invoice, often used for reference in correspondence about this invoice or for tracking of payments.

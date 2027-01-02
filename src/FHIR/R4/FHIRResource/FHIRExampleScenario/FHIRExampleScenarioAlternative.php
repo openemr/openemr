@@ -87,10 +87,7 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      */
     public $step = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Alternative';
+    private string $_fhirElementName = 'ExampleScenario.Alternative';
 
     /**
      * The label to display for the alternative that gives a sense of the circumstance in which the alternative should be invoked.

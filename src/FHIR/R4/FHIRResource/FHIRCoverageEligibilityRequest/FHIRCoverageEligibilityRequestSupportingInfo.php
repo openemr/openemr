@@ -87,10 +87,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      */
     public $appliesToAll;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityRequest.SupportingInfo';
+    private string $_fhirElementName = 'CoverageEligibilityRequest.SupportingInfo';
 
     /**
      * A number to uniquely identify supporting information entries.

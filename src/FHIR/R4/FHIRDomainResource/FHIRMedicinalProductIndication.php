@@ -124,10 +124,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      */
     public $population = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIndication';
+    private string $_fhirElementName = 'MedicinalProductIndication';
 
     /**
      * The medication for which this is an indication.

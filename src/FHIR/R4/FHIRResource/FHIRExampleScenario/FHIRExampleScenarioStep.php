@@ -93,10 +93,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      */
     public $alternative = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Step';
+    private string $_fhirElementName = 'ExampleScenario.Step';
 
     /**
      * Nested process.

@@ -81,10 +81,7 @@ class FHIREncounterClassHistory extends FHIRBackboneElement implements \JsonSeri
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.ClassHistory';
+    private string $_fhirElementName = 'Encounter.ClassHistory';
 
     /**
      * inpatient | outpatient | ambulatory | emergency +.

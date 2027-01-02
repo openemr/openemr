@@ -87,10 +87,7 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      */
     public $profile;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Document';
+    private string $_fhirElementName = 'CapabilityStatement.Document';
 
     /**
      * Mode of this document declaration - whether an application is a producer or consumer.

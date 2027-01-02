@@ -99,10 +99,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Appointment.Participant';
+    private string $_fhirElementName = 'Appointment.Participant';
 
     /**
      * Role of participant in the appointment.

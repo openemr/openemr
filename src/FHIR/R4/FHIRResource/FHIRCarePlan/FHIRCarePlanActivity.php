@@ -99,10 +99,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      */
     public $detail;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CarePlan.Activity';
+    private string $_fhirElementName = 'CarePlan.Activity';
 
     /**
      * Identifies the outcome at the point when the status of the activity is assessed.  For example, the outcome of an education activity could be patient understands (or not).

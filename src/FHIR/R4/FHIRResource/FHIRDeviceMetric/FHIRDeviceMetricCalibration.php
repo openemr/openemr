@@ -87,10 +87,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      */
     public $time;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetric.Calibration';
+    private string $_fhirElementName = 'DeviceMetric.Calibration';
 
     /**
      * Describes the type of the calibration method.

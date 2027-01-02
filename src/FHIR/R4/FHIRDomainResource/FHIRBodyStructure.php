@@ -118,10 +118,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      */
     public $patient;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BodyStructure';
+    private string $_fhirElementName = 'BodyStructure';
 
     /**
      * Identifier for this instance of the anatomical structure.

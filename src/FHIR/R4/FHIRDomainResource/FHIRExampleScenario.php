@@ -172,10 +172,7 @@ class FHIRExampleScenario extends FHIRDomainResource implements \JsonSerializabl
      */
     public $workflow = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario';
+    private string $_fhirElementName = 'ExampleScenario';
 
     /**
      * An absolute URI that is used to identify this example scenario when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this example scenario is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the example scenario is stored on different servers.

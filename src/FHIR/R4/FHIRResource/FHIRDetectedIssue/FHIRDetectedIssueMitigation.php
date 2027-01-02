@@ -87,10 +87,7 @@ class FHIRDetectedIssueMitigation extends FHIRBackboneElement implements \JsonSe
      */
     public $author;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DetectedIssue.Mitigation';
+    private string $_fhirElementName = 'DetectedIssue.Mitigation';
 
     /**
      * Describes the action that was taken or the observation that was made that reduces/eliminates the risk associated with the identified issue.

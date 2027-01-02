@@ -93,10 +93,7 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CareTeam.Participant';
+    private string $_fhirElementName = 'CareTeam.Participant';
 
     /**
      * Indicates specific responsibility of an individual within the care team, such as "Primary care physician", "Trained social worker counselor", "Caregiver", etc.

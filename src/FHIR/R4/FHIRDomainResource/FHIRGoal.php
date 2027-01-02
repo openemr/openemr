@@ -170,10 +170,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      */
     public $outcomeReference = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Goal';
+    private string $_fhirElementName = 'Goal';
 
     /**
      * Business identifiers assigned to this goal by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

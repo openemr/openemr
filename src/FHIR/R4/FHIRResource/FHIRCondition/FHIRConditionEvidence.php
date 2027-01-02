@@ -81,10 +81,7 @@ class FHIRConditionEvidence extends FHIRBackboneElement implements \JsonSerializ
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Condition.Evidence';
+    private string $_fhirElementName = 'Condition.Evidence';
 
     /**
      * A manifestation or symptom that led to the recording of this condition.

@@ -227,10 +227,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      */
     public $relevantHistory = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceRequest';
+    private string $_fhirElementName = 'DeviceRequest';
 
     /**
      * Identifiers assigned to this order by the orderer or by the receiver.

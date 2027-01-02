@@ -81,10 +81,7 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      */
     public $format;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentReference.Content';
+    private string $_fhirElementName = 'DocumentReference.Content';
 
     /**
      * The document or URL of the document along with critical metadata to prove content has integrity.

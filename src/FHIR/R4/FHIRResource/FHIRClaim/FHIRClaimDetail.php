@@ -141,10 +141,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      */
     public $subDetail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Detail';
+    private string $_fhirElementName = 'Claim.Detail';
 
     /**
      * A number to uniquely identify item entries.

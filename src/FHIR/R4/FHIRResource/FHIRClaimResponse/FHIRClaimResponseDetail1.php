@@ -123,10 +123,7 @@ class FHIRClaimResponseDetail1 extends FHIRBackboneElement implements \JsonSeria
      */
     public $subDetail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.Detail1';
+    private string $_fhirElementName = 'ClaimResponse.Detail1';
 
     /**
      * When the value is a group code then this item collects a set of related claim details, otherwise this contains the product, service, drug or other billing code for the item.

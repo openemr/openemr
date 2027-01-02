@@ -81,10 +81,7 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
      */
     public $item;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CatalogEntry.RelatedEntry';
+    private string $_fhirElementName = 'CatalogEntry.RelatedEntry';
 
     /**
      * The type of relation to the related item: child, parent, packageContent, containerPackage, usedIn, uses, requires, etc.

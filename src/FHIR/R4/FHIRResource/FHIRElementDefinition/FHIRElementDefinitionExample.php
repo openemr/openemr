@@ -321,10 +321,7 @@ class FHIRElementDefinitionExample extends FHIRBackboneElement implements \JsonS
      */
     public $valueDosage;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Example';
+    private string $_fhirElementName = 'ElementDefinition.Example';
 
     /**
      * Describes the purpose of this example among the set of examples.

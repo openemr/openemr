@@ -79,10 +79,7 @@ class FHIRCoverageEligibilityRequestDiagnosis extends FHIRBackboneElement implem
      */
     public $diagnosisReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityRequest.Diagnosis';
+    private string $_fhirElementName = 'CoverageEligibilityRequest.Diagnosis';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

@@ -142,10 +142,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      */
     public $account = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EpisodeOfCare';
+    private string $_fhirElementName = 'EpisodeOfCare';
 
     /**
      * The EpisodeOfCare may be known by different identifiers for different contexts of use, such as when an external agency is tracking the Episode for funding purposes.

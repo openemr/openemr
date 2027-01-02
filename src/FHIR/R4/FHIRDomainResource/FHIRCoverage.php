@@ -172,10 +172,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      */
     public $contract = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Coverage';
+    private string $_fhirElementName = 'Coverage';
 
     /**
      * A unique identifier assigned to this coverage.

@@ -148,10 +148,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      */
     public $partDescription = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial';
+    private string $_fhirElementName = 'SubstanceSourceMaterial';
 
     /**
      * General high level classification of the source material specific to the origin of the material.

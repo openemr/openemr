@@ -164,10 +164,7 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
      */
     public $error = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityResponse';
+    private string $_fhirElementName = 'CoverageEligibilityResponse';
 
     /**
      * A unique identifier assigned to this coverage eligiblity request.

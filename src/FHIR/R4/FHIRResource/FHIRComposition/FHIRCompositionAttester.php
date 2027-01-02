@@ -87,10 +87,7 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      */
     public $party;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Composition.Attester';
+    private string $_fhirElementName = 'Composition.Attester';
 
     /**
      * The type of attestation the authenticator offers.

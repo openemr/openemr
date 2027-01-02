@@ -1069,10 +1069,7 @@ class FHIRElementDefinition extends FHIRBackboneElement implements \JsonSerializ
      */
     public $mapping = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition';
+    private string $_fhirElementName = 'ElementDefinition';
 
     /**
      * The path identifies the element and is expressed as a "."-separated list of ancestor elements, beginning with the name of the resource or extension.

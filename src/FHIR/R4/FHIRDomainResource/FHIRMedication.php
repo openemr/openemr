@@ -118,10 +118,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      */
     public $batch;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Medication';
+    private string $_fhirElementName = 'Medication';
 
     /**
      * Business identifier for this medication.

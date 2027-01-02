@@ -81,10 +81,7 @@ class FHIRActivityDefinitionParticipant extends FHIRBackboneElement implements \
      */
     public $role;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActivityDefinition.Participant';
+    private string $_fhirElementName = 'ActivityDefinition.Participant';
 
     /**
      * The type of participant in the action.

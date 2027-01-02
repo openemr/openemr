@@ -112,10 +112,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      */
     public $channel;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Subscription';
+    private string $_fhirElementName = 'Subscription';
 
     /**
      * The status of the subscription, which marks the server state for managing the subscription.

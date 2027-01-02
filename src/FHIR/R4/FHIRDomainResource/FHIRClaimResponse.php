@@ -232,10 +232,7 @@ class FHIRClaimResponse extends FHIRDomainResource implements \JsonSerializable
      */
     public $error = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse';
+    private string $_fhirElementName = 'ClaimResponse';
 
     /**
      * A unique identifier assigned to this claim response.

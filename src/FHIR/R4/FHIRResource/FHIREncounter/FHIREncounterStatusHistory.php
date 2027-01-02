@@ -81,10 +81,7 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.StatusHistory';
+    private string $_fhirElementName = 'Encounter.StatusHistory';
 
     /**
      * planned | arrived | triaged | in-progress | onleave | finished | cancelled +.

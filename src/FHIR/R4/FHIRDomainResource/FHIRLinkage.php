@@ -88,10 +88,7 @@ class FHIRLinkage extends FHIRDomainResource implements \JsonSerializable
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Linkage';
+    private string $_fhirElementName = 'Linkage';
 
     /**
      * Indicates whether the asserted set of linkages are considered to be "in effect".

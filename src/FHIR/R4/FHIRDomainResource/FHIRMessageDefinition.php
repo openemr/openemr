@@ -218,10 +218,7 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      */
     public $graph = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageDefinition';
+    private string $_fhirElementName = 'MessageDefinition';
 
     /**
      * The business identifier that is used to reference the MessageDefinition and *is* expected to be consistent from server to server.

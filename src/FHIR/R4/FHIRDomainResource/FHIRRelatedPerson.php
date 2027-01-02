@@ -142,10 +142,7 @@ class FHIRRelatedPerson extends FHIRDomainResource implements \JsonSerializable
      */
     public $communication = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RelatedPerson';
+    private string $_fhirElementName = 'RelatedPerson';
 
     /**
      * Identifier for a person within a particular scope.

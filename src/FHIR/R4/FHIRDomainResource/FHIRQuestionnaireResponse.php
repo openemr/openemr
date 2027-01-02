@@ -136,10 +136,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireResponse';
+    private string $_fhirElementName = 'QuestionnaireResponse';
 
     /**
      * A business identifier assigned to a particular completed (or partially completed) questionnaire.

@@ -178,10 +178,7 @@ class FHIRStructureMap extends FHIRDomainResource implements \JsonSerializable
      */
     public $group = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap';
+    private string $_fhirElementName = 'StructureMap';
 
     /**
      * An absolute URI that is used to identify this structure map when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this structure map is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the structure map is stored on different servers.

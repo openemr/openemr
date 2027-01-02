@@ -204,10 +204,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      */
     public $requestedPeriod = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Appointment';
+    private string $_fhirElementName = 'Appointment';
 
     /**
      * This records identifiers associated with this appointment concern that are defined by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate (e.g. in CDA documents, or in written / printed documentation).

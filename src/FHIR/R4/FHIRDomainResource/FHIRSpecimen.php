@@ -148,10 +148,7 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Specimen';
+    private string $_fhirElementName = 'Specimen';
 
     /**
      * Id for specimen.

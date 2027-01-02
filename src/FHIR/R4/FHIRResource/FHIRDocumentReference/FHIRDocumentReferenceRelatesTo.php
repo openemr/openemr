@@ -81,10 +81,7 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      */
     public $target;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentReference.RelatesTo';
+    private string $_fhirElementName = 'DocumentReference.RelatesTo';
 
     /**
      * The type of relationship that this document has with anther document.

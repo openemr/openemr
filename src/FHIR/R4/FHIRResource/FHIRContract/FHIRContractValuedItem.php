@@ -157,10 +157,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      */
     public $securityLabelNumber = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.ValuedItem';
+    private string $_fhirElementName = 'Contract.ValuedItem';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

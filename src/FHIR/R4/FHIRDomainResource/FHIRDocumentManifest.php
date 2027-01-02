@@ -142,10 +142,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      */
     public $related = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentManifest';
+    private string $_fhirElementName = 'DocumentManifest';
 
     /**
      * A single identifier that uniquely identifies this manifest. Principally used to refer to the manifest in non-FHIR contexts.

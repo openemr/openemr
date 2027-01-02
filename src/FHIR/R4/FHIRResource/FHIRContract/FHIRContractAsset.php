@@ -159,10 +159,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      */
     public $valuedItem = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Asset';
+    private string $_fhirElementName = 'Contract.Asset';
 
     /**
      * Differentiates the kind of the asset .

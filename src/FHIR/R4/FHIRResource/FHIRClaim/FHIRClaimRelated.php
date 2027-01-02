@@ -87,10 +87,7 @@ class FHIRClaimRelated extends FHIRBackboneElement implements \JsonSerializable
      */
     public $reference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Related';
+    private string $_fhirElementName = 'Claim.Related';
 
     /**
      * Reference to a related claim.

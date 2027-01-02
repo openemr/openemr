@@ -81,10 +81,7 @@ class FHIRCapabilityStatementInteraction1 extends FHIRBackboneElement implements
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Interaction1';
+    private string $_fhirElementName = 'CapabilityStatement.Interaction1';
 
     /**
      * A coded identifier of the operation, supported by the system.

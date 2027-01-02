@@ -206,10 +206,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CommunicationRequest';
+    private string $_fhirElementName = 'CommunicationRequest';
 
     /**
      * Business identifiers assigned to this communication request by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

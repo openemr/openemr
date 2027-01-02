@@ -130,10 +130,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      */
     public $calibration = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetric';
+    private string $_fhirElementName = 'DeviceMetric';
 
     /**
      * Unique instance identifiers assigned to a device by the device or gateway software, manufacturers, other organizations or owners. For example: handle ID.

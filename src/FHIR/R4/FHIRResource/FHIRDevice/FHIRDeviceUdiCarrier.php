@@ -113,10 +113,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      */
     public $entryType;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Device.UdiCarrier';
+    private string $_fhirElementName = 'Device.UdiCarrier';
 
     /**
      * The device identifier (DI) is a mandatory, fixed portion of a UDI that identifies the labeler and the specific version or model of a device.

@@ -106,10 +106,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      */
     public $repeat = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer';
+    private string $_fhirElementName = 'SubstancePolymer';
 
     /**
      * Todo.

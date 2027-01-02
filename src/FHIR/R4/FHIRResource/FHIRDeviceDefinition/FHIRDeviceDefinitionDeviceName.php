@@ -82,10 +82,7 @@ UDILabelName | UserFriendlyName | PatientReportedName | ManufactureDeviceName | 
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.DeviceName';
+    private string $_fhirElementName = 'DeviceDefinition.DeviceName';
 
     /**
      * The name of the device.

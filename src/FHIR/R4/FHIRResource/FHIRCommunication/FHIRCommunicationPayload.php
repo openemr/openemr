@@ -84,10 +84,7 @@ class FHIRCommunicationPayload extends FHIRBackboneElement implements \JsonSeria
      */
     public $contentReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Communication.Payload';
+    private string $_fhirElementName = 'Communication.Payload';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRString

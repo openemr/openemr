@@ -129,10 +129,7 @@ class FHIRContractAnswer extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $valueReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Answer';
+    private string $_fhirElementName = 'Contract.Answer';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean

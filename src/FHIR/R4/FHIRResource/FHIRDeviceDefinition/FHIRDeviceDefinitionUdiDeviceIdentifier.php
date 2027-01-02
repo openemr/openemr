@@ -87,10 +87,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
      */
     public $jurisdiction;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.UdiDeviceIdentifier';
+    private string $_fhirElementName = 'DeviceDefinition.UdiDeviceIdentifier';
 
     /**
      * The identifier that is to be associated with every Device that references this DeviceDefinition for the issuer and jurisdiction provided in the DeviceDefinition.udiDeviceIdentifier.

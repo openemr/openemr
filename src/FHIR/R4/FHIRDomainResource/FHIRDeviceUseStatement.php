@@ -157,10 +157,7 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceUseStatement';
+    private string $_fhirElementName = 'DeviceUseStatement';
 
     /**
      * An external identifier for this statement such as an IRI.

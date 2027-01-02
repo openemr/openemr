@@ -100,10 +100,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      */
     public $target = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceReferenceInformation';
+    private string $_fhirElementName = 'SubstanceReferenceInformation';
 
     /**
      * Todo.

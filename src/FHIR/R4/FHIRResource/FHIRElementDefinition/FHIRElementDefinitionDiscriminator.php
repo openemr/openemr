@@ -82,10 +82,7 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
      */
     public $path;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Discriminator';
+    private string $_fhirElementName = 'ElementDefinition.Discriminator';
 
     /**
      * How the element value is interpreted when discrimination is evaluated.

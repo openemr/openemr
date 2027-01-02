@@ -81,10 +81,7 @@ class FHIRConsentActor extends FHIRBackboneElement implements \JsonSerializable
      */
     public $reference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent.Actor';
+    private string $_fhirElementName = 'Consent.Actor';
 
     /**
      * How the individual is involved in the resources content that is described in the exception.

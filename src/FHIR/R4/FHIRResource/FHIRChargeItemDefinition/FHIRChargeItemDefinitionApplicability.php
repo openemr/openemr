@@ -87,10 +87,7 @@ class FHIRChargeItemDefinitionApplicability extends FHIRBackboneElement implemen
      */
     public $expression;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItemDefinition.Applicability';
+    private string $_fhirElementName = 'ChargeItemDefinition.Applicability';
 
     /**
      * A brief, natural language description of the condition that effectively communicates the intended semantics.

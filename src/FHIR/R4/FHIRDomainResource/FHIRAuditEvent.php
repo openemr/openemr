@@ -136,10 +136,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      */
     public $entity = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent';
+    private string $_fhirElementName = 'AuditEvent';
 
     /**
      * Identifier for a family of the event.  For example, a menu item, program, rule, policy, function code, application name or URL. It identifies the performed function.

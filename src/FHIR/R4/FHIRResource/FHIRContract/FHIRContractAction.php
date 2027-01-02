@@ -204,10 +204,7 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $securityLabelNumber = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Action';
+    private string $_fhirElementName = 'Contract.Action';
 
     /**
      * True if the term prohibits the  action.

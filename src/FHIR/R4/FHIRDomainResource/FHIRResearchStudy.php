@@ -214,10 +214,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      */
     public $objective = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchStudy';
+    private string $_fhirElementName = 'ResearchStudy';
 
     /**
      * Identifiers assigned to this research study by the sponsor or other systems.

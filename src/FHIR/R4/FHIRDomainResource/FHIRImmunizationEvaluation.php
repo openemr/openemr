@@ -156,10 +156,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      */
     public $seriesDosesString;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImmunizationEvaluation';
+    private string $_fhirElementName = 'ImmunizationEvaluation';
 
     /**
      * A unique identifier assigned to this immunization evaluation record.

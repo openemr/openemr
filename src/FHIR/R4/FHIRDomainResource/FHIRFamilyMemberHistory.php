@@ -215,10 +215,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      */
     public $condition = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FamilyMemberHistory';
+    private string $_fhirElementName = 'FamilyMemberHistory';
 
     /**
      * Business identifiers assigned to this family member history by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

@@ -148,10 +148,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      */
     public $uniqueId = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NamingSystem';
+    private string $_fhirElementName = 'NamingSystem';
 
     /**
      * A natural language name identifying the naming system. This name should be usable as an identifier for the module by machine processing applications such as code generation.

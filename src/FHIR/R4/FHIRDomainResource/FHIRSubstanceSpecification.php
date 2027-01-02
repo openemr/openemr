@@ -184,10 +184,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      */
     public $sourceMaterial;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification';
+    private string $_fhirElementName = 'SubstanceSpecification';
 
     /**
      * Identifier by which this substance is known.

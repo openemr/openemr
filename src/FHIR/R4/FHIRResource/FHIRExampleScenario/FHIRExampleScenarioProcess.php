@@ -99,10 +99,7 @@ class FHIRExampleScenarioProcess extends FHIRBackboneElement implements \JsonSer
      */
     public $step = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Process';
+    private string $_fhirElementName = 'ExampleScenario.Process';
 
     /**
      * The diagram title of the group of operations.

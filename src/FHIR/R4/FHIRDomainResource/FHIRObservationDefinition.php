@@ -148,10 +148,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      */
     public $criticalCodedValueSet;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ObservationDefinition';
+    private string $_fhirElementName = 'ObservationDefinition';
 
     /**
      * A code that classifies the general type of observation.

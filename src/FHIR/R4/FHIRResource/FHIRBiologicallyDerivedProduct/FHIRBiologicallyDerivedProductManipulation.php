@@ -86,10 +86,7 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      */
     public $timePeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProduct.Manipulation';
+    private string $_fhirElementName = 'BiologicallyDerivedProduct.Manipulation';
 
     /**
      * Description of manipulation.

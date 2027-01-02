@@ -87,10 +87,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Security';
+    private string $_fhirElementName = 'CapabilityStatement.Security';
 
     /**
      * Server adds CORS headers when responding to requests - this enables Javascript applications to use the server.

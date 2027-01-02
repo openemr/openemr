@@ -87,10 +87,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Account.Guarantor';
+    private string $_fhirElementName = 'Account.Guarantor';
 
     /**
      * The entity who is responsible.

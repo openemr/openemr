@@ -123,10 +123,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent.Entity';
+    private string $_fhirElementName = 'AuditEvent.Entity';
 
     /**
      * Identifies a specific instance of the entity. The reference should be version specific.

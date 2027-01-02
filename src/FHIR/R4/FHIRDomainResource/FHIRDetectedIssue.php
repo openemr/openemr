@@ -146,10 +146,7 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
      */
     public $mitigation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DetectedIssue';
+    private string $_fhirElementName = 'DetectedIssue';
 
     /**
      * Business identifier associated with the detected issue record.

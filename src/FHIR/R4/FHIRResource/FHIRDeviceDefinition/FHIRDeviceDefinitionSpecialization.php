@@ -81,10 +81,7 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
      */
     public $version;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.Specialization';
+    private string $_fhirElementName = 'DeviceDefinition.Specialization';
 
     /**
      * The standard that is used to operate and communicate.

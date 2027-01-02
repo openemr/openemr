@@ -94,10 +94,7 @@ class FHIRSubstanceProtein extends FHIRDomainResource implements \JsonSerializab
      */
     public $subunit = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceProtein';
+    private string $_fhirElementName = 'SubstanceProtein';
 
     /**
      * The SubstanceProtein descriptive elements will only be used when a complete or partial amino acid sequence is available or derivable from a nucleic acid sequence.

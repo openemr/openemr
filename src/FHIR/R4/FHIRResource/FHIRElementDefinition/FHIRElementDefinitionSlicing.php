@@ -94,10 +94,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      */
     public $rules;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Slicing';
+    private string $_fhirElementName = 'ElementDefinition.Slicing';
 
     /**
      * Designates which child elements are used to discriminate between the slices when processing an instance. If one or more discriminators are provided, the value of the child elements in the instance data SHALL completely distinguish which slice the element in the resource matches based on the allowed values for those elements in each of the slices.

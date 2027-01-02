@@ -81,10 +81,7 @@ class FHIRCoverageException extends FHIRBackboneElement implements \JsonSerializ
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Coverage.Exception';
+    private string $_fhirElementName = 'Coverage.Exception';
 
     /**
      * The code for the specific exception.

@@ -93,10 +93,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      */
     public $method;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AdverseEvent.Causality';
+    private string $_fhirElementName = 'AdverseEvent.Causality';
 
     /**
      * Assessment of if the entity caused the event.

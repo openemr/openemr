@@ -93,10 +93,7 @@ class FHIRClaimResponseProcessNote extends FHIRBackboneElement implements \JsonS
      */
     public $language;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.ProcessNote';
+    private string $_fhirElementName = 'ClaimResponse.ProcessNote';
 
     /**
      * A number to uniquely identify a note entry.

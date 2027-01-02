@@ -81,10 +81,7 @@ class FHIREpisodeOfCareStatusHistory extends FHIRBackboneElement implements \Jso
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EpisodeOfCare.StatusHistory';
+    private string $_fhirElementName = 'EpisodeOfCare.StatusHistory';
 
     /**
      * planned | waitlist | active | onhold | finished | cancelled.

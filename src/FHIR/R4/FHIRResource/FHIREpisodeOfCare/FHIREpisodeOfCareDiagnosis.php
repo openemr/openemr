@@ -87,10 +87,7 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      */
     public $rank;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EpisodeOfCare.Diagnosis';
+    private string $_fhirElementName = 'EpisodeOfCare.Diagnosis';
 
     /**
      * A list of conditions/problems/diagnoses that this episode of care is intended to be providing care for.

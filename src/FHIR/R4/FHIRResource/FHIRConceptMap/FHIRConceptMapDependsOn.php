@@ -93,10 +93,7 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      */
     public $display;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConceptMap.DependsOn';
+    private string $_fhirElementName = 'ConceptMap.DependsOn';
 
     /**
      * A reference to an element that holds a coded value that corresponds to a code system property. The idea is that the information model carries an element somewhere that is labeled to correspond with a code system property.

@@ -112,10 +112,7 @@ class FHIREnrollmentRequest extends FHIRDomainResource implements \JsonSerializa
      */
     public $coverage;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EnrollmentRequest';
+    private string $_fhirElementName = 'EnrollmentRequest';
 
     /**
      * The Response business identifier.

@@ -100,10 +100,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      */
     public $versioning;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Type';
+    private string $_fhirElementName = 'ElementDefinition.Type';
 
     /**
      * URL of Data type or Resource that is a(or the) type used for this element. References are URLs that are relative to http://hl7.org/fhir/StructureDefinition e.g. "string" is a reference to http://hl7.org/fhir/StructureDefinition/string. Absolute URLs are only allowed in logical models.

@@ -169,10 +169,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      */
     public $dataRequirement = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GuidanceResponse';
+    private string $_fhirElementName = 'GuidanceResponse';
 
     /**
      * The identifier of the request associated with this response. If an identifier was given as part of the request, it will be reproduced here to enable the requester to more easily identify the response in a multi-request scenario.

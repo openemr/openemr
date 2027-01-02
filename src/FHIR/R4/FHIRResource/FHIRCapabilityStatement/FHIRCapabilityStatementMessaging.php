@@ -93,10 +93,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      */
     public $supportedMessage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Messaging';
+    private string $_fhirElementName = 'CapabilityStatement.Messaging';
 
     /**
      * An endpoint (network accessible address) to which messages and/or replies are to be sent.

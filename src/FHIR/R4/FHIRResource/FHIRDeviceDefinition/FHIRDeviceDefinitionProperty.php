@@ -87,10 +87,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      */
     public $valueCode = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.Property';
+    private string $_fhirElementName = 'DeviceDefinition.Property';
 
     /**
      * Code that specifies the property DeviceDefinitionPropetyCode (Extensible).

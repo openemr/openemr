@@ -105,10 +105,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      */
     public $concept = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystem.Concept';
+    private string $_fhirElementName = 'CodeSystem.Concept';
 
     /**
      * A code - a text symbol - that uniquely identifies the concept within the code system.

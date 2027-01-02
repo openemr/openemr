@@ -112,10 +112,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      */
     public $otherCharacteristics = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductManufactured';
+    private string $_fhirElementName = 'MedicinalProductManufactured';
 
     /**
      * Dose form as manufactured and before any transformation into the pharmaceutical product.

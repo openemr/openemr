@@ -194,10 +194,7 @@ class FHIRClinicalImpression extends FHIRDomainResource implements \JsonSerializ
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClinicalImpression';
+    private string $_fhirElementName = 'ClinicalImpression';
 
     /**
      * Business identifiers assigned to this clinical impression by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

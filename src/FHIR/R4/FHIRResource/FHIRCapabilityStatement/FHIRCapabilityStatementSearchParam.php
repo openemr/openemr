@@ -93,10 +93,7 @@ class FHIRCapabilityStatementSearchParam extends FHIRBackboneElement implements 
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.SearchParam';
+    private string $_fhirElementName = 'CapabilityStatement.SearchParam';
 
     /**
      * The name of the search parameter used in the interface.

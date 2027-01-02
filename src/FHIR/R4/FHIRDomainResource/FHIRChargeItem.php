@@ -239,10 +239,7 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      */
     public $supportingInformation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItem';
+    private string $_fhirElementName = 'ChargeItem';
 
     /**
      * Identifiers assigned to this event performer or other systems.

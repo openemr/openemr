@@ -87,10 +87,7 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
      */
     public $type = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent.Source';
+    private string $_fhirElementName = 'AuditEvent.Source';
 
     /**
      * Logical source location within the healthcare enterprise network.  For example, a hospital or other provider location within a multi-entity provider group.

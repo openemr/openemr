@@ -190,10 +190,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.AddItem';
+    private string $_fhirElementName = 'ClaimResponse.AddItem';
 
     /**
      * Claim items which this service line is intended to replace.

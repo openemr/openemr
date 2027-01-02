@@ -87,10 +87,7 @@ class FHIRConceptMapElement extends FHIRBackboneElement implements \JsonSerializ
      */
     public $target = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConceptMap.Element';
+    private string $_fhirElementName = 'ConceptMap.Element';
 
     /**
      * Identity (code or path) or the element/item being mapped.

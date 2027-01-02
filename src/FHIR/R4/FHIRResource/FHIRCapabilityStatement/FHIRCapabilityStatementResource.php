@@ -171,10 +171,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      */
     public $operation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Resource';
+    private string $_fhirElementName = 'CapabilityStatement.Resource';
 
     /**
      * A type of resource exposed via the restful interface.

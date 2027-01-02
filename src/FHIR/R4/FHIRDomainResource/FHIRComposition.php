@@ -160,10 +160,7 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      */
     public $section = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Composition';
+    private string $_fhirElementName = 'Composition';
 
     /**
      * A version-independent identifier for the Composition. This identifier stays constant as the composition is changed over time.

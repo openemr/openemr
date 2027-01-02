@@ -118,10 +118,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      */
     public $lensSpecification = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VisionPrescription';
+    private string $_fhirElementName = 'VisionPrescription';
 
     /**
      * A unique identifier assigned to this vision prescription.
