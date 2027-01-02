@@ -10,7 +10,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -41,13 +43,17 @@ class SearchFieldStatementResolver
         }
         if ($field instanceof StringSearchField) {
             return self::resolveStringSearchField($field);
-        } elseif ($field instanceof DateSearchField) {
+        }
+        if ($field instanceof DateSearchField) {
             return self::resolveDateField($field);
-        } elseif ($field instanceof TokenSearchField) {
+        }
+        if ($field instanceof TokenSearchField) {
             return self::resolveTokenField($field);
-        } elseif ($field instanceof ReferenceSearchField) {
+        }
+        if ($field instanceof ReferenceSearchField) {
             return self::resolveReferenceField($field);
-        } elseif ($field instanceof CompositeSearchField) {
+        }
+        if ($field instanceof CompositeSearchField) {
             return self::resolveCompositeSearchField($field, $count);
         }
 
@@ -401,11 +407,11 @@ class SearchFieldStatementResolver
      */
     public static function getDateFieldFormatForDateType($dateType): string
     {
-        $format = "Y-m-d H:i:s.u"; // default format is datetime
         if ($dateType == DateSearchField::DATE_TYPE_DATE) {
-            $format = "Y-m-d";
+            return "Y-m-d";
         }
-        return $format;
+        // default format is datetime
+        return "Y-m-d H:i:s.u";
     }
 
     /**

@@ -54,13 +54,7 @@
   <rule ref="Squiz.Commenting.DocCommentAlignment">
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
-    <exclude-pattern>*/gacl/*</exclude-pattern>
-    <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
   <rule ref="Generic.Commenting.DocComment">
     <exclude name="Generic.Commenting.DocComment.ContentAfterOpen"/>
@@ -76,13 +70,7 @@
     <exclude name="Generic.Commenting.DocComment.TagValueIndent"/>
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
-    <exclude-pattern>*/gacl/*</exclude-pattern>
-    <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
 
   <!-- The keyword elseif SHOULD be used instead of else if.

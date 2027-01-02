@@ -47,7 +47,8 @@ function temp_unarchive($filename, $type)
     $filename = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename);
     if (!file_exists($filename)) {
         return false;
-    } elseif ($type == "ICD10") {
+    }
+    if ($type == "ICD10") {
         // copy zip file contents to /tmp/ICD10 due to CMS zip file
         $zip = new ZipArchive();
         $path = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type;
@@ -62,7 +63,6 @@ function temp_unarchive($filename, $type)
             $zip->close();
             return true;
         }
-
         return false;
     }
 
@@ -743,13 +743,16 @@ function update_tracker_table($type, $revision, $version, $file_checksum): bool
     if ($type == 'RXNORM') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'RXNORM',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } elseif ($type == 'SNOMED') {
+    }
+    if ($type == 'SNOMED') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'SNOMED',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } elseif ($type == 'ICD9') {
+    }
+    if ($type == 'ICD9') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD9',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } elseif ($type == 'CQM_VALUESET') {
+    }
+    if ($type == 'CQM_VALUESET') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'CQM_VALUESET',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
     }

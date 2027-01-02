@@ -45,9 +45,8 @@ class ControllerLog extends BaseController
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if (!empty($this->viewBean->search) && !CsrfUtils::verifyCsrfToken(Common::post("csrf_token_form"), session: $session)) {
             throw new CsrfInvalidException("Invalid CSRF token");
-        } else {
-            $this->viewBean->search = 1;
         }
+        $this->viewBean->search = 1;
 
         $form_begin_date = DateTimeToYYYYMMDDHHMMSS(Common::post('form_begin_date', ''));
         $form_end_date = DateTimeToYYYYMMDDHHMMSS(Common::post('form_end_date', ''));

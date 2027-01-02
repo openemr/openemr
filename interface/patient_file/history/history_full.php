@@ -30,6 +30,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Validators\LbfValidation;
 
 /** @var string $date_init */
 $date_init = OEGlobalsBag::getInstance()->get('date_init', '');

@@ -14,12 +14,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use Document;
 use DocumentController;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 

@@ -36,11 +36,11 @@ class Nqf0028bDenominator implements CqmFilterIF
             // this is basically a check to see if the patient is an reported as an active smoker on their last encounter
             if (Helper::check(ClinicalType::CHARACTERISTIC, Characteristic::TOBACCO_USER, $patient, $beginMinus24Months, $date)) {
                 return true;
-            } elseif (Helper::check(ClinicalType::CHARACTERISTIC, Characteristic::TOBACCO_NON_USER, $patient, $beginMinus24Months, $date)) {
-                return false;
-            } else {
-                // nothing reported during this date period, so move on to next encounter
             }
+            if (Helper::check(ClinicalType::CHARACTERISTIC, Characteristic::TOBACCO_NON_USER, $patient, $beginMinus24Months, $date)) {
+                return false;
+            }
+            // nothing reported during this date period, so move on to next encounter
         }
 
         return false;

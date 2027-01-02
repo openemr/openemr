@@ -12,7 +12,6 @@
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
-use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -20,6 +19,7 @@ use OpenEMR\Common\Utils\FileUtils;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
@@ -538,7 +538,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 ->request('/account/~/extension/~/fax');
             $this->platform->sendRequest($request);
         } catch (ApiException $e) {
-            throw new Exception($this->handleApiException($e));
+            throw new Exception($this->handleApiException($e), $e->getCode(), $e);
         }
     }
 

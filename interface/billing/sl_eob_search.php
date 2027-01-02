@@ -38,6 +38,7 @@ use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
+use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Billing\UploadedEraStore;
@@ -51,6 +52,8 @@ use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ManualEraArchivedEvent;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Storage\Location;
@@ -71,6 +74,8 @@ $alertmsg = '';
 $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
+$reviewed = null;
+$digest = '';
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 $posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
@@ -490,10 +495,27 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                         ServiceContainer::getStorageManager()->getStorage(Location::Documents),
                                         ServiceContainer::getLogger()
                                     );
-                                    $eraOutcome = $eraStore->store($eraname, $eraFile->getContent());
+                                    $contents = $eraFile->getContent();
+                                    $eraOutcome = $eraStore->store($eraname, $contents);
                                     $alertmsg .= $eraOutcome->message;
                                     if (!$eraOutcome->stored) {
                                         $eraname = '';
+                                    } elseif ($eracount > 0) {
+                                        $digest = hash('sha256', $contents);
+                                        $reviewed = ManualEraUpload::openReviewedCopy($tmp_name, $digest);
+                                        if ($reviewed !== null) {
+                                            $event = new ManualEraArchivedEvent($eraname, $digest, $eracount, $eraEncounters);
+                                            if (
+                                                FailOpenEventDispatch::dispatch(
+                                                    OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+                                                    ServiceContainer::getLogger(),
+                                                    $event,
+                                                    ManualEraArchivedEvent::EVENT_NAME,
+                                                )
+                                            ) {
+                                                $eraEncounters = $event->getInvoiceMatches();
+                                            }
+                                        }
                                     }
                                 }
                             } // End 835 upload
@@ -582,13 +604,14 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     $filePayers = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
-                    ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    ))->forFile($reviewed['path'] ?? OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
                     $eraPayers = (new WorklistRepository())->insuranceCompanies($filePayers);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
                         'chosen' => count($filePayers) === 1 ? $filePayers[0] : 0,
                         'eachCheck' => count($filePayers) > 1,
                         'eraname' => $eraname,
+                        'archiveDigest' => $digest,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
                 } ?>

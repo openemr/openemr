@@ -235,10 +235,9 @@ function getStatusReportDatabase($report_id): string
 
     if ($final_array['progress'] == "complete") {
         return "COMPLETE";
-    } else {
-        $final_array['progress_items'] = $final_array['progress_items'] ?: 0;
-        return $final_array['progress_items'] . " / " . $final_array['total_items'] . " " . xl("Patients");
     }
+    $final_array['progress_items'] = $final_array['progress_items'] ?: 0;
+    return $final_array['progress_items'] . " / " . $final_array['total_items'] . " " . xl("Patients");
 }
 
 /**
@@ -436,16 +435,14 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
     if ($count) {
         $rez = sqlQueryCdrEngine($sql_query, $sqlParameters);
         return $rez['total_listings'];
-    } else {
-        $rez = sqlStatementCdrEngine($sql_query, $sqlParameters);
-        // create array of listing for return
-        $returnval = [];
-        for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
-            $returnval[$iter] = $row;
-        }
-
-        return $returnval;
     }
+    $rez = sqlStatementCdrEngine($sql_query, $sqlParameters);
+    // create array of listing for return
+    $returnval = [];
+    for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
+        $returnval[$iter] = $row;
+    }
+    return $returnval;
 }
 
 /**

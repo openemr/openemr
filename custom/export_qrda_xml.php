@@ -20,6 +20,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Cqm\QRDAXml;
 use OpenEMR\Services\FacilityService;
 
 require_once("../interface/globals.php");

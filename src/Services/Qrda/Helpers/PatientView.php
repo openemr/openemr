@@ -119,7 +119,8 @@ trait PatientView
         );
         if (empty($gender_elements)) {
             return false;
-        } elseif (empty($gender_elements[0]->dataElementCodes)) {
+        }
+        if (empty($gender_elements[0]->dataElementCodes)) {
             return false;
         }
 
@@ -160,7 +161,8 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } elseif (empty($elements[0]->dataElementCodes)) {
+        }
+        if (empty($elements[0]->dataElementCodes)) {
             return false;
         }
 
@@ -175,7 +177,8 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } elseif (empty($elements[0]->dataElementCodes)) {
+        }
+        if (empty($elements[0]->dataElementCodes)) {
             return false;
         }
 
@@ -190,7 +193,8 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } elseif (empty($elements[0]->dataElementCodes)) {
+        }
+        if (empty($elements[0]->dataElementCodes)) {
             return false;
         }
 

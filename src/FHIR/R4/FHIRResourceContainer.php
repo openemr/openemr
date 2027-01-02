@@ -3446,10 +3446,9 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
         } elseif (is_array($data)) {
             if (($cnt = count($data)) > 1) {
                 throw new \InvalidArgumentException("ResourceContainers may only contain 1 object, \"{$cnt}\" values provided");
-            } else {
-                $k = key($data);
-                $this->{"set{$k}"}($data);
             }
+            $k = key($data);
+            $this->{"set{$k}"}($data);
         } elseif (null !== $data) {
             throw new \InvalidArgumentException('$data expected to be object or array, saw ' . gettype($data));
         }

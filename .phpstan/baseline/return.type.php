@@ -112,11 +112,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxStore\\:\\:sanitizeNumber\\(\\) should return string but returns string\\|null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/eRxStore.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method ERxStore\\:\\:selectActiveAllergiesByPatientId\\(\\) should return resource but returns ADORecordSet\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
@@ -212,11 +207,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function pnModAvailable\\(\\) should return true but returns false\\.$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function postcalendar_userapi_getmonthname\\(\\) should return string but returns false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
@@ -225,11 +215,6 @@ $ignoreErrors[] = [
     'message' => '#^Function postcalendar_userapi_getmonthname\\(\\) should return string but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Date_Calc\\:\\:dateDiff\\(\\) should return int but returns float\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method Date_Calc\\:\\:julianDate\\(\\) should return int but returns mixed\\.$#',
@@ -612,11 +597,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Controller/EncounterccdadispatchController.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Carecoordination\\\\Controller\\\\MapperController\\:\\:getMapperTable\\(\\) should return Carecoordination\\\\Model\\\\MapperTable but returns mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Controller/MapperController.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method Carecoordination\\\\Model\\\\CarecoordinationTable\\:\\:cleanCcdaXmlContent\\(\\) should return string but returns string\\|false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
@@ -872,84 +852,74 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_data\\(\\) should return string\\|false but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_data\\(\\) should return string\\|false but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_date_expires\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_date_expires\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_deleted\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_deleted\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_foreign_reference_id\\(\\) should return int\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_foreign_reference_id\\(\\) should return int\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_foreign_reference_table\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_foreign_reference_table\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_name\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_name\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:create_database\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:create_database\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:drop_database\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:drop_database\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:getCurrentTheme\\(\\) should return string but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:getCurrentTheme\\(\\) should return string but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:grant_privileges\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:grant_privileges\\(\\) should return bool but returns bool\\|mysqli_result\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:mysqliNumRows\\(\\) should return int but returns int\\<0, max\\>\\|string\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliNumRows\\(\\) should return int but returns int\\<0, max\\>\\|string\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method POSRef\\:\\:get_pos_ref\\(\\) should return array but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\POSRef\\:\\:get_pos_ref\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Totp\\:\\:getSecret\\(\\) should return string but returns bool\\|string\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Auth\\\\Totp\\:\\:getSecret\\(\\) should return string but returns bool\\|string\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Totp.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Totp\\:\\:validateCodeAndGetSlice\\(\\) should return int but returns int\\|null\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Auth\\\\Totp\\:\\:validateCodeAndGetSlice\\(\\) should return int but returns int\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Totp.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu\\:\\:addItem\\(\\) should return object but returns mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu\\:\\:createFromStructure\\(\\) should return object but returns mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method AmcItemizedActionData\\:\\:getDenominatorActionData\\(\\) should return array but returns mixed\\.$#',
@@ -962,12 +932,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/Amc/library/AmcItemizedActionData.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Thumbnail\\:\\:create_thumbnail\\(\\) should return resource\\|false but returns GdImage\\|false\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail\\:\\:create_thumbnail\\(\\) should return resource\\|false but returns GdImage\\|false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Thumbnail\\:\\:get_string_file\\(\\) should return string but returns string\\|false\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail\\:\\:get_string_file\\(\\) should return string but returns string\\|false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];
@@ -997,22 +967,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function database_check\\(\\) should return bool but returns string\\|true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function listingCDRReminderLog\\(\\) should return sqlret but returns ADORecordSet\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function lists_check\\(\\) should return bool but returns string\\|true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function procedure_check\\(\\) should return bool but returns string\\|true\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
@@ -1122,11 +1077,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function csv_setup\\(\\) should return bool but returns string\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/edihistory/edih_csv_inc.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function csv_table_header\\(\\) should return array but returns false\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_inc.php',
@@ -1232,7 +1182,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/sql.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:createArray\\(\\) should return array but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:createArray\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -2070,11 +2020,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\UserInterface\\\\BaseActionButtonHelper\\:\\:getTitle\\(\\) should return string but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/UserInterface/BaseActionButtonHelper.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\FHIR\\\\DomainModels\\\\OpenEMRFHIRDateTime\\:\\:jsonSerialize\\(\\) should return array but returns mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/DomainModels/OpenEMRFHIRDateTime.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\FHIR\\\\DomainModels\\\\OpenEMRFhirQuestionnaireResponse\\:\\:xmlSerialize\\(\\) should return SimpleXMLElement\\|string but returns string\\|false\\.$#',

@@ -19,6 +19,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 

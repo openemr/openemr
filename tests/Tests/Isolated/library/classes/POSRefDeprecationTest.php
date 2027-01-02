@@ -30,8 +30,8 @@ namespace OpenEMR\Tests\Isolated\library\classes {
     use ErrorException;
     use OpenEMR\BC\Deprecation;
     use OpenEMR\BC\DeprecationMode;
+    use OpenEMR\Billing\POSRef;
     use PHPUnit\Framework\TestCase;
-    use POSRef;
 
     /**
      * @deprecated since 8.7.0; delete this test along with POSRef::state_overides() and the

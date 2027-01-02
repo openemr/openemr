@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Rx;
+
 /*
  * Proper usage for XmlToArrayParserHtmlFix class:
  * $xmltoarray = new XmlToArrayParserHtmlFix(); //create instance of class

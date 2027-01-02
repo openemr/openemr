@@ -1523,8 +1523,8 @@ function generate_form_field($frow, $currvalue): void
                 $currvalue = OEGlobalsBag::getInstance()->getWebRoot() . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
             }
         }
-        $mywidth  = 50 + ($canWidth  > 250 ? $canWidth  : 250);
-        $myheight = 31 + ($canHeight > 261 ? $canHeight : 261);
+        $mywidth  = 50 + (max($canWidth, 250));
+        $myheight = 31 + (max($canHeight, 261));
         echo "<div>"; // wrapper for myHideOrShow()
         echo "<div id='form_$field_id_esc' style='width:{$mywidth}px; height:{$myheight}px;'></div>";
         // Hidden form field exists to send updated data to the server at submit time.

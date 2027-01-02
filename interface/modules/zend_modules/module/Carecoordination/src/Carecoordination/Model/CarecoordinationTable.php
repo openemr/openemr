@@ -202,7 +202,7 @@ class CarecoordinationTable
         } catch (XmlParseException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new Exception($e->getMessage());
+            throw new Exception($e->getMessage(), $e->getCode(), $e);
         }
         // Document various sectional components
         $components = $xml['component']['structuredBody']['component'] ?? null;
@@ -2099,27 +2099,38 @@ class CarecoordinationTable
         $m = trim((string) $m);
         if ($m == '01') {
             return "Jan";
-        } elseif ($m == '02') {
+        }
+        if ($m == '02') {
             return "Feb";
-        } elseif ($m == '03') {
+        }
+        if ($m == '03') {
             return "March";
-        } elseif ($m == '04') {
+        }
+        if ($m == '04') {
             return "April";
-        } elseif ($m == '05') {
+        }
+        if ($m == '05') {
             return "May";
-        } elseif ($m == '06') {
+        }
+        if ($m == '06') {
             return "June";
-        } elseif ($m == '07') {
+        }
+        if ($m == '07') {
             return "July";
-        } elseif ($m == '08') {
+        }
+        if ($m == '08') {
             return "Aug";
-        } elseif ($m == '09') {
+        }
+        if ($m == '09') {
             return "Sep";
-        } elseif ($m == '10') {
+        }
+        if ($m == '10') {
             return "Oct";
-        } elseif ($m == '11') {
+        }
+        if ($m == '11') {
             return "Nov";
-        } elseif ($m == '12') {
+        }
+        if ($m == '12') {
             return "Dec";
         }
     }

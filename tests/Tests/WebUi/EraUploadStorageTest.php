@@ -5,7 +5,8 @@
  *
  * Admin signs in and posts the upload form over HTTP, then the test looks in documents/era and in
  * EDI History, which gets a copy of every ERA the page keeps. The ERA Payments page takes the same
- * upload and passes the user's Without Update choice on to the page that processes it.
+ * upload and passes the user's Without Update choice on to the page that processes it, also when
+ * the user first has to confirm overwriting an earlier upload.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -23,6 +24,7 @@ use GuzzleHttp\Cookie\CookieJar;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 
 use function Symfony\Component\String\u;
@@ -42,6 +44,7 @@ final class EraUploadStorageTest extends TestCase
     private string $token = '';
     private string $controlNumber = '';
     private string $eraPath = '';
+    private string $pendingPath = '';
     private string $historyPath = '';
 
     protected function setUp(): void
@@ -51,6 +54,7 @@ final class EraUploadStorageTest extends TestCase
         $this->controlNumber = (string) random_int(100_000_000, 999_999_999);
         $documents = dirname(__DIR__, 3) . '/sites/default/documents';
         $this->eraPath = "$documents/era/20260101_{$this->controlNumber}_60054.edi";
+        $this->pendingPath = "$documents/era/.pending_20260101_{$this->controlNumber}_60054.edi";
         $this->historyPath = "$documents/edi/history/f835/20260101_{$this->controlNumber}_60054.835";
 
         if (self::env('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
@@ -87,7 +91,7 @@ final class EraUploadStorageTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->files->remove([$this->eraPath, $this->historyPath]);
+        $this->files->remove([$this->eraPath, $this->pendingPath, $this->historyPath]);
     }
 
     #[Test]
@@ -157,6 +161,27 @@ final class EraUploadStorageTest extends TestCase
 
         $this->assertStringContainsString("var debug = $flag;", $page);
         $this->assertStringContainsString('</html>', $page, 'the whole page renders');
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    #[Test]
+    #[DataProvider('withoutUpdateChoices')]
+    public function confirmingAnOverwriteKeepsTheWithoutUpdateChoice(array $fields, string $flag): void
+    {
+        $this->upload('remit.edi', $this->era(), self::PAYMENTS_PAGE);
+        $prompt = $this->upload('remit.edi', $this->era(), self::PAYMENTS_PAGE, $fields);
+        $this->assertFileExists($this->pendingPath, 'the second upload waits for confirmation');
+
+        // Submit what a browser would: the form as the page rendered it, with the answer filled in.
+        $form = (new Crawler($prompt, $this->baseUrl . self::PAYMENTS_PAGE))
+            ->selectButton('Process ERA File')
+            ->form(['confirm_overwrite' => 'yes']);
+        $response = $this->http->post($form->getUri(), ['form_params' => $form->getPhpValues()]);
+
+        $this->assertStringContainsString("var debug = $flag;", (string) $response->getBody());
+        $this->assertFileDoesNotExist($this->pendingPath);
     }
 
     /**

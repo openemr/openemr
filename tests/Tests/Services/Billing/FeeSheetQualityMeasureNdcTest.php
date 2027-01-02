@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
-use FeeSheet;
+use OpenEMR\Billing\FeeSheet;
 use OpenEMR\Billing\NoChargeLine;
 use OpenEMR\Billing\ServiceCategory;
 use OpenEMR\Common\Database\QueryUtils;

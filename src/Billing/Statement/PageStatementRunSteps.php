@@ -17,6 +17,7 @@ namespace OpenEMR\Billing\Statement;
 
 use Mpdf\Mpdf;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Documents\Document;
 use OpenEMR\Pdf\ConfigMpdf;
 
 final readonly class PageStatementRunSteps implements StatementRunSteps
@@ -70,7 +71,7 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
             $pdfContent = $pdf->Output('', 'S');
             $statement = is_string($pdfContent) ? $pdfContent : '';
         }
-        $document = new \Document();
+        $document = new Document();
         $document->createDocument(
             (string) $pid,
             $categoryId,

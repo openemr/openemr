@@ -15,6 +15,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -28,9 +30,9 @@ $pid = PatientSessionUtil::getPid();
 
 require_once("$srcdir/options.inc.php");
 
+$formid = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'transfer_summary');
 formHeader("Form:Transfer Summary");
 $returnurl = 'encounter_top.php';
-$formid = (int) ($_GET['id'] ?? 0);
 $obj = $formid ? formFetch("form_transfer_summary", $formid) : [];
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>

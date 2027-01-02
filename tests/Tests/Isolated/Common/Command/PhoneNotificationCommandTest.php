@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
-use MaviqClient;
+use OpenEMR\Reminder\Maviq\MaviqClient;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;

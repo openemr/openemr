@@ -10,6 +10,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\InsuranceCompany;
+use OpenEMR\Billing\InsuranceNumbers;
+use OpenEMR\Billing\Provider;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 
 class InsuranceNumbersController extends Controller

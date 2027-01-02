@@ -556,7 +556,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             ) {
                 $canceledAppointments++;
                 continue;
-            } elseif (
+            }
+            if (
                 $appointment['pc_apptstatus'] == "x"
                 && !empty($chk_with_canceled_appt)
             ) {

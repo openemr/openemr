@@ -283,7 +283,7 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
                     try {
                         $date = new DateTime($start_date);
                     } catch (\Throwable $e) {
-                        throw new \InvalidArgumentException("Invalid start_date format: " . $start_date . " - " . $e->getMessage());
+                        throw new \InvalidArgumentException("Invalid start_date format: " . $start_date . " - " . $e->getMessage(), $e->getCode(), $e);
                     }
                 }
 
@@ -312,7 +312,7 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
                     try {
                         $date = new DateTime($end_date);
                     } catch (\Throwable $e) {
-                        throw new \InvalidArgumentException("Invalid end_date format: " . $end_date . " - " . $e->getMessage());
+                        throw new \InvalidArgumentException("Invalid end_date format: " . $end_date . " - " . $e->getMessage(), $e->getCode(), $e);
                     }
                 }
 

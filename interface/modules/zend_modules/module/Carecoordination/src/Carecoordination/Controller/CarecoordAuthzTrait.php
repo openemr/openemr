@@ -16,10 +16,10 @@ declare(strict_types=1);
 
 namespace Carecoordination\Controller;
 
-use Document;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 
 trait CarecoordAuthzTrait
 {

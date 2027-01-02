@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * PostCalendar calendar and search pages
+ *
+ * Part of PostCalendar, an events calendar module for PostNuke.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    The PostCalendar Team
+ * @copyright Copyright (c) 2002 The PostCalendar Team <http://postcalendar.tv>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
+
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -7,31 +19,6 @@ use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\PostCalendar\ViewModel\SearchResultsBuilder;
 
 @define('__POSTCALENDAR__', 'PostCalendar');
-/**
- *  $Id$
- *
- *  PostCalendar::PostNuke Events Calendar Module
- *  Copyright (C) 2002  The PostCalendar Team
- *  http://postcalendar.tv
- *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program; if not, write to the Free Software
- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- *
- *  To read the license please read the docs/license.txt or visit
- *  http://www.gnu.org/copyleft/gpl.html
- *
- */
 
 //=========================================================================
 //  Load the API Functions and Language defines
@@ -231,73 +218,6 @@ function postcalendar_user_search(): string
 
     $tpl->assign_by_ref('FACILITY_OPTIONS', $fac_options);
 
-    $PatientID = pnVarCleanFromInput("patient_id");
-    // limit the number of results returned by getPatientPID
-    // this helps to prevent the server from stalling on a request with
-    // no PID and thousands of PIDs in the database -- JRM
-    // the function getPatientPID($pid, $given, $orderby, $limit, $start) <-- defined in library/patient.inc.php
-    $plistlimit = 500;
-    if (is_numeric($PatientID)) {
-        $tpl->assign('PatientList', getPatientPID(['pid' => $PatientID, 'limit' => $plistlimit]));
-    } else {
-        $tpl->assign('PatientList', getPatientPID(['limit' => $plistlimit]));
-    }
-
-    $event_endday = pnVarCleanFromInput("event_endday");
-    $event_endmonth = pnVarCleanFromInput("event_endmonth");
-    $event_endyear = pnVarCleanFromInput("event_endyear");
-
-    $event_startday = pnVarCleanFromInput("event_startday");
-    $event_startmonth = pnVarCleanFromInput("event_startmonth");
-    $event_startyear = pnVarCleanFromInput("event_startyear");
-    if ($event_startday > $event_endday) {
-        $event_endday = $event_startday;
-    }
-
-    if ($event_startmonth > $event_endmonth) {
-        $event_endmonth = $event_startmonth;
-    }
-
-    if ($event_startyear > $event_endyear) {
-        $event_endyear = $event_startyear;
-    }
-
-    $tpl->assign('patient_id', $PatientID);
-    $tpl->assign('provider_id', $ProviderID);
-    $tpl->assign("event_category", pnVarCleanFromInput("event_category"));
-    $tpl->assign("event_subject", pnVarCleanFromInput("event_subject"));
-    $output = new pnHTML();
-    if (_SETTING_USE_INT_DATES) {
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildDaySelect', ['pc_day' => null,'selected' => $event_startday]);
-        $formdata = $output->generateFormSelectMultiple('event_startday', $sel_data);
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildMonthSelect', ['pc_month' => null,'selected' => $event_startmonth]);
-        $formdata .= $output->generateFormSelectMultiple('event_startmonth', $sel_data);
-    } else {
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildMonthSelect', ['pc_month' => null,'selected' => $event_startmonth]);
-        $formdata = $output->generateFormSelectMultiple('event_startmonth', $sel_data);
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildDaySelect', ['pc_day' => null,'selected' => $event_startday]);
-        $formdata .= $output->generateFormSelectMultiple('event_startday', $sel_data);
-    }
-
-    $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildYearSelect', ['pc_year' => null,'selected' => $event_startyear]);
-    $formdata .= $output->generateFormSelectMultiple('event_startyear', $sel_data);
-    $tpl->assign('SelectDateTimeStart', $formdata);
-    if (_SETTING_USE_INT_DATES) {
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildDaySelect', ['pc_day' => null,'selected' => $event_endday]);
-        $formdata = $output->generateFormSelectMultiple('event_endday', $sel_data);
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildMonthSelect', ['pc_month' => null,'selected' => $event_endmonth]);
-        $formdata .= $output->generateFormSelectMultiple('event_endmonth', $sel_data);
-    } else {
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildMonthSelect', ['pc_month' => null,'selected' => $event_endmonth]);
-        $formdata = $output->generateFormSelectMultiple('event_endmonth', $sel_data);
-        $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildDaySelect', ['pc_day' => null,'selected' => $event_endday ]);
-        $formdata .= $output->generateFormSelectMultiple('event_endday', $sel_data);
-    }
-
-    $sel_data = pnModAPIFunc(__POSTCALENDAR__, 'user', 'buildYearSelect', ['pc_year' => null,'selected' => $event_endyear]);
-    $formdata .= $output->generateFormSelectMultiple('event_endyear', $sel_data);
-    $tpl->assign('SelectDateTimeEnd', $formdata);
-    $output = null;
     if (_SETTING_DISPLAY_TOPICS) {
         $topics = postcalendar_userapi_getTopics();
         $top_options = '';
@@ -315,35 +235,6 @@ function postcalendar_user_search(): string
     //=================================================================
     //  Perform the search if we have data
     //=================================================================
-    if (!empty($submit) && strtolower((string) $submit) === "find first") {
-        // not sure how we get here...
-        $searchargs = [];
-        $searchargs['start'] = pnVarCleanFromInput("event_startmonth") . "/" . pnVarCleanFromInput("event_startday") . "/" . pnVarCleanFromInput("event_startyear");
-        $searchargs['end'] = pnVarCleanFromInput("event_endmonth") . "/" . pnVarCleanFromInput("event_endday") . "/" . pnVarCleanFromInput("event_endyear");
-        $searchargs['provider_id'] = pnVarCleanFromInput("provider_id");
-        $searchargs['faFlag'] = true;
-        //print_r($searchargs);
-        //echo "<br />";
-        //set defaults to current week if empty
-        if ($searchargs['start'] == "//") {
-            $searchargs['start'] = date("m/d/Y");
-        }
-
-        if ($searchargs['end'] == "//") {
-            $searchargs['end'] = date("m/d/Y", strtotime("+7 Days", strtotime($searchargs['start'])));
-        }
-
-        //print_r($searchargs);
-        $eventsByDate =& postcalendar_userapi_pcGetEvents($searchargs);
-        //print_r($eventsByDate);
-        $found = findFirstAvailable($eventsByDate);
-        $tpl->assign('available_times', $found);
-        //print_r($_POST);
-
-        $tpl->assign('SEARCH_PERFORMED', true);
-        $tpl->assign('A_EVENTS', $eventsByDate);
-    }
-
     if (!empty($submit) && strtolower((string) $submit) === "listapps") {
         // not sure how we get here...
         $searchargs = [];
@@ -479,11 +370,9 @@ function postcalendar_user_search(): string
     $tpl->assign('body_class', is_string($languageDirection) ? $languageDirection : '');
     // The appointment dialog opens at its own height (UI/UX Enhancements > New Appointment Dialog).
     $tpl->assign('newAppointmentDialog', OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false));
-    $pageSetup = pnModAPIFunc(__POSTCALENDAR__, 'user', 'pageSetup');
-    $pageSetupStr = is_string($pageSetup) ? $pageSetup : '';
     // Only the 'default' PostCalendar template set ships with the
     // codebase (per the earlier tplview removal — see 2f84202232);
     // hardcoding the template name matches what pnuserapi.php does
     // for the same render path.
-    return $pageSetupStr . $tpl->render('calendar/default/user/ajax_search.html.twig');
+    return $tpl->render('calendar/default/user/ajax_search.html.twig');
 }

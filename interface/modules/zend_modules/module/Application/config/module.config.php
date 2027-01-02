@@ -23,6 +23,7 @@ use Interop\Container\ContainerInterface;
 use Laminas\Router\Http\Literal;
 use Laminas\Router\Http\Segment;
 use Laminas\ServiceManager\Factory\InvokableFactory;
+use OpenEMR\Core\OEEnvBag;
 
 //
 return [
@@ -125,7 +126,9 @@ return [
     ],
     'view_manager' => [
         'display_not_found_reason' => true,
-        'display_exceptions'       => true,
+        // Exception details include file paths and SQL, so only a development site shows them.
+        // ModuleErrorLogger logs them everywhere.
+        'display_exceptions'       => OEEnvBag::getInstance()->getString('OPENEMR__ENVIRONMENT') === 'dev',
         'doctype'                  => 'HTML5',
         'not_found_template'       => 'error/404',
         'exception_template'       => 'error/index',

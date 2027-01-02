@@ -16,6 +16,7 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
@@ -47,7 +48,7 @@ class Documents extends AbstractPlugin
         // trips an escape hatch in DocumentController::retrieve_action() that
         // collapses the ownership assertion to 0===0 — defense in depth
         // against a controller that forgets its own ownership gate.
-        $d = new \Document((int) $documentId);
+        $d = new Document((int) $documentId);
         $foreignId = (int) $d->get_foreign_id();
         $obj = new \DocumentController();
         $obj->onReturnRetrieveKey();
@@ -83,7 +84,7 @@ class Documents extends AbstractPlugin
         foreach ($result as $row) {
             $documentId = is_numeric($row['id']) ? (int) $row['id'] : 0;
             // Reading one the user may not open would end the request, and with it the whole page.
-            if (!(new \Document($documentId))->can_access()) {
+            if (!(new Document($documentId))->can_access()) {
                 continue;
             }
             $content = self::getDocument($documentId);

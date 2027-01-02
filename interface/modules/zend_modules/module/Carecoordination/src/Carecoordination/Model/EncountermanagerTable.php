@@ -13,13 +13,14 @@
 
 namespace Carecoordination\Model;
 
-use CouchDB;
 use Dompdf\Dompdf;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\DirectMessaging\ErrorConstants;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
+use OpenEMR\Documents\Storage\CouchDB;
 
 // TODO: we need to refactor all of this so it can go into a class for this functionality
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/ccr/transmitCCD.php');
@@ -263,7 +264,7 @@ class EncountermanagerTable
 
                     $elec_sent[] = ['pid' => $value, 'map_id' => $trans_id];
 
-                    $documents = \Document::getDocumentsForForeignReferenceId('ccda', $ccda_id);
+                    $documents = Document::getDocumentsForForeignReferenceId('ccda', $ccda_id);
                     if (empty($documents[0])) {
                         throw new \RuntimeException("Cannot send document as document was not generated for ccda with ccda id " . $ccda_id);
                     }

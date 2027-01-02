@@ -166,7 +166,8 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
             if (str_contains(FhirCodeSystemConstants::INDUSTRY_NAICS_DETAIL_ODH, $prefix)) {
                 // special case for industry codes
                 return FhirCodeSystemConstants::INDUSTRY_NAICS_DETAIL_ODH;
-            } elseif (str_contains(FhirCodeSystemConstants::OCCUPATION_ODH, $prefix)) {
+            }
+            if (str_contains(FhirCodeSystemConstants::OCCUPATION_ODH, $prefix)) {
                 // special case for occupation codes
                 return FhirCodeSystemConstants::OCCUPATION_ODH;
             }

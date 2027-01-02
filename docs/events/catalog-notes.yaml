@@ -13,6 +13,12 @@
 #               "Problems found". Names nothing dispatches, and names
 #               dispatched with another class's object, are found without it.
 
+'OpenEMR\Events\Billing\ManualEraArchivedEvent':
+  note: >-
+    The digest is checked against a copy of the parsed upload before dispatch. Verify the stored
+    original against that digest before processing. The EDI History copy is separate.
+    Identical retries can dispatch the event again. It does not authorize posting.
+
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example
@@ -111,6 +117,12 @@
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
 
+'OpenEMR\Events\Billing\BillingJavascriptEventNames':
+  dispatched: browser event
+  note: >-
+    The selected checks belong to the native form. The cancelable event detail carries eraname
+    and archiveDigest. See docs/events/manual-era-review.md for the handoff and authorization requirements.
+
 'OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent':
   note: >-
     Subscriber text is bound to the policy ID and original field values; changed policies keep their native text.
@@ -120,6 +132,8 @@
     When the patient is the subscriber, the claim uses subscriber text for the name and address.
     A listener must also set the subscriber fields; patient text alone has no effect on these claims,
     even if the overrides are logged.
+    When payerId is null, no payer has been selected yet. Core selects one later. Listeners should
+    skip payer-specific decisions such as requesting CLIA in that case.
     requestCliaNumber() requests the service facility's configured certificate. Listener failure
     during preparation stops the batch before native billing begins. Listeners must be side-effect-free
     because validation and retries also dispatch the event. This event targets 837P presentation only;

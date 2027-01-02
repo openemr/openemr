@@ -586,7 +586,8 @@ class TeleconferenceRoomController
                 $message .= "Validation failed for key $key with messages " . implode(";", $value) . ".";
             }
             throw new TelehealthValidationException($result->getValidationMessages(), $message);
-        } elseif ($result->hasInternalErrors()) {
+        }
+        if ($result->hasInternalErrors()) {
             throw new \RuntimeException(implode(". ", $result->getInternalErrors()));
         }
         $patientResult = $result->getData() ?? [];

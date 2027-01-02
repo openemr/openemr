@@ -24,6 +24,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DicomViewerDocument;
 use OpenEMR\Documents\DicomViewerSettings;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\MessageService;
 use Symfony\Component\HttpFoundation\Response;
 

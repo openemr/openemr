@@ -16,16 +16,16 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Common\ORDataObject;
 
 use FormSOAP;
-use Note;
+use OpenEMR\Billing\X12Partner;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Common\ORDataObject\Address;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Note;
+use OpenEMR\Rx\Prescription;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Prescription;
-use X12Partner;
 
 final class ORDataObjectPersistClearTest extends TestCase
 {

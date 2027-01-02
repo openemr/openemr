@@ -14,6 +14,7 @@
 
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Validators\LbfValidation;
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/LBF_Validation.php");
 

@@ -83,6 +83,25 @@ final class EncounterFormAccessTest extends TestCase
         $this->assertNull(EncounterFormAccess::fetchFormOwner($formId, 'unrelated_formdir'));
     }
 
+    #[Test]
+    public function fetchFormOwnerPrefersTheOpenPatientAndEncounter(): void
+    {
+        $formId = $this->insertFormsRow(pid: 42, encounter: 100, deleted: 0);
+        foreach ([[42, 101], [43, 102]] as [$pid, $encounter]) {
+            QueryUtils::sqlInsert(
+                'INSERT INTO forms (date, encounter, form_id, pid, formdir) VALUES (NOW(), ?, ?, ?, ?)',
+                [$encounter, $formId, $pid, self::FORMDIR],
+            );
+        }
+
+        $first = ['pid' => 42, 'encounter' => 100];
+        $this->assertSame($first, EncounterFormAccess::fetchFormOwner($formId, self::FORMDIR));
+        $this->assertSame($first, EncounterFormAccess::fetchFormOwner($formId, self::FORMDIR, 42));
+        $this->assertSame(['pid' => 42, 'encounter' => 101], EncounterFormAccess::fetchFormOwner($formId, self::FORMDIR, 42, 101));
+        $this->assertSame(['pid' => 43, 'encounter' => 102], EncounterFormAccess::fetchFormOwner($formId, self::FORMDIR, 43, 100));
+        $this->assertSame($first, EncounterFormAccess::fetchFormOwner($formId, self::FORMDIR, 44, 999), 'no row of the open patient');
+    }
+
     /**
      * Insert a `forms` row for testing. Returns the generated form_id.
      */

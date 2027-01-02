@@ -8,6 +8,8 @@
  * @link      https://www.open-emr.org
  */
 
+namespace OpenEMR\Validators;
+
 class LbfValidation
 {
     /* If another library is used the key names can be modified here */

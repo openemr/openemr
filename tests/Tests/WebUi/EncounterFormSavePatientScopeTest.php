@@ -1,9 +1,9 @@
 <?php
 
 /**
- * The Ankle Injury, Bronchitis and Eye Exam pages save only forms, and the Eye Exam page only
- * issues, of the patient open in the user's session. Given another patient's id, the saved record
- * keeps its values and stays with its patient.
+ * The Ankle Injury, Bronchitis and Eye Exam pages save only forms, and the Eye Exam pages show and
+ * save only issues, of the patient open in the user's session. Given another patient's id, the
+ * saved record keeps its values and stays with its patient.
  *
  * Setup is HTTP-only (see tests/Tests/WebUi/README.md). The patients and forms it adds cannot be
  * deleted over HTTP, so they are left behind.
@@ -152,6 +152,139 @@ final class EncounterFormSavePatientScopeTest extends TestCase
         $this->releaseEyeExam($admin, $this->addEncounter($admin, $token, 'normal'), $form, '1');
         $this->openEncounter($admin, $token, $owner, $ownerEncounter);
         self::assertNotSame('Code 400', $this->eyePost($admin, $ownerEncounter, $form, $second), 'a closing page releases its lock after another chart opens');
+    }
+
+    public function testEyeExamIssuePopupShowsOnlyTheOpenPatientsIssue(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $owner = $this->addPatient($admin, $token);
+        $ownerEncounter = $this->addEncounter($admin, $token, 'normal');
+        $form = $this->addEyeExam($admin);
+        $title = 'Fixture ' . self::letters();
+        $listed = $this->eyePost($admin, $ownerEncounter, $form, self::issueFields($title));
+        $issue = u($listed)->match('/"title":"' . $title . '"[^{}]*?"issue":"?(\d+)/')[1] ?? null;
+        self::assertIsString($issue, 'issue id listed: ' . $listed);
+
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $ownForm = $this->addEyeExam($admin);
+        $this->assertRefused($this->issuePopup($admin, $ownForm, $issue), 404, $title, 'the issue of another patient');
+        self::assertSame(200, $this->issuePopup($admin, $ownForm, '')->getStatusCode(), 'the popup opens for a new issue');
+
+        $this->openEncounter($admin, $token, $owner, $ownerEncounter);
+        $this->assertShows($this->issuePopup($admin, $form, $issue), $title, "the open patient's issue");
+    }
+
+    public function testDispensedPrescriptionKeepsItsVisit(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $this->addPatient($admin, $token);
+        $encounter = $this->addEncounter($admin, $token, 'normal');
+        $form = $this->addEyeExam($admin);
+        $prescriptions = $this->baseUrl . '/interface/forms/eye_mag/SpectacleRx.php';
+        $page = new Crawler((string)$admin->get($prescriptions, ['query' => [
+            'REFTYPE' => 'MR', 'rx_type' => '0', 'encounter' => $encounter, 'form_id' => $form,
+        ]])->getBody());
+        $id = $page->filterXPath('//form[@id="Spectacle"]//input[@name="id"]')->attr('value');
+        self::assertIsString($id);
+        self::assertMatchesRegularExpression('/^\d+$/', $id, 'prescription dispensed');
+        $history = fn(): string => (new Crawler((string)$admin->get($prescriptions, ['query' => ['dispensed' => '1']])->getBody()))
+            ->filterXPath('//*[@id="RXID_' . $id . '"]')->html();
+        $visitRow = '/Visit Date:\s*<\/td>\s*<td>([^<]+)</';
+        $visit = u($history())->match($visitRow)[1] ?? null;
+        self::assertIsString($visit, 'the history shows the visit date');
+
+        $saved = $admin->post($prescriptions . '?mode=update', ['form_params' => [
+            'csrf_token_form' => $token, 'id' => $id, 'ODSPH' => '+1.75', 'REFDATE' => '2001-02-03 00:00:00', 'encounter' => '1',
+        ]]);
+
+        self::assertSame(200, $saved->getStatusCode());
+        self::assertStringContainsString('+1.75', $history(), 'the lens values are saved');
+        self::assertSame($visit, u($history())->match($visitRow)[1] ?? null, 'the visit date stays');
+    }
+
+    /**
+     * A link that names a patient opens that chart: the switch is logged as a chart view, and the
+     * exam it leads to opens.
+     */
+    public function testEyeExamLinkOpensThePatientsChart(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $owner = $this->addPatient($admin, $token);
+        $encounter = $this->addEncounter($admin, $token, 'normal');
+        $form = $this->addEyeExam($admin);
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $views = $this->chartViews($admin, $token, $owner);
+
+        $opened = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/load_form.php', ['query' => [
+            'formname' => 'eye_mag', 'pid' => $owner, 'encounter' => $encounter, 'csrf_token_form' => $token,
+        ]])->getBody();
+
+        self::assertStringContainsString('id=' . $form, $opened, 'the link leads to the existing exam');
+        self::assertSame($views + 1, $this->chartViews($admin, $token, $owner), 'the chart view is logged');
+        $this->eyePage($admin, $owner, $encounter, $form);
+    }
+
+    /**
+     * A link opens only an encounter that the patient has and the user may open. Given another one,
+     * the open chart stays open and no exam is added.
+     */
+    public function testEyeExamLinkOpensOnlyAnEncounterTheUserMayOpen(): void
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $clinician = $this->addClinician($admin, $adminToken);
+        $openPatient = $this->addPatient($admin, $adminToken);
+        $openEncounter = $this->addEncounter($admin, $adminToken, 'normal');
+        $other = $this->addPatient($admin, $adminToken);
+        $high = $this->addEncounter($admin, $adminToken, 'high');
+
+        [$http, $token] = $this->signIn($clinician, self::CLINICIAN_PASSWORD);
+        $this->openEncounter($http, $token, $openPatient, $openEncounter);
+        $views = $this->chartViews($admin, $adminToken, $other);
+        $refused = $this->eyeExamLink($http, $token, $other, $high);
+        $this->assertRefused($refused, 403, 'view_form.php', 'a link to a high-sensitivity encounter');
+        self::assertSame($views, $this->chartViews($admin, $adminToken, $other), 'the chart does not open');
+
+        $this->openEncounter($admin, $adminToken, $openPatient, $openEncounter);
+        $mismatched = $this->eyeExamLink($admin, $adminToken, $other, $openEncounter);
+        $this->assertRefused($mismatched, 403, 'view_form.php', "a link to another patient's encounter");
+
+        $this->openEncounter($admin, $adminToken, $other, $high);
+        $summary = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        self::assertStringContainsString('newpatient', $summary, 'the encounter summary opens');
+        self::assertStringNotContainsString('eye_mag~', $summary, 'no exam is added to the encounter');
+        $opened = (string)$this->eyeExamLink($admin, $adminToken, $openPatient, $openEncounter)->getBody();
+        self::assertStringContainsString('view_form.php', $opened, 'a link to an encounter the user may open');
+    }
+
+    /**
+     * Follows an Eye Exam link to the form's own page, without the form loader in front of it.
+     */
+    private function eyeExamLink(Client $http, string $token, string $pid, string $encounter): ResponseInterface
+    {
+        return $http->get($this->baseUrl . '/interface/forms/eye_mag/new.php', ['query' => [
+            'pid' => $pid, 'encounter' => $encounter, 'csrf_token_form' => $token,
+        ]]);
+    }
+
+    /**
+     * Counts today's chart views of the patient in the Logs Viewer.
+     */
+    private function chartViews(Client $admin, string $token, string $pid): int
+    {
+        $log = (string)$admin->get($this->baseUrl . '/interface/logview/logview.php', ['query' => [
+            'csrf_token_form' => $token, 'show' => 'show', 'sortby' => '', 'direction' => 'asc',
+            'form_patient' => 'Fixture', 'form_pid' => $pid, 'eventname' => 'view', 'type_event' => '',
+        ]])->getBody();
+        return (new Crawler($log))->filterXPath('//tr[td[2][normalize-space()="view"] and td[7][normalize-space()="' . $pid . '"]]')->count();
+    }
+
+    private function issuePopup(Client $http, string $form, string $issue): ResponseInterface
+    {
+        return $http->get($this->baseUrl . '/interface/forms/eye_mag/a_issue.php', ['query' => [
+            'form_type' => 'POH', 'form_id' => $form, 'uniqueID' => '1', 'issue' => $issue,
+        ]]);
     }
 
     /**

@@ -24,25 +24,36 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
-use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
+use Rector\CodeQuality\Rector\Attribute\SortAttributeNamedArgsRector;
+use Rector\CodeQuality\Rector\ClassMethod\ExplicitReturnNullRector;
+use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
-use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
-use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
-use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
-use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
-use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
+use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
+use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
+use Rector\CodeQuality\Rector\If_\SimplifyIfNullableReturnRector;
+use Rector\CodeQuality\Rector\Include_\AbsolutizeRequireAndIncludePathRector;
+use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\ClassConst\RemoveUnusedPrivateClassConstantRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
-use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
+use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveArgumentFromDefaultParentCallRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveMixedDocblockOverruledByNativeTypeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveNullTagValueNodeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
+use Rector\DeadCode\Rector\Closure\RemoveUnusedClosureVariableUseRector;
+use Rector\DeadCode\Rector\Expression\RemoveDeadStmtRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
-use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
-use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
-use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
-use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
+use Rector\DeadCode\Rector\Stmt\RemoveUnreachableStatementRector;
+use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
+use Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector;
+use Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -63,6 +74,7 @@ use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFet
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -127,12 +139,72 @@ return RectorConfig::configure()
         // Typed class constants touch about 1,068 files, so they land in batches:
         // https://github.com/openemr/openemr/issues/16767
         AddTypeToConstRector::class,
+        // The DeadCode level is raised ahead of these rules, which would change code.
+        // Each one comes back in its own pull request, which removes its line here
+        // and applies its changes. Each count is the files it changes on master.
+        RemoveUselessReturnTagRector::class, // 945 files
+        RemoveMixedDocblockOverruledByNativeTypeRector::class, // 236 files
+        RemoveUnusedVariableAssignRector::class, // 144 files
+        RemoveUnusedPrivateMethodParameterRector::class, // 29 files
+        RemoveUnusedPrivateMethodRector::class, // 19 files
+        RemoveUnreachableStatementRector::class, // 19 files
+        RemoveDeadStmtRector::class, // 11 files
+        RemoveUnusedPublicMethodParameterRector::class, // 9 files
+        // RemoveNonExistingVarAnnotationRector removes inline @var casts above
+        // return statements, which PHPStan reads, so it adds return.type errors.
+        RemoveNonExistingVarAnnotationRector::class, // 8 files
+        // RemoveNullTagValueNodeRector removes @param null and @var null tags,
+        // which leaves those parameters and properties with no type at all.
+        RemoveNullTagValueNodeRector::class, // 4 files
+        // RemoveEmptyClassMethodRector deletes empty methods that are called
+        // dynamically, such as a stream wrapper's stream_close() and ActionRouter
+        // actions, so each of its changes needs a hand check.
+        RemoveEmptyClassMethodRector::class, // 4 files
+        // RemoveUnusedPromotedPropertyRector also removes the constructor
+        // parameter, which changes the constructor's signature.
+        RemoveUnusedPromotedPropertyRector::class, // 2 files
+        // RemoveArgumentFromDefaultParentCallRector drops arguments that tests
+        // pass on purpose to pin a behavior, such as the SSRF validator's schemes.
+        RemoveArgumentFromDefaultParentCallRector::class, // 2 files
+        // RemoveUnusedClosureVariableUseRector stays off: it removes a `use`
+        // variable that the closure reads only through get_defined_vars().
+        RemoveUnusedClosureVariableUseRector::class,
+        // The CodeQuality level is raised ahead of these rules, which would change
+        // code. Each one comes back in its own pull request, which removes its line
+        // here and applies its changes. Each count is the files it changes on master.
+        IssetOnPropertyObjectToPropertyExistsRector::class, // 656 files
+        AbsolutizeRequireAndIncludePathRector::class, // 499 files
+        // SafeDeclareStrictTypesRector adds declare(strict_types=1), which changes
+        // how every call in the file coerces scalars.
+        SafeDeclareStrictTypesRector::class, // 383 files
+        ExplicitNullableObjectInstanceRector::class, // 339 files
+        SimplifyEmptyCheckOnEmptyArrayRector::class, // 161 files
+        SortCallLikeNamedArgsRector::class, // 71 files
+        SortAttributeNamedArgsRector::class, // 61 files
+        FlipNegatedTernaryInstanceofRector::class, // 35 files
+        ExplicitReturnNullRector::class, // 31 files
+        ChangeIfElseValueAssignToEarlyReturnRector::class, // 26 files
+        // SimplifyIfNullableReturnRector stays off: it drops an assignment to a
+        // by-reference parameter.
+        SimplifyIfNullableReturnRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
         // under config/.
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/config',
+        ],
+        // getTestInputs() in these tests branches on the TEST_SUITE constant, which
+        // a developer edits in G10ApiTestTrait to run a different test suite. Both
+        // sides of the comparison are constants, so these rules would delete the
+        // branch for the other suites.
+        RemoveAlwaysElseRector::class => [
+            __DIR__ . '/tests/Tests/Certification/HIT1/G10_Certification/SinglePatient311APITest.php',
+            __DIR__ . '/tests/Tests/Certification/HIT1/G10_Certification/SinglePatient700APITest.php',
+        ],
+        RemoveAlwaysTrueIfConditionRector::class => [
+            __DIR__ . '/tests/Tests/Certification/HIT1/G10_Certification/SinglePatient311APITest.php',
+            __DIR__ . '/tests/Tests/Certification/HIT1/G10_Certification/SinglePatient700APITest.php',
         ],
         // The wrapper itself must keep calling the built-in functions.
         JsonThrowOnErrorToJsonWrapperRector::class => [
@@ -154,8 +226,6 @@ return RectorConfig::configure()
         // Leave generated and bundled third-party docblocks as their
         // generators and authors wrote them.
         RemoveUselessDocblockSummaryRector::class => [
-            __DIR__ . '/interface/main/calendar/modules/PostCalendar',
-            __DIR__ . '/library/classes/TreeMenu.php',
             __DIR__ . '/src/FHIR/R4',
         ],
         // These files have no @license tag yet.
@@ -242,34 +312,12 @@ return RectorConfig::configure()
             __DIR__ . '/interface/batchcom',
             __DIR__ . '/interface/billing',
             __DIR__ . '/interface/drugs',
-            __DIR__ . '/interface/forms/aftercare_plan',
-            __DIR__ . '/interface/forms/ankleinjury',
-            __DIR__ . '/interface/forms/CAMOS',
-            __DIR__ . '/interface/forms/clinic_note',
-            __DIR__ . '/interface/forms/clinical_instructions',
-            __DIR__ . '/interface/forms/clinical_notes',
-            __DIR__ . '/interface/forms/dictation',
+            // These pages read fields posted as arrays, such as code[].
+            __DIR__ . '/interface/forms/clinical_notes/save.php',
             __DIR__ . '/interface/forms/eye_mag',
-            __DIR__ . '/interface/forms/fee_sheet',
-            __DIR__ . '/interface/forms/functional_cognitive_status',
-            __DIR__ . '/interface/forms/gad7',
-            __DIR__ . '/interface/forms/group_attendance',
-            __DIR__ . '/interface/forms/LBF',
-            __DIR__ . '/interface/forms/misc_billing_options',
-            __DIR__ . '/interface/forms/newGroupEncounter',
-            __DIR__ . '/interface/forms/newpatient',
-            __DIR__ . '/interface/forms/note',
-            __DIR__ . '/interface/forms/phq9',
-            __DIR__ . '/interface/forms/physical_exam',
-            __DIR__ . '/interface/forms/prior_auth',
-            __DIR__ . '/interface/forms/procedure_order',
-            __DIR__ . '/interface/forms/questionnaire_assessments',
-            __DIR__ . '/interface/forms/ros',
-            __DIR__ . '/interface/forms/soap',
-            __DIR__ . '/interface/forms/track_anything',
-            __DIR__ . '/interface/forms/transfer_summary',
-            __DIR__ . '/interface/forms/treatment_plan',
-            __DIR__ . '/interface/forms/vitals',
+            __DIR__ . '/interface/forms/functional_cognitive_status/save.php',
+            __DIR__ . '/interface/forms/physical_exam/edit_diagnoses.php',
+            __DIR__ . '/interface/forms/track_anything/new.php',
             __DIR__ . '/interface/forms_admin',
             // Command-line scripts write $_GET['site'] for this file to read.
             __DIR__ . '/interface/globals.php',
@@ -325,31 +373,16 @@ return RectorConfig::configure()
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
-        ChangeArrayPushToArrayAssignRector::class,
         ClosureReturnTypeRector::class,
-        CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
-        InlineArrayReturnAssignRector::class,
-        InlineIfToExplicitIfRector::class,
         JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
-        LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
-        ReduceAlwaysFalseIfOrRector::class,
-        RemoveAlwaysTrueIfConditionRector::class,
-        RemoveDeadInstanceOfRector::class,
-        RemoveDuplicatedCaseInSwitchRector::class,
-        RemoveUnusedPrivateClassConstantRector::class,
-        RemoveUnusedPrivatePropertyRector::class,
-        RemoveReturnTagIncompatibleWithNativeTypeRector::class,
-        RemoveUselessUnionReturnDocblockRector::class,
-        RemoveUselessVarTagRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
-        SingularSwitchToIfRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
         SuperglobalToRequestRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
@@ -362,8 +395,8 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(31)
+    ->withDeadCodeLevel(69)
+    ->withCodeQualityLevel(65)
     ->withCodingStyleLevel(17)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(23)

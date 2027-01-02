@@ -19,11 +19,7 @@ class Amc304bNumerator implements AmcFilterIF
         // Need a prescription escribed.
         //  (so basically an amc element needs to exist)
         $amcElement = amcCollect('e_prescribe_amc', $patient->id, 'prescriptions', $patient->object['id']);
-        if (!(empty($amcElement))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($amcElement));
     }
 }
 

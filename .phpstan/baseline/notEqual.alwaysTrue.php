@@ -2,7 +2,7 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\!\\= between HTML_TreeNode and null will always evaluate to true\\.$#',
+    'message' => '#^Loose comparison using \\!\\= between OpenEMR\\\\Common\\\\TreeMenu\\\\TreeNode and null will always evaluate to true\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
@@ -32,7 +32,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/logview/logview.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\!\\= between HTML_TreeNode and null will always evaluate to true\\.$#',
+    'message' => '#^Loose comparison using \\!\\= between OpenEMR\\\\Common\\\\TreeMenu\\\\TreeNode and null will always evaluate to true\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php',
 ];

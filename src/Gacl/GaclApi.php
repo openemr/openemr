@@ -9,8 +9,10 @@
  * @link      https://www.open-emr.org
  * @author    Mike Benoit <ipso@snappymail.ca>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2002-2003 Mike Benoit <ipso@snappymail.ca>
  * @copyright Copyright (c) 2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
 
@@ -216,7 +218,7 @@ class GaclApi extends Gacl
 
         $acl_ids_count = count($acl_ids);
 
-        if (is_array($acl_ids) && $acl_ids_count === 1) {
+        if ($acl_ids_count === 1) {
             $this->debug_text("add_consolidated_acl(): Appending specified ARO to existing ACL.");
 
             $acl_id = $acl_ids[0];
@@ -228,35 +230,30 @@ class GaclApi extends Gacl
 
             $this->debug_text("add_consolidated_acl(): Hot damn, ACL consolidated!");
             return true;
-        } elseif ($acl_ids_count > 1) {
+        }
+        if ($acl_ids_count > 1) {
             $this->debug_text("add_consolidated_acl(): Found more then one ACL with a single ACO. Possible conflicting ACLs.");
             return false;
-        } elseif ($acl_ids_count == 0) {
-            $this->debug_text("add_consolidated_acl(): No existing ACLs found, create a new one.");
-
-            if (
-                !$this->add_acl(
-                    [ $aco_section_value => [$aco_value] ],
-                    [ $aro_section_value => [$aro_value] ],
-                    null,
-                    null,
-                    null,
-                    true,
-                    true,
-                    $return_value,
-                    null
-                )
-            ) {
-                $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
-                return false;
-            }
-
-            $this->debug_text("add_consolidated_acl(): ADD_ACL() successful, returning True.");
-            return true;
         }
-
-        $this->debug_text("add_consolidated_acl(): Returning false.");
-        return false;
+        $this->debug_text("add_consolidated_acl(): No existing ACLs found, create a new one.");
+        if (
+            !$this->add_acl(
+                [ $aco_section_value => [$aco_value] ],
+                [ $aro_section_value => [$aro_value] ],
+                null,
+                null,
+                null,
+                true,
+                true,
+                $return_value,
+                null
+            )
+        ) {
+            $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
+            return false;
+        }
+        $this->debug_text("add_consolidated_acl(): ADD_ACL() successful, returning True.");
+        return true;
     }
 
     /**

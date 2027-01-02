@@ -20,6 +20,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\Messaging\FaxAttachmentViewEvent;
 use OpenEMR\Services\Cda\CdaValidateDocumentObject;
 use OpenEMR\Services\Utils\DateFormatterUtils;

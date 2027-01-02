@@ -18,8 +18,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Command;
 
-use Document;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\IGlobalsAware;
 use OpenEMR\Services\Trait\GlobalInterfaceTrait;
 use Symfony\Component\Console\Command\Command;

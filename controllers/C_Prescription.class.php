@@ -27,10 +27,13 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\OeHttp;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Rx\Prescription;
 use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\PatientIssuesService;
 
 class PrescriptionController extends Controller

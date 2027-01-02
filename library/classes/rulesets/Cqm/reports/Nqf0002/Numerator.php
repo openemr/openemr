@@ -34,11 +34,7 @@ class Nqf0002Numerator implements CqmFilterIF
                  " AND pres.result_code in ($strep_test_code) AND ( DATEDIFF(po.date_ordered,fe.date) between 0 and 3 or DATEDIFF(fe.date,po.date_ordered) between 0 and 3)";
 
         $check = sqlQuery($query, [$patient->id, $beginDate, $endDate]);
-        if ($check['cnt'] > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return $check['cnt'] > 0;
     }
 }
 

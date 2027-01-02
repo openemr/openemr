@@ -15,6 +15,8 @@ namespace Application;
 use Application\Listener\ModuleMenuSubscriber;
 use Laminas\Mvc\ModuleRouteListener;
 use Laminas\Mvc\MvcEvent;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\ModuleErrorLogger;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class Module
@@ -35,6 +37,7 @@ class Module
         $eventManager        = $e->getApplication()->getEventManager();
         $moduleRouteListener = new ModuleRouteListener();
         $moduleRouteListener->attach($eventManager);
+        (new ModuleErrorLogger(ServiceContainer::getLogger()))->attach($eventManager);
 
         $serviceManager = $e->getApplication()->getServiceManager();
         $oemrDispatcher = $serviceManager->get(EventDispatcherInterface::class);

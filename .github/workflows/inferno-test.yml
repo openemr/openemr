@@ -147,6 +147,16 @@ jobs:
       run: composer install --prefer-dist --no-progress
 
     ##
+    # The vendor cache key covers composer.lock and composer.json, but the
+    # classmap Composer built into it also depends on the classes under
+    # library/classes. Rebuild the autoloader on a hit, so a change that adds,
+    # renames or moves one of those classes isn't run with the classmap of the
+    # commit that saved the cache.
+    - name: Rebuild Composer autoloader
+      if: ${{ steps.vendor-cache-check.outputs.hit == 'true' }}
+      run: composer dump-autoload --optimize
+
+    ##
     # Save caches only if they weren't exact hits
     - name: Save composer cache
       if: ${{ steps.vendor-cache-check.outputs.hit != 'true' && steps.composer-cache-check.outputs.hit != 'true' }}

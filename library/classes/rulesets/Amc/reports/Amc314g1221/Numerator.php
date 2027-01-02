@@ -21,11 +21,7 @@ class Amc314g1221Numerator implements AmcFilterIF
     {
         $check = sqlQuery("SELECT dc_father,dc_mother, dc_siblings, dc_offspring FROM `history_data` WHERE `pid`=? ORDER BY id DESC LIMIT 1", [$patient->id]);
 
-        if ($check['dc_father'] != "" || $check['dc_mother'] != "" || $check['dc_siblings'] != "" || $check['dc_offspring'] != "") {
-            return true;
-        } else {
-            return false;
-        }
+        return $check['dc_father'] != "" || $check['dc_mother'] != "" || $check['dc_siblings'] != "" || $check['dc_offspring'] != "";
     }
 }
 

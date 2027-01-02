@@ -18,17 +18,17 @@ namespace OpenEMR\Tests\Isolated\library\classes;
 // Include standard libraries/classes
 require_once __DIR__ . '/../../../../../vendor/autoload.php';
 
-use Installer;
 use mysqli;
 use mysqli_result;
 use mysqli_sql_exception;
+use OpenEMR\Common\Auth\Totp;
 use OpenEMR\Common\Installer\SiteCopySource;
+use OpenEMR\Installer\Installer;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
-use Totp;
 
 final class InstallerTest extends TestCase
 {
@@ -3050,7 +3050,7 @@ final class InstallerTest extends TestCase
     public function testInstallGaclGivesEachGroupOneAclPerReturnValue(): void
     {
         $mockInstaller = $this->createMockInstaller();
-        $this->assertInstanceOf(\Installer::class, $mockInstaller);
+        $this->assertInstanceOf(Installer::class, $mockInstaller);
         $mockGacl = $this->createMock(\OpenEMR\Gacl\GaclApi::class);
 
         $mockInstaller->method('newGaclApi')->willReturn($mockGacl);

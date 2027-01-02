@@ -23,11 +23,7 @@ class Amc314g1221Denominator implements AmcFilterIF
         // Seen by the EP
         //  (basically needs an encounter within the report dates)
         $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        if (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) {
-            return true;
-        } else {
-            return false;
-        }
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
     }
 }
 

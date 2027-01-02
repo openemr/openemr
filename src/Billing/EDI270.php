@@ -24,11 +24,11 @@
 
 namespace OpenEMR\Billing;
 
-use Edih271Codes;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\MultipartStream;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
+use OpenEMR\Billing\EdiHistory\Edih271Codes;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
 

@@ -166,7 +166,8 @@ trait Date
             )
         ) {
             return $this->relevant_period($context);
-        } elseif (!empty($context->find('relevantDatetime'))) {
+        }
+        if (!empty($context->find('relevantDatetime'))) {
             return $this->relevant_date_time_value($context);
         }
 

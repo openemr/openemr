@@ -27,10 +27,6 @@ class Communication extends ClinicalType
         // for now, check for any encounter
         $encounters = getEncounters($patient->id, $beginDate, $endDate);
         $totalNumberAppt = ( empty($encounters) ) ? 0 : count($encounters);
-        if ($totalNumberAppt < 1) {
-            return false;
-        } else {
-            return true;
-        }
+        return $totalNumberAppt >= 1;
     }
 }

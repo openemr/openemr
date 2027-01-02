@@ -20,6 +20,7 @@ use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Core\Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
@@ -78,7 +79,7 @@ final class ControllerRoutingTest extends TestCase
         // (order-independent controller extraction), not authorization —
         // controllers now carry ACL requirements and would otherwise deny
         // before the routing logic under test is reached.
-        $controller = $this->createPartialMock(\Controller::class, ['i_once', 'checkControllerAcl']);
+        $controller = $this->createPartialMock(Controller::class, ['i_once', 'checkControllerAcl']);
         $controller->method('i_once')->willReturn(false);
         $controller->method('checkControllerAcl');
 
@@ -100,7 +101,7 @@ final class ControllerRoutingTest extends TestCase
     #[Test]
     public function testDispatchExtractsAclMappedControllerRegardlessOfOrder(array $params): void
     {
-        $controller = $this->createPartialMock(\Controller::class, ['i_once']);
+        $controller = $this->createPartialMock(Controller::class, ['i_once']);
         $controller->method('i_once')->willReturn(false);
 
         $this->expectException(AccessDeniedHttpException::class);
@@ -175,7 +176,7 @@ final class ControllerRoutingTest extends TestCase
     #[Test]
     public function testActFailsWithWrongParameterOrder(): void
     {
-        $controller = $this->createPartialMock(\Controller::class, ['i_once']);
+        $controller = $this->createPartialMock(Controller::class, ['i_once']);
         $controller->method('i_once')->willReturn(false);
 
         // Wrong order: patient_id first means act() will try to load C_PatientId
@@ -196,7 +197,7 @@ final class ControllerRoutingTest extends TestCase
     #[Test]
     public function testDispatchRequiresControllerParameter(): void
     {
-        $controller = new \Controller();
+        $controller = new Controller();
 
         // Missing controller parameter
         $params = ['action' => 'list', 'patient_id' => '1'];
@@ -213,7 +214,7 @@ final class ControllerRoutingTest extends TestCase
     #[Test]
     public function testDispatchMovesProcessParamToPost(): void
     {
-        $controller = $this->createPartialMock(\Controller::class, ['i_once', 'checkControllerAcl']);
+        $controller = $this->createPartialMock(Controller::class, ['i_once', 'checkControllerAcl']);
         $controller->method('i_once')->willReturn(false);
         $controller->method('checkControllerAcl');
 
@@ -248,7 +249,7 @@ final class ControllerRoutingTest extends TestCase
     {
         /** @var array<string, mixed> $dispatchParams */
         $dispatchParams = [];
-        $controller = $this->createPartialMock(\Controller::class, ['dispatch']);
+        $controller = $this->createPartialMock(Controller::class, ['dispatch']);
         $controller->method('dispatch')->willReturnCallback(function (array $params) use (&$dispatchParams): string {
             $dispatchParams = $params;
             return '';
@@ -281,7 +282,7 @@ final class ControllerRoutingTest extends TestCase
         CurrentRequest::set(HttpRestRequest::create('/openemr/controller.php?' . http_build_query($query)));
 
         try {
-            $link = (new \ReflectionMethod(\Controller::class, 'link'))->invoke(new \Controller(), $action, $inlining, $params);
+            $link = (new \ReflectionMethod(Controller::class, 'link'))->invoke(new Controller(), $action, $inlining, $params);
         } finally {
             if ($previous instanceof HttpRestRequest) {
                 CurrentRequest::set($previous);
@@ -334,12 +335,12 @@ final class ControllerRoutingTest extends TestCase
     #[Test]
     public function testMethodExistsGuardsAgainstSmartyPhantomMethods(): void
     {
-        $smartyDescendant = new class extends \Controller {
+        $smartyDescendant = new class extends Controller {
         };
 
-        $dispatcher = new \Controller();
+        $dispatcher = new Controller();
 
-        $methodExists = new \ReflectionMethod(\Controller::class, 'methodExists');
+        $methodExists = new \ReflectionMethod(Controller::class, 'methodExists');
 
         // Document the trap: is_callable() alone returns true for any method
         // name on a Smarty descendant because Smarty's __call catches all calls.

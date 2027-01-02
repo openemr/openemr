@@ -37,11 +37,7 @@ class Amc314g1214Stg2Numerator implements AmcFilterIF
         //  (will never get here since returning false above)
         $portalQry = "SELECT count(*) as cnt FROM `patient_access_offsite` WHERE pid=?";
         $check = sqlQuery($portalQry, [$patient->id]);
-        if ($check['cnt'] > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return $check['cnt'] > 0;
     }
 }
 

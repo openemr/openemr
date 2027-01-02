@@ -23,3 +23,25 @@
 declare(strict_types=1);
 
 class_alias(\OpenEMR\Billing\EdiHistory\X12File::class, 'edih_x12_file');
+
+// PHPStan asks the autoloaders whether constant strings name a class. A
+// string such as 'Person' or the MFA method 'TOTP' then reaches
+// LegacyClassNames, which matches old class names case-insensitively and
+// emits a deprecation that PHPStan reports as an error. Static analysis has
+// no use for the deprecated names, so drop that loader. Code that still uses
+// an old name then fails analysis instead of loading it quietly.
+$isLegacyClassNamesLoader = static fn (mixed $loader): bool => $loader instanceof \Closure
+    && (new \ReflectionFunction($loader))->getClosureScopeClass()?->getName() === \OpenEMR\BC\LegacyClassNames::class;
+foreach (spl_autoload_functions() as $loader) {
+    if ($isLegacyClassNamesLoader($loader)) {
+        spl_autoload_unregister($loader);
+    }
+}
+// PHPStan keeps its own copy of the project's extra autoloaders and calls
+// them directly when it looks for a class.
+if (isset($GLOBALS['__phpstanAutoloadFunctions']) && is_array($GLOBALS['__phpstanAutoloadFunctions'])) {
+    $GLOBALS['__phpstanAutoloadFunctions'] = array_values(array_filter(
+        $GLOBALS['__phpstanAutoloadFunctions'],
+        static fn (mixed $loader): bool => !$isLegacyClassNamesLoader($loader),
+    ));
+}

@@ -763,14 +763,12 @@ class ObservationController
             // no id provided and no form_id provided
             // show new / edit view
             return false;
-        } elseif ($request->query->getInt('form_id') <= 0) {
-            // if we only have an id(form_id) provided we show the list view as data exists for this form
-            return true;
         }
 
         // we have either a form_id (new observation) or both id and form_id provided (edit observation)
         // show the edit view
-        return false;
+        // if we only have an id(form_id) provided we show the list view as data exists for this form
+        return $request->query->getInt('form_id') <= 0;
     }
 
     private function logger(): LoggerInterface

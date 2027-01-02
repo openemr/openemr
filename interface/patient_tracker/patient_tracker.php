@@ -18,7 +18,7 @@
  * @copyright Copyright (c) 2017-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017 Ray Magauran <magauran@medexbank.com>
  * @copyright Copyright (c) 2025 Sherwin Gaddis <sherwingaddis@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc.
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -362,7 +362,9 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                         $msgTypeIcons['EXTRA']['html']
                                     );
                                     continue;
-                                } elseif ($row['msg_reply'] == 'CANCELLED') {
+                                }
+
+                                if ($row['msg_reply'] == 'CANCELLED') {
                                     $appointment[$msg_type]['stage'] = "CANCELLED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = '';
                                 } elseif ($row['msg_reply'] == "FAILED") {

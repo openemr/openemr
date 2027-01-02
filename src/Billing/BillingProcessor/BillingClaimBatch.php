@@ -142,7 +142,8 @@ class BillingClaimBatch
         if ($this->bat_filedir !== false) {
             $fh = fopen($this->bat_filedir . DIRECTORY_SEPARATOR . $this->bat_filename, 'a');
             if ($fh) {
-                fwrite($fh, (string) $this->bat_content);
+                $content = (string) $this->bat_content;
+                $success = fwrite($fh, $content) === strlen($content);
                 fclose($fh);
             } else {
                 $success = false;
@@ -204,7 +205,8 @@ class BillingClaimBatch
                     }
                 }
                 continue;
-            } elseif (!$this->bat_content) {
+            }
+            if (!$this->bat_content) {
                 die("Error:<br />\nInput must begin with 'ISA'; " . "found '" . text($elems[0]) . "' instead");
             }
 
