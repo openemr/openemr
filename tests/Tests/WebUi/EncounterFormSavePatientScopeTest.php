@@ -119,9 +119,9 @@ final class EncounterFormSavePatientScopeTest extends TestCase
             'form_params' => ['issue' => $issue, 'deletion' => '1', 'PMSFH' => '1'],
         ]);
         self::assertSame(404, $kept->getStatusCode(), 'deleting the issue of another patient');
-        $drawn = $this->saveDrawing($admin, $encounter, $form);
+        $drawn = $this->saveDrawing($admin, $token, $encounter, $form);
         self::assertSame(404, $drawn->getStatusCode(), 'saving a drawing from the eye exam of another patient');
-        $drawn = $this->saveDrawing($admin, $encounter, $ownForm);
+        $drawn = $this->saveDrawing($admin, $token, $encounter, $ownForm);
         self::assertSame(200, $drawn->getStatusCode(), "saving a drawing from the open patient's eye exam");
 
         $this->openEncounter($admin, $token, $owner, $ownerEncounter);
@@ -370,11 +370,16 @@ final class EncounterFormSavePatientScopeTest extends TestCase
     /**
      * Saves a drawing the way submit_canvas() does, naming the form only in the query string.
      */
-    private function saveDrawing(Client $http, string $encounter, string $form): ResponseInterface
+    private function saveDrawing(Client $http, string $token, string $encounter, string $form): ResponseInterface
     {
         return $http->post($this->baseUrl . self::EYE_SAVE, [
             'query' => ['id' => $form, 'canvas' => 'RETINA'],
-            'form_params' => ['imgBase64' => 'data:image/jpeg;base64,/9j/2Q==', 'zone' => 'RETINA', 'encounter' => $encounter],
+            'form_params' => [
+                'imgBase64' => 'data:image/jpeg;base64,/9j/2Q==',
+                'zone' => 'RETINA',
+                'encounter' => $encounter,
+                'csrf_token_form' => $token,
+            ],
         ]);
     }
 

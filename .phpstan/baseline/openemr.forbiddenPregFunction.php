@@ -167,11 +167,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/taskman_functions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/procedure_order/common.php',
