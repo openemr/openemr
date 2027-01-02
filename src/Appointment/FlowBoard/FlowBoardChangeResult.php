@@ -33,4 +33,6 @@ enum FlowBoardChangeResult
     case Refused;
     /** A visit type or provider change by a user who may only view appointments. */
     case NotAllowed;
+    /** The appointment was moved to another date since the board showed it. */
+    case Changed;
 }

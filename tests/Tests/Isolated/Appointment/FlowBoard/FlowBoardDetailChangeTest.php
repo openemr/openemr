@@ -141,4 +141,25 @@ final class FlowBoardDetailChangeTest extends TestCase
 
         $this->assertSame(0, $store->unlockedReads);
     }
+
+    public function testAVisitTypeChangeFromABoardShowingTheOldDateIsRefused(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $result = self::change($store)->apply(768, 9, null, '2026-11-28');
+
+        $this->assertSame(FlowBoardChangeResult::Changed, $result);
+        $this->assertSame([], $store->savedDetails);
+        $this->assertSame(0, $store->unlockedReads);
+    }
+
+    public function testAVisitTypeChangeOnTheDateTheBoardShowedIsSaved(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $result = self::change($store)->apply(768, 9, null, '2026-11-30');
+
+        $this->assertSame(FlowBoardChangeResult::Saved, $result);
+        $this->assertCount(1, $store->savedDetails);
+    }
 }

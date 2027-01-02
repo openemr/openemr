@@ -142,4 +142,44 @@ final class FlowBoardChangeEndpointTest extends TestCase
 
         $this->assertSame([409, ['saved' => false, 'reason' => 'refused']], self::respond($store, ['eid' => '768', 'room' => '2']));
     }
+
+    public function testTheDateTheBoardShowedIsChecked(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $this->assertSame([200, ['saved' => true]], self::respond($store, ['eid' => '768', 'status' => '@', 'date' => '20261130']));
+        $this->assertSame([409, ['saved' => false, 'reason' => 'changed']], self::respond($store, ['eid' => '768', 'room' => '2', 'date' => '20261129']));
+        $this->assertSame([200, ['saved' => true]], self::respond($store, ['eid' => '768', 'category' => '9', 'date' => '20261130']));
+        $this->assertSame([409, ['saved' => false, 'reason' => 'changed']], self::respond($store, ['eid' => '768', 'provider' => '8', 'date' => '20261129']));
+        $this->assertCount(1, $store->saved);
+        $this->assertCount(1, $store->savedDetails);
+    }
+
+    /**
+     * @return array<string, array{string|list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedDateProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'Y-m-d' => ['2026-11-30'],
+            'not a real date' => ['20260231'],
+            'not digits' => ['2026113x'],
+            'a list' => [['20261130']],
+        ];
+    }
+
+    /**
+     * @param string|list<string> $date
+     */
+    #[DataProvider('malformedDateProvider')]
+    public function testAMalformedDateIsABadRequest(string|array $date): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $this->assertSame([400, ['saved' => false, 'reason' => 'request']], self::respond($store, ['eid' => '768', 'status' => '@', 'date' => $date]));
+        $this->assertSame([], $store->saved);
+    }
 }

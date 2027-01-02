@@ -11,7 +11,9 @@
  *
  * A line change posts `pc_change`, `eid` and `field` (a ChangeField value) with the token,
  * and either `options=1`, answered with {"current": value, "options": [{value, label, text}]},
- * or `expect` (the value the calendar showed) and `value`, answered as a move is.
+ * or `expect` (the value the calendar showed) and `value`, answered as a move is, with the
+ * optional `pid` (the patient the box showed it for) and `from` (the date, Y-m-d, it showed it
+ * on).
  *
  * A drag on the day or week grid posts `pc_move`, `eid`, where the calendar showed it (`from`,
  * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
@@ -157,7 +159,17 @@ final readonly class RescheduleEndpoint
         // given to another patient.
         $patient = $body['pid'] ?? null;
         $patientId = is_string($patient) && ctype_digit($patient) ? (int) $patient : null;
-        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body), $patientId));
+        // The date the box showed it on: a save or Undo doesn't reach an appointment since
+        // moved to another date. A box loaded before the date was sent doesn't say.
+        $shownDate = null;
+        if (array_key_exists('from', $body)) {
+            $from = self::date($body['from']);
+            if ($from === null) {
+                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+            $shownDate = $from->format('Y-m-d');
+        }
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body), $patientId, $shownDate));
     }
 
     /**

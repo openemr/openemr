@@ -573,7 +573,7 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *     there is no Reschedule button and the date can't be changed,
  *   options({eid, field}): a promise of a line's choices, {current, options: [{value, label,
  *     text}]}, or {saved: false, reason},
- *   change({eid, field, expect, value, anyway, sure}): saves a line; a promise of {saved, reason,
+ *   change({eid, pid, from, field, expect, value, anyway, sure}): saves a line; a promise of {saved, reason,
  *     confirm}, as reschedule (sure answers past_block_provider). Without
  *     options and change, the lines other than the date can't be changed,
  *   changed(): after a change, shows the calendar as it now is; may return a promise that
@@ -627,7 +627,7 @@ function pcSetUpHoverCards(root, config) {
     var panel = null;       // the list or picker in the box's place: {kind, field, step}; the box stays put
     var openedAt = null;    // where the pointer was when the box opened, to place it again
     var generation = 0;     // counts each box opened or closed; a save answers only its own box
-    var lastChange = null;  // {eid, pid, field, before: {value, text}, after: {value, text}}: what undo puts back
+    var lastChange = null;  // {eid, pid, from, field, before: {value, text}, after: {value, text}}: what undo puts back
     var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
     var byPointer = false;  // the box was last used with the pointer, not the keyboard
     var pointerIn = false;  // the pointer is on the box or its element
@@ -999,6 +999,7 @@ function pcSetUpHoverCards(root, config) {
             var same = panel && panel.baseline !== undefined && panelField(panel) === panelField(next);
             next.baseline = same ? panel.baseline : currentLine(panelField(next));
             next.basePid = same ? panel.basePid : (shown.pid || 0);
+            next.baseDate = same ? panel.baseDate : currentLine('date').value;
         }
         return next;
     };
@@ -1012,6 +1013,13 @@ function pcSetUpHoverCards(root, config) {
     // The patient a save from the open panel or editor is for: the one it showed when it opened.
     var seenPid = function (field) {
         return panel && panel.baseline !== undefined && panelField(panel) === field ? panel.basePid : (shown.pid || 0);
+    };
+
+    // The date a save from the open panel or editor is for: the one it showed when it opened,
+    // so a redraw that relinks the box to the appointment on another date can't move its save
+    // to that date.
+    var seenDate = function (field) {
+        return panel && panel.baseline !== undefined && panelField(panel) === field ? panel.baseDate : currentLine('date').value;
     };
 
     var failureMessage = function (reason, moving) {
@@ -1215,7 +1223,9 @@ function pcSetUpHoverCards(root, config) {
                     var put = isUndo ? record.before : record.after;
                     // Not onto another patient's appointment a redraw relinked the box to; the
                     // redraw after this save shows its own value. A move has no patient.
-                    if (record.pid === undefined || record.pid === (shown.pid || 0)) {
+                    // Nor onto the appointment on another date a redraw relinked the box to.
+                    if ((record.pid === undefined || record.pid === (shown.pid || 0))
+                        && (record.from === undefined || record.from === currentLine('date').value)) {
                         patch(shown, record.field, put.value, put.text);
                     }
                     if (ours()) {
@@ -1279,13 +1289,14 @@ function pcSetUpHoverCards(root, config) {
         var record = {
             eid: pcHoverCardEventId(shown),
             pid: seenPid(field),
+            from: seenDate(field),
             field: field,
             before: seenLine(field),
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
         commit(function (answers) {
-            return config.change({eid: record.eid, pid: record.pid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway, sure: answers.sure});
+            return config.change({eid: record.eid, pid: record.pid, from: record.from, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway, sure: answers.sure});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1323,13 +1334,14 @@ function pcSetUpHoverCards(root, config) {
         var record = {
             eid: pcHoverCardEventId(shown),
             pid: seenPid(field),
+            from: seenDate(field),
             field: field,
             before: before,
             after: {value: value, text: value}
         };
         showInline({kind: 'inline', field: field, draft: value, view: 'saving'}, false);
         commit(function () {
-            return config.change({eid: record.eid, pid: record.pid, field: field, expect: record.before.value, value: record.after.value});
+            return config.change({eid: record.eid, pid: record.pid, from: record.from, field: field, expect: record.before.value, value: record.after.value});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1377,7 +1389,7 @@ function pcSetUpHoverCards(root, config) {
                 return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: answers.sure});
             }
             : function (answers) {
-                return config.change({eid: record.eid, pid: record.pid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true, sure: answers.sure});
+                return config.change({eid: record.eid, pid: record.pid, from: record.from, field: record.field, expect: record.after.value, value: record.before.value, anyway: true, sure: answers.sure});
             };
         showPanel({kind: 'change', field: record.field, step: {view: 'saving'}});
         commit(request, record, true, record.field === 'date', '[data-field="' + record.field + '"]');

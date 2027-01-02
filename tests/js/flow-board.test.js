@@ -183,7 +183,7 @@ describe('menus and clicks', () => {
         expect(global.fetch).toHaveBeenCalledTimes(1);
         const [url, options] = global.fetch.mock.calls[0];
         expect(url).toBe('/flow_board_change.php');
-        expect(Object.fromEntries(options.body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', room: '1' });
+        expect(Object.fromEntries(options.body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', room: '1', date: '20261130' });
         expect(window.refreshMe).toHaveBeenCalledWith(true);
         expect(items()).toEqual([]);
         expect(badge('room').getAttribute('data-flb-value')).toBe('1');
@@ -198,14 +198,14 @@ describe('menus and clicks', () => {
         items()[1].click();
         await Promise.resolve();
         await Promise.resolve();
-        expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', category: '9' });
+        expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', category: '9', date: '20261130' });
         expect(badge('category').textContent).toBe('Established Patient');
 
         badge('provider').click();
         expect(document.querySelector('.flb-menu .active').textContent).toBe('Smith, Ann');
         items()[1].click();
         await Promise.resolve();
-        expect(Object.fromEntries(global.fetch.mock.calls[1][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', provider: '8' });
+        expect(Object.fromEntries(global.fetch.mock.calls[1][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', provider: '8', date: '20261130' });
     });
 
     test('a repeating or Visit List provider cell opens the appointment dialog instead', () => {
@@ -473,6 +473,60 @@ describe('menus and clicks', () => {
         window.flowBoardRedrawn(document.getElementById('flb_table'));
 
         expect(items()).toEqual([]);
+    });
+
+    test('a change refused because the appointment moved to another date says so and redraws the board', async () => {
+        window.flowBoardConfig.text.changed = 'Moved; refresh.';
+        global.fetch = jest.fn(() => Promise.resolve({
+            ok: false, status: 409, json: () => Promise.resolve({ saved: false, reason: 'changed' })
+        }));
+        badge('status').click();
+        items()[1].click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toasts()).toEqual(['Moved; refresh.']);
+        expect(badge('status').getAttribute('data-flb-value')).toBe('-');
+        expect(badge('status').disabled).toBe(false);
+        expect(window.refreshMe).toHaveBeenCalledWith(true);
+    });
+
+    test('a failed redraw after that refusal says the board was not loaded, not that a change was saved', async () => {
+        window.flowBoardConfig.text.changed = 'Moved; refresh.';
+        global.fetch = jest.fn(() => Promise.resolve({
+            ok: false, status: 409, json: () => Promise.resolve({ saved: false, reason: 'changed' })
+        }));
+        window.refreshMe = jest.fn(() => window.flowBoardLoadFailed());
+        badge('status').click();
+        items()[1].click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toasts()).toEqual(['Moved; refresh.', 'Not loaded.']);
+    });
+
+    test('another failed change, or an answer that is not JSON, says it was not saved and does not redraw', async () => {
+        window.flowBoardConfig.text.changed = 'Moved; refresh.';
+        global.fetch = jest.fn(() => Promise.resolve({
+            ok: false, status: 500, json: () => Promise.reject(new Error('not JSON'))
+        }));
+        badge('status').click();
+        items()[1].click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toasts()).toEqual(['Not saved.']);
+        expect(window.refreshMe).not.toHaveBeenCalled();
+    });
+
+    test('a row without its date sends no date', async () => {
+        document.querySelectorAll('[data-flb-date]').forEach((cell) => cell.removeAttribute('data-flb-date'));
+        badge('room').click();
+        items()[1].click();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', room: '1' });
     });
 });
 

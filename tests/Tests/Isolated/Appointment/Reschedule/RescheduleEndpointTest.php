@@ -718,4 +718,47 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $response->getStatusCode());
     }
+
+    public function testALineChangeOnTheDateTheBoxShowedIsSaved(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'status', 'expect' => '-', 'value' => '@', 'from' => '2026-03-09']));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(['status 60 ->@'], $this->store->moves);
+    }
+
+    public function testALineChangeFromABoxShowingTheOldDateIsAConflict(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'status', 'expect' => '-', 'value' => '@', 'from' => '2026-03-02']));
+
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'changed'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedShownDateProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'not a real date' => ['2026-02-30'],
+            'another format' => ['03/09/2026'],
+            'Ymd' => ['20260309'],
+            'a list' => [['2026-03-09']],
+        ];
+    }
+
+    #[DataProvider('malformedShownDateProvider')]
+    public function testAMalformedShownDateIsABadRequest(mixed $from): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'status', 'expect' => '-', 'value' => '@', 'from' => $from]));
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'request'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
 }

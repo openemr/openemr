@@ -737,7 +737,7 @@ describe('Editing the comment in place', () => {
         expect(editor(card).disabled).toBe(true);
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
         expect(editor(card)).toBeNull();
         expect(line(card, 'comment').textContent).toBe('Gate code 4411');
         expect(document.activeElement).toBe(line(card, 'comment'));
@@ -768,7 +768,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = '';
         key(editor(card), 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
         expect(line(card, 'comment').textContent).toBe('—');
     });
 
@@ -810,7 +810,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = 'Call twice';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
     });
 
     test('undo puts the old comment back', async () => {
@@ -821,7 +821,7 @@ describe('Editing the comment in place', () => {
         await settle();
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
         expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
     });
 });
@@ -846,7 +846,7 @@ describe('Editing the follow-up interval in place', () => {
         editor.value = ' 4 wks ';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '4 wks' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'followup', expect: '', value: '4 wks' }]);
         expect(line(card, 'followup').textContent).toBe('4 wks');
     });
 
@@ -933,7 +933,7 @@ describe('Editing the follow-up interval in place', () => {
         editor.dispatchEvent(enter);
         expect(enter.defaultPrevented).toBe(true);
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '2 wk' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'followup', expect: '', value: '2 wk' }]);
     });
 
     test('a :text: at its start is its own text, kept when editing', async () => {
@@ -951,7 +951,7 @@ describe('Editing the follow-up interval in place', () => {
         editor.value = ':text:6 wks';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
     });
 
     test('taking out only nonbreaking spaces around it is saved, and an unchanged one is not', async () => {
@@ -980,7 +980,7 @@ describe('Editing the follow-up interval in place', () => {
         card.querySelector('.pc-hover-inline-input').value = '4 wks';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '4 wks\u00a0', value: '4 wks' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'followup', expect: '4 wks\u00a0', value: '4 wks' }]);
     });
 
     test('a refused one says the follow-up is too long', async () => {
@@ -1051,7 +1051,7 @@ describe('Changing a line', () => {
         expect(calls.changes.map((change) => change.field)).toEqual(['provider', 'provider', 'facility']);
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[3]).toEqual({ eid: 60, pid: 12, field: 'facility', expect: '8', value: '3', anyway: true, sure: false });
+        expect(calls.changes[3]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'facility', expect: '8', value: '3', anyway: true, sure: false });
     });
 
     test('after a change made with the pointer, the box closes when the pointer leaves', async () => {
@@ -1102,7 +1102,7 @@ describe('Changing a line', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Saving...');
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'provider', expect: '7', value: '8', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(title(card)).toBeNull();
         expect(line(card, 'provider').textContent).toBe('Dana Lee');
@@ -1126,7 +1126,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'status', expect: '@', value: '-', anyway: false, sure: false }]);
         expect(line(card, 'status').textContent).toBe('—');
     });
 
@@ -1162,7 +1162,7 @@ describe('Changing a line', () => {
         search.dispatchEvent(new Event('input'));
         key(search, 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'facility', expect: '3', value: '11', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, from: '2026-03-09', field: 'facility', expect: '3', value: '11', anyway: false, sure: false }]);
     });
 
     test('choices that can\'t be fetched, or a refused save, say why; the arrow goes back to the box', async () => {
@@ -1232,7 +1232,7 @@ describe('Changing a line', () => {
         await settle();
 
         expect(calls.changes.length).toBe(2);
-        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'provider', expect: '7', value: '8', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toContain('Dana Lee');
         expect(calls.redraws).toBe(1);
     });
@@ -1253,7 +1253,7 @@ describe('Changing a line', () => {
         button(card, 'anyway').click();
         await settle();
 
-        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: true });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'provider', expect: '7', value: '8', anyway: false, sure: true });
         expect(calls.redraws).toBe(1);
     });
 
@@ -1314,7 +1314,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[1].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '', value: '2', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, from: '2026-03-09', field: 'order', expect: '', value: '2', anyway: false, sure: false }]);
         expect(line(card, 'order').textContent).toBe('2');
         expect(button(card, 'undo')).toBeNull();
     });
@@ -1343,7 +1343,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'stop', expect: '2', value: '', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, from: '2026-03-09', field: 'stop', expect: '2', value: '', anyway: false, sure: false }]);
         expect(line(card, 'stop').textContent).toBe('—');
     });
 
@@ -1367,7 +1367,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[2].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '1', value: '3', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, from: '2026-03-09', field: 'order', expect: '1', value: '3', anyway: false, sure: false }]);
         expect(line(card, 'order').textContent).toBe('3');
     });
 
@@ -1425,7 +1425,7 @@ describe('Undo', () => {
 
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '8', value: '7', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'provider', expect: '8', value: '7', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toBe('—');
         expect(button(card, 'undo')).toBeNull();
         expect(calls.redraws).toBe(2);
@@ -1643,12 +1643,12 @@ describe('After the calendar redraws', () => {
         await settle();
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'status', expect: '@', value: '-', anyway: false, sure: false });
 
         // Undo puts back the status the user saw, with its own text, not the redrawn one's.
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[2]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '-', value: '@', anyway: true, sure: false });
+        expect(calls.changes[2]).toEqual({ eid: 60, pid: 12, from: '2026-03-09', field: 'status', expect: '-', value: '@', anyway: true, sure: false });
         expect(line(card, 'status').textContent).toBe('@ Arrived');
     });
 
@@ -1882,6 +1882,63 @@ function tap(target, moveTo) {
     target.dispatchEvent(click);
     return click;
 }
+
+describe('The date the box showed', () => {
+    function movedTo(date) {
+        const fresh = document.createElement('div');
+        fresh.className = 'event';
+        fresh.id = 'appt-new';
+        // Someone else moved the appointment to another date meanwhile.
+        const data = Object.assign({}, PATIENT, { reschedule: Object.assign({}, OFFER, { from: date }) });
+        fresh.setAttribute('data-hover', JSON.stringify(data));
+        document.getElementById('appt').replaceWith(fresh);
+    }
+
+    test('a line change sends the date the box showed it on', async () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'status').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toHaveLength(1);
+        expect(calls.changes[0].from).toBe('2026-03-09');
+    });
+
+    test('an editor open during a redraw that moved the appointment saves for the date it showed', async () => {
+        let redraw = null;
+        const { card, calls } = setUpEditing({}, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => movedTo('2026-03-10'))
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+
+        redraw();
+        await settle();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+
+        expect(calls.changes[1].field).toBe('comment');
+        expect(calls.changes[1].from).toBe('2026-03-09');
+    });
+
+    test('undo sends the date the change was made on', async () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        button(card, 'undo').click();
+        await settle();
+        expect(calls.changes).toHaveLength(2);
+        expect(calls.changes[1].from).toBe('2026-03-09');
+    });
+});
 
 describe('Touch', () => {
     test('a tap opens the box at once and holds back what the tap would have done', () => {

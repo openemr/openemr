@@ -289,4 +289,46 @@ final class AppointmentChangeTest extends TestCase
         $this->assertSame(RescheduleResult::NotChangeable, $options->refusal);
         $this->assertSame([], $options->options);
     }
+
+    public function testALineChangesOnTheDateTheCalendarShowed(): void
+    {
+        $store = FakeRescheduleStore::single();
+
+        $result = self::change($store)->change(60, ChangeField::Status, '-', '@', shownDate: '2026-03-09');
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['status 60 ->@'], $store->moves);
+    }
+
+    public function testALineIsNotChangedOnAnAppointmentMovedToAnotherDateSinceTheCalendarShowedIt(): void
+    {
+        // Shown on 2026-03-02, moved to 2026-03-09 since: the status the stale box sets
+        // would land on the new date.
+        $store = FakeRescheduleStore::single();
+
+        $result = self::change($store)->change(60, ChangeField::Status, '-', '@', shownDate: '2026-03-02');
+
+        $this->assertSame(RescheduleResult::Changed, $result);
+        $this->assertSame([], $store->moves);
+    }
+
+    public function testAVisitListPatientMovedWithItsListIsNotChangedFromTheOldDate(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true);
+
+        $result = self::change($store)->change(60, ChangeField::Comment, 'Call first', 'Gate code 4411', shownDate: '2026-03-02');
+
+        $this->assertSame(RescheduleResult::Changed, $result);
+        $this->assertSame([], $store->moves);
+    }
+
+    public function testAVisitListBlockMovedToAnotherDateIsNotChangedFromTheOldDate(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+
+        $result = self::change($store)->change(60, ChangeField::Facility, '3', '4', shownDate: '2026-03-02');
+
+        $this->assertSame(RescheduleResult::Changed, $result);
+        $this->assertSame([], $store->moves);
+    }
 }
