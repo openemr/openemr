@@ -1386,6 +1386,14 @@ class CdaTemplateImportDispose
     }
 
     /**
+     * Keeps only a subtype CdaTemplateParse stages, since the review form posts it back.
+     */
+    private static function problemSubtype(mixed $subtype): string
+    {
+        return ($subtype === 'diagnosis' || $subtype === 'concern') ? $subtype : '';
+    }
+
+    /**
      * @return void
      */
     public function InsertMedicalProblem($med_pblm_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1488,7 +1496,7 @@ class CdaTemplateImportDispose
                     $o_id,
                     'medical_problem',
                     $value['extension'],
-                    $value['subtype']]);
+                    is_array($value) ? self::problemSubtype($value['subtype'] ?? null) : '']);
             } else {
                 $q_upd_med_pblm = "UPDATE lists
                            SET pid=?,

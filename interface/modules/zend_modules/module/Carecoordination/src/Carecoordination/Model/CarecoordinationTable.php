@@ -1514,6 +1514,7 @@ class CarecoordinationTable
                                 $arr_med_pblm['lists1'][$d]['observation_text'] = $data['lists1-observation_text'][$i];
                                 $arr_med_pblm['lists1'][$d]['observation'] = $data['lists1-observation'][$i];
                                 $arr_med_pblm['lists1'][$d]['resolved'] = $p3_arr[$i];
+                                $arr_med_pblm['lists1'][$d]['subtype'] = is_array($data) && is_array($data['lists1-subtype'] ?? null) ? ($data['lists1-subtype'][$i] ?? null) : null;
                                 $d++;
                             } elseif (substr((string) $key, 0, -4) === 'vital_sign') {
                                 $arr_vitals['vitals'][$q]['extension'] = $data['vital_sign-extension'][$i];
