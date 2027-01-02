@@ -365,7 +365,7 @@ final class RawPostParserTest extends TestCase
         }
         $autoload = __DIR__ . '/../../../../../vendor/autoload.php';
         $script = 'require ' . var_export($autoload, true) . '; '
-            . '$p = \OpenEMR\Common\Http\RawPostParser::parseBodyWithSeparators("form_lname=Andr%E9&cl%E9=val%E9"); '
+            . ('$p = ' . \OpenEMR\Common\Http\RawPostParser::class . '::parseBodyWithSeparators("form_lname=Andr%E9&cl%E9=val%E9"); ')
             . 'echo bin2hex((string) $p["form_lname"]) . "|" . bin2hex((string) ($p["cl\xC3\xA9"] ?? ""));';
 
         $process = new Process([

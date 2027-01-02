@@ -220,7 +220,7 @@ final class RawPostParser
         if (strcasecmp($from, 'auto') === 0 || str_contains($from, ',')) {
             $candidates = strcasecmp($from, 'auto') === 0
                 ? mb_detect_order()
-                : array_values(array_filter(array_map('trim', explode(',', $from)), static fn (string $c): bool => $c !== ''));
+                : array_values(array_filter(array_map(trim(...), explode(',', $from)), static fn (string $c): bool => $c !== ''));
             try {
                 $resolved = mb_detect_encoding(urldecode($raw), $candidates, true);
             } catch (\ValueError $e) {
