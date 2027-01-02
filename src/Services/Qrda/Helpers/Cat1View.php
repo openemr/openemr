@@ -152,7 +152,7 @@ trait Cat1View
             }
             // string
         } elseif (is_string($result)) {
-            $result_string = '<value xsi:type="ST">' . $result . "</value>";
+            $result_string = '<value xsi:type="ST">' . xmlEscape($result) . "</value>";
             // non-null value
         } else {
             if (is_numeric($result ?? null)) {
@@ -183,7 +183,7 @@ trait Cat1View
         }
         if (is_string($result['value'])) {
             // Such as urine color YELLOW
-            return '<value xsi:type="ST" value="' . $result['value'] . '"/>';
+            return '<value xsi:type="ST" value="' . xmlEscape($result['value']) . '"/>';
         }
         return "";
     }
