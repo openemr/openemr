@@ -55,6 +55,7 @@ final class ServerSigningKeyIdIsolatedTest extends TestCase
         self::assertNotFalse($privateKey);
         $keyContents = '';
         self::assertTrue(openssl_pkey_export($privateKey, $keyContents));
+        self::assertIsString($keyContents);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('OAuth2 signing key must be an RSA key');
