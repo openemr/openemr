@@ -70,32 +70,3 @@ class LayoutColumnManagerTest extends TestCase
         $manager->ensureExists('patient_data', 'field` INT');
     }
 }
-
-class LayoutColumnQueryDouble
-{
-    /** @var array<string, string>|false */
-    public static array|false $column = false;
-    /** @var list<string> */
-    public static array $statements = [];
-    /** @var list<string> */
-    public static array $parameters = [];
-
-    /** @param list<string> $parameters
-     * @return array<string, string>|false
-     */
-    public static function querySingleRow(string $sql, array $parameters): array|false
-    {
-        self::$parameters = $parameters;
-        return self::$column;
-    }
-
-    public static function escapeTableName(string $table): string
-    {
-        return "`$table`";
-    }
-
-    public static function sqlStatementThrowException(string $sql): void
-    {
-        self::$statements[] = $sql;
-    }
-}
