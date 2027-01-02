@@ -146,7 +146,6 @@ class EventAuditLogger implements AuditLoggerInterface
             self::loadAuditGlobalsFromSite($bag, $auditConn);
         }
 
-        $sinks = [];
         $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
 
         $forwarder = null;

@@ -18,16 +18,11 @@ use OpenEMR\Common\Database\{
     ConnectionType,
 };
 use OpenEMR\Common\Logging\{
-    Audit,
     AuditLoggerInterface,
     BreakglassChecker,
     BreakglassCheckerInterface,
     EventAuditLogger,
 };
-use OpenEMR\Common\Logging\Audit\MultiSink;
-use Psr\Clock\ClockInterface;
-
-use function Firehed\Container\env;
 
 return [
     BreakglassCheckerInterface::class => BreakglassChecker::class,
@@ -44,38 +39,4 @@ return [
     AuditLoggerInterface::class => fn (): AuditLoggerInterface => (new \ReflectionClass(EventAuditLogger::class))
         ->newLazyProxy(EventAuditLogger::getInstance(...)),
     EventAuditLogger::class => fn (): EventAuditLogger => EventAuditLogger::getInstance(),
-
-    Audit\SinkInterface::class => Audit\MultiSink::class,
-    Audit\MultiSink::class => function (TC $c): MultiSink {
-        $sinks = [];
-        $auditConn = $c->get(ConnectionManager::class)
-            ->get(ConnectionType::NonAudited);
-        // Future: make this configurable
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
-        if ($c->getBool('ATNA_ENABLED')) {
-            $sinks[] = $c->get(Audit\AtnaSink::class);
-        }
-        return new Audit\MultiSink($sinks);
-    },
-
-
-    // ATNA logging config
-    Audit\Atna\TcpWriter::class => fn (TC $c): Audit\Atna\TcpWriter => new Audit\Atna\TcpWriter(
-        host: $c->getString('ATNA_AUDIT_HOST'),
-        port: $c->getInt('ATNA_AUDIT_PORT'),
-        localCert: $c->getString('ATNA_AUDIT_LOCALCERT'),
-        caCert: $c->getString('ATNA_AUDIT_CACERT'),
-    ),
-    Audit\AtnaSink::class => fn (TC $c): Audit\AtnaSink => new Audit\AtnaSink(
-        clock: $c->get(ClockInterface::class),
-        writer: $c->get(Audit\Atna\TcpWriter::class),
-        host: $c->getString('ATNA_AUDIT_HOST'),
-        serverName: '', // SERVER[SERVER_NAME]
-        serverAddress: '', // SERVER[SERVER_ADDRESS]
-    ),
-    'ATNA_ENABLED' => env('ATNA_ENABLED', 'false')->asBool(),
-    'ATNA_AUDIT_HOST' => env('ATNA_AUDIT_HOST'),
-    'ATNA_AUDIT_PORT' => env('ATNA_AUDIT_PORT', '6514')->asInt(),
-    'ATNA_AUDIT_LOCALCERT' => env('ATNA_AUDIT_LOCALCERT', ''),
-    'ATNA_AUDIT_CACERT' => env('ATNA_AUDIT_CACERT', ''),
 ];
