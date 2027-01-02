@@ -36,6 +36,8 @@ class CareExperiencePreferenceViewCard extends CardModel
     /** @var string|null */
     private $flashMessage;
 
+    private bool $flashIsError = false;
+
     /**
      * @param int $pid
      */
@@ -147,6 +149,7 @@ class CareExperiencePreferenceViewCard extends CardModel
             'loinc_codes'      => $loincCodes,
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
+            'message_is_error' => $this->flashIsError,
         ];
 
         return array_merge($templateVars, $pref);
@@ -223,6 +226,9 @@ class CareExperiencePreferenceViewCard extends CardModel
                 if ($id) {
                     if ($this->service->update($id, $data, $this->pid)) {
                         $this->flashMessage = xl('Preference updated');
+                    } else {
+                        $this->flashMessage = xl('Preference not updated');
+                        $this->flashIsError = true;
                     }
                 } else {
                     $this->service->insert($data);
@@ -233,6 +239,9 @@ class CareExperiencePreferenceViewCard extends CardModel
                 $id = $request->request->getInt('id');
                 if ($id && $this->service->delete($id, $this->pid)) {
                     $this->flashMessage = xl('Preference deleted');
+                } else {
+                    $this->flashMessage = xl('Preference not deleted');
+                    $this->flashIsError = true;
                 }
                 break;
         }

@@ -8,6 +8,7 @@
     loinc_codes     (array of { loinc_code, display_name })
     preferences     (array rows)
     message         (string|optional)
+    message_is_error (bool|optional)
 #}
 
 {% block card_title %}
@@ -36,11 +37,17 @@
             });
         </script>
     </head>
-    {# success flash #}
+    {# result of the last save or delete #}
     {% if message %}
-        <div class="alert alert-success py-2 mb-2">
-            <i class="fa fa-check-circle"></i> {{ message|text }}
-        </div>
+        {% if message_is_error|default(false) %}
+            <div class="alert alert-danger py-2 mb-2" role="alert">
+                <i class="fa fa-exclamation-circle"></i> {{ message|text }}
+            </div>
+        {% else %}
+            <div class="alert alert-success py-2 mb-2">
+                <i class="fa fa-check-circle"></i> {{ message|text }}
+            </div>
+        {% endif %}
     {% endif %}
 
     {# VIEW SECTION #}
