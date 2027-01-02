@@ -92,7 +92,7 @@ final class AuditCryptoWiringTest extends TestCase
     {
         $bag = OEGlobalsBag::getInstance();
         $hadSetting = $bag->has('enable_auditlog');
-        $previousSetting = $bag->get('enable_auditlog');
+        $previousSetting = $bag->getBoolean('enable_auditlog');
         // A set value keeps the logger from reading site globals, so no
         // connection is opened while it is built.
         $bag->set('enable_auditlog', false);
