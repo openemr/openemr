@@ -26,7 +26,6 @@ use OpenEMR\Common\Logging\{
 };
 use OpenEMR\Common\Logging\Audit\MultiSink;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 use function Firehed\Container\env;
 

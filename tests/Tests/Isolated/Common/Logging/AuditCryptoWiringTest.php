@@ -15,18 +15,17 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Logging;
 
 use Doctrine\DBAL\Connection;
-use Firehed\Container\TypedContainerInterface;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
-use OpenEMR\Common\Database\ConnectionManager;
-use OpenEMR\Common\Database\ConnectionType;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
+use OpenEMR\Common\Logging\AuditQueryDetail;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\EventCategory;
+use OpenEMR\Core\OEGlobalsBag;
 use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -89,29 +88,34 @@ final class AuditCryptoWiringTest extends TestCase
         self::assertStringNotContainsString('123-45-6789', $this->recorded);
     }
 
-    public function testContainerLoggerGetsTheNonAuditedConnection(): void
+    public function testContainerLoggerGetsItsOwnAuditConnection(): void
     {
-        $connection = $this->createStub(Connection::class);
-        $manager = new ConnectionManager();
-        $manager->register(ConnectionType::NonAudited, static fn (): Connection => $connection);
-        $services = [
-            SinkInterface::class => $this->createStub(SinkInterface::class),
-            SessionInterface::class => $this->session(),
-            AuditConfig::class => $this->config(),
-            BreakglassCheckerInterface::class => $this->createStub(BreakglassCheckerInterface::class),
-            ClockInterface::class => $this->clock(),
-            ConnectionManager::class => $manager,
-        ];
-        $container = $this->createStub(TypedContainerInterface::class);
-        $container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
-        $defs = require dirname(__DIR__, 5) . '/config/audit.php';
-        self::assertIsArray($defs);
-        $build = $defs[EventAuditLogger::class] ?? null;
-        self::assertInstanceOf(\Closure::class, $build);
+        $bag = OEGlobalsBag::getInstance();
+        $hadSetting = $bag->has('enable_auditlog');
+        $previousSetting = $bag->get('enable_auditlog');
+        // A set value keeps the logger from reading site globals, so no
+        // connection is opened while it is built.
+        $bag->set('enable_auditlog', false);
+        $instances = new \ReflectionProperty(EventAuditLogger::class, 'instances');
+        $savedInstances = $instances->getValue();
+        $instances->setValue(null, []);
+        try {
+            $defs = require dirname(__DIR__, 5) . '/config/audit.php';
+            self::assertIsArray($defs);
+            $build = $defs[EventAuditLogger::class] ?? null;
+            self::assertInstanceOf(\Closure::class, $build);
 
-        $logger = $build($container);
-        self::assertInstanceOf(EventAuditLogger::class, $logger);
-        self::assertSame($connection, (new \ReflectionProperty(EventAuditLogger::class, 'auditConn'))->getValue($logger));
+            $logger = $build();
+            self::assertInstanceOf(EventAuditLogger::class, $logger);
+            self::assertInstanceOf(Connection::class, (new \ReflectionProperty(EventAuditLogger::class, 'auditConn'))->getValue($logger));
+        } finally {
+            $instances->setValue(null, $savedInstances);
+            if ($hadSetting) {
+                $bag->set('enable_auditlog', $previousSetting);
+            } else {
+                $bag->remove('enable_auditlog');
+            }
+        }
     }
 
     private function sink(): SinkInterface
@@ -140,6 +144,8 @@ final class AuditCryptoWiringTest extends TestCase
             queryEvents: $queries,
             httpRequestEvents: false,
             enabledEventTypes: [EventCategory::PatientRecord],
+            // One row per statement, so the category is recorded right away.
+            queryDetail: AuditQueryDetail::Statement,
         );
     }
 
