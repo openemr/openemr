@@ -259,7 +259,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
         }
         return $listTitles[$list][$option] ??= getListItemTitle($list, $option);
     };
-    $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list']))];
+    $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list'])), 'reasonIsComment' => !AppointmentReason::enabled()];
     // grouping of the count of every status
     $appointments_status = getApptStatus($appointments);
 
@@ -303,7 +303,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 
                     <div class="table-responsive">
                     <table class="table table-sm table-bordered">
-                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'reasonIsComment' => !AppointmentReason::enabled(), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'today' => date('Y-m-d')]); ?>
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'today' => date('Y-m-d')]); ?>
                     <tbody>
                     <?php
                     $prev_appt_date_time = "";
