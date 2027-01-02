@@ -70,6 +70,16 @@
             border-radius: 0.25rem;
             background: #f8f9fa;
         }
+        .pc-cat-color-input {
+            max-width: 4rem;
+        }
+        {# Per-category colors live in CSS rules so we avoid inline style attributes (TwigInlineStyleTest). #}
+        {% for cat in all_categories %}
+        #cat_{{ cat.id|attr }}_tab .pc-cat-swatch,
+        #cat_{{ cat.id|attr }}_panel .pc-cat-detail-header {
+            background-color: {{ cat.color|attr }};
+        }
+        {% endfor %}
     </style>
 </head>
 <body>
@@ -130,7 +140,7 @@
                 </div>
                 <div class="form-group col-md-3">
                     <label for="newcolor">{{ _PC_CAT_COLOR|text }}</label>
-                    <input type="color" class="form-control" name="newcolor" id="newcolor" value="#ffffff" style="max-width: 4rem;"/>
+                    <input type="color" class="form-control pc-cat-color-input" name="newcolor" id="newcolor" value="#ffffff"/>
                 </div>
                 <div class="form-group col-md-3">
                     <label for="newsequence">{{ _PC_SEQ|text }}</label>
@@ -240,7 +250,7 @@
                        role="tab"
                        aria-controls="cat_{{ cat.id|attr }}_panel"
                        aria-selected="{{ loop.first ? 'true' : 'false' }}">
-                        <span class="pc-cat-swatch" style="background-color: {{ cat.color|attr }};" aria-hidden="true"></span>
+                        <span class="pc-cat-swatch" aria-hidden="true"></span>
                         <span>{{ cat.name|text }}</span>
                     </a>
                 {% endfor %}
@@ -254,8 +264,7 @@
                          aria-labelledby="cat_{{ cat.id|attr }}_tab">
                         <input type="hidden" name="id[]" value="{{ cat.id|attr }}"/>
 
-                        <div class="pc-cat-detail-header d-flex flex-wrap justify-content-between align-items-center text-dark"
-                             style="background-color: {{ cat.color|attr }};">
+                        <div class="pc-cat-detail-header d-flex flex-wrap justify-content-between align-items-center text-dark">
                             <strong>{{ _PC_REP_CAT_TITLE_S|text }} {{ cat.id|text }} — {{ cat.name|text }}</strong>
                             {% if cat.id > 4 and cat.id != 8 and cat.id != 11 and cat.id != 6 and cat.id != 7 %}
                                 <div class="form-check mb-0">
@@ -320,7 +329,7 @@
                                 {% endif %}
                                 <div class="form-group col-md-3">
                                     <label for="color_{{ cat.id|attr }}">{{ _PC_CAT_COLOR|text }}</label>
-                                    <input type="color" class="form-control" name="color[]" id="color_{{ cat.id|attr }}" value="{{ cat.color|attr }}" style="max-width: 4rem;"/>
+                                    <input type="color" class="form-control pc-cat-color-input" name="color[]" id="color_{{ cat.id|attr }}" value="{{ cat.color|attr }}"/>
                                 </div>
                                 <div class="form-group col-md-3">
                                     <label for="sequence_{{ cat.id|attr }}">{{ _PC_SEQ|text }}</label>
