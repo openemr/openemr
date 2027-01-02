@@ -97,6 +97,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Utils\DatabaseCharsetAudit;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
@@ -660,12 +661,33 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
+                        $legacyTablesByCharacterSet = [];
+                        $charsetAuditFailed = false;
+                        try {
+                            $legacyTablesByCharacterSet = (new DatabaseCharsetAudit())->getTablesWithLegacyCharacterSets();
+                        } catch (\RuntimeException $exception) {
+                            ServiceContainer::getLogger()->warning(
+                                'Database character-set audit could not be completed during SQL upgrade',
+                                ['exception' => $exception]
+                            );
+                            $charsetAuditFailed = true;
+                        }
+
                         echo "<p class='text-success'>" . $line . "...</p><br />\n";
                         $versionService->update($desiredVersion);
 
                         $outcome = $aclStillBehind
                             ? '<p class="text-danger">' . xlt('The database upgrade finished, but the access controls are still behind. Fix the errors shown above, then run the upgrade again.') . '</p>'
                             : "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
+                        if ($charsetAuditFailed || $legacyTablesByCharacterSet !== []) {
+                            $outcome .= ServiceContainer::getTwig()->render(
+                                'core/database_charset_audit_warning.html.twig',
+                                [
+                                    'auditFailed' => $charsetAuditFailed,
+                                    'tablesByCharacterSet' => $legacyTablesByCharacterSet,
+                                ]
+                            );
+                        }
                     }
 
                     echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
