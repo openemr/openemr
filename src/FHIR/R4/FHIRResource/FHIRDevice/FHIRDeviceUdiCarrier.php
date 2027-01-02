@@ -292,9 +292,6 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

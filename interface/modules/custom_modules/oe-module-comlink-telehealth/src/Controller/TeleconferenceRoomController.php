@@ -201,7 +201,6 @@ class TeleconferenceRoomController
 
     /**
      * @param array<mixed> $session
-     * @return void
      * @throws AccessDeniedException
      */
     private function verifyPidCanAccessSession($pid, array $session): void
@@ -618,7 +617,6 @@ class TeleconferenceRoomController
 
     /**
      * @param array<mixed> $session
-     * @return void
      */
     private function sendSessionInvitationToRelatedParty(array $session, $pid, bool $isNewPatient = false): void
     {
@@ -1225,9 +1223,6 @@ class TeleconferenceRoomController
         return $appointment;
     }
 
-    /**
-     * @return array|null
-     */
     private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid): ?array
     {
         $telehealthSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);

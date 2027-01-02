@@ -61396,7 +61396,6 @@ class PHPFHIRParserMap implements \ArrayAccess, \Iterator
 
     /**
      * @param mixed $offset
-     * @return bool
      */
     public function offsetExists($offset): bool
     {
@@ -61405,7 +61404,6 @@ class PHPFHIRParserMap implements \ArrayAccess, \Iterator
 
     /**
      * @param mixed $offset
-     * @return mixed
      */
     public function offsetGet($offset): mixed
     {
@@ -61438,9 +61436,6 @@ class PHPFHIRParserMap implements \ArrayAccess, \Iterator
         throw new \BadMethodCallException('Not allowed to unset values in this FHIR parser element map');
     }
 
-    /**
-     * @return mixed
-     */
     public function current(): mixed
     {
         return current($this->_bigDumbMap);
@@ -61464,9 +61459,6 @@ class PHPFHIRParserMap implements \ArrayAccess, \Iterator
         reset($this->_bigDumbMap);
     }
 
-    /**
-     * @return bool
-     */
     public function valid(): bool
     {
         return key($this->_bigDumbMap) !== null;

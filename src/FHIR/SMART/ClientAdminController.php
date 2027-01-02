@@ -299,8 +299,6 @@ class ClientAdminController
 
     /**
      * Action handler that displays the details/edit view of a client represented by the OAUTH2 $clientId
-     *
-     * @return Response
      */
     public function editAction(string $clientId, Request $request): Response
     {

@@ -52,7 +52,6 @@ function checkPnotesNoteId(int $id, string $user): bool
  * Check if an auth portal user
  *
  * @param string $user the user seeking to view the note
- * @return bool
  */
 function checkPortalAuthUser(string $user): bool
 {

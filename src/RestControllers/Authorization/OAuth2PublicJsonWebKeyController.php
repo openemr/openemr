@@ -26,7 +26,6 @@ class OAuth2PublicJsonWebKeyController
     }
 
     /**
-     * @return Response
      * @throws OAuthServerException
      */
     public function getJsonWebKeyResponse(HttpRestRequest $request): Response

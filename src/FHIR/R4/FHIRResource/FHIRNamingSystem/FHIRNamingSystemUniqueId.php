@@ -239,9 +239,6 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

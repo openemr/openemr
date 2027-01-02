@@ -239,9 +239,6 @@ class FHIRExplanationOfBenefitCareTeam extends FHIRBackboneElement implements \J
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

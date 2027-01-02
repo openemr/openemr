@@ -31,17 +31,11 @@ class RestApiResourceServiceEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getResource(): string
     {
         return $this->resource;
     }
 
-    /**
-     * @return RestApiResourceServiceEvent
-     */
     public function setResource(string $resource): RestApiResourceServiceEvent
     {
         $this->resource = $resource;
@@ -58,7 +52,6 @@ class RestApiResourceServiceEvent extends Event
 
     /**
      * @param string $serviceClass
-     * @return RestApiResourceServiceEvent
      */
     public function setServiceClass(?string $serviceClass): RestApiResourceServiceEvent
     {

@@ -305,9 +305,6 @@ class FHIRCodeSystemProperty1 extends FHIRBackboneElement implements \JsonSerial
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

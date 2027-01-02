@@ -45,7 +45,6 @@ class LocalApiAuthorizationController implements IAuthorizationStrategy
     }
 
     /**
-     * @return bool
      * @throw UnauthorizedHttpException if the request is not authorized
      */
     public function authorizeRequest(HttpRestRequest $request): bool

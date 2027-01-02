@@ -121,9 +121,6 @@ class FHIRImmunizationEvaluationStatusCodes extends FHIRElement implements \Json
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

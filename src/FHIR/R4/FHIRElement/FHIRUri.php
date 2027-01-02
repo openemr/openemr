@@ -119,9 +119,6 @@ class FHIRUri extends FHIRElement implements \JsonSerializable
         }
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

@@ -193,7 +193,6 @@ class Header
      * Parse assets from config file
      *
      * @param array $map Assets to parse into self::$scripts and self::$links
-     * @return void
      */
     private static function parseConfigFile($map, array $selectedAssets = []): void
     {

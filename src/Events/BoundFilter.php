@@ -21,8 +21,6 @@ namespace OpenEMR\Events;
 class BoundFilter
 {
     /**
-     * @var string
-     *
      * Part of a WHERE filter clause, to be appended to a WHERE clause
      */
     private string $filterClause = "1";

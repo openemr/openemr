@@ -203,8 +203,6 @@ trait PatientView
 
     /**
      * Given a list of ids and an oid to filter on, return all of the ids that match this filter
-     *
-     * @return array|null
      */
     private function get_ids_for_oids($ids, $oid): ?array
     {

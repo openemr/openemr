@@ -35,7 +35,6 @@ class BulkPatientExport311APITest extends TestCase
     protected static string $previousProfileValue;
 
     /**
-     * @return void
      * @throws Exception
      */
     public static function setUpBeforeClass(): void

@@ -121,9 +121,6 @@ class FHIRNameUse extends FHIRElement implements \JsonSerializable
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

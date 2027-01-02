@@ -121,9 +121,6 @@ class FHIRBiologicallyDerivedProductStatus extends FHIRElement implements \JsonS
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

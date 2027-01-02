@@ -34,9 +34,6 @@ class WenoValidate extends ModuleService
         $this->client = new Client();
     }
 
-    /**
-     * @return void
-     */
     private function generateMessageID(): void
     {
         $random_string = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 5);
@@ -44,9 +41,6 @@ class WenoValidate extends ModuleService
         $this->messageID = substr($timestamp . $random_string, 0, 10);
     }
 
-    /**
-     * @return void
-     */
     private function setMessageProperties(): void
     {
         $settings = $this->getVendorGlobals();
@@ -55,9 +49,6 @@ class WenoValidate extends ModuleService
         $this->encryptionKey = $settings['weno_encryption_key'] ?: 'Missing';
     }
 
-    /**
-     * @return void
-     */
     public function setNewEncryptionKey($key): void
     {
         $gbl = $this->getVendorGlobals();
@@ -69,9 +60,6 @@ class WenoValidate extends ModuleService
         error_log('A new encryption key was created and saved: ' . date('Y-m-d H:i:s', time()));
     }
 
-    /**
-     * @return string
-     */
     private function buildVerifyEncryptionKey(): string
     {
         $this->setMessageProperties();
@@ -96,9 +84,6 @@ class WenoValidate extends ModuleService
         </MessageType>";
     }
 
-    /**
-     * @return string
-     */
     private function buildResetEncryptionKey(): string
     {
         $this->setMessageProperties();
@@ -123,9 +108,6 @@ class WenoValidate extends ModuleService
         </MessageType>";
     }
 
-    /**
-     * @return void
-     */
     private function handleValidationFailure($code, string $desc = 'invalid'): void
     {
         error_log($desc . ': ' . date('Y-d-m H:i:s', time()));
@@ -238,9 +220,6 @@ class WenoValidate extends ModuleService
         }
     }
 
-    /**
-     * @return bool
-     */
     public function validateAdminCredentials($resetOnInvalid = false, $where = "Sync Report"): bool
     {
         $newKey = false;

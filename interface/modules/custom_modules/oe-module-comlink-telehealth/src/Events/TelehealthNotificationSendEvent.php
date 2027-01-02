@@ -66,34 +66,22 @@ class TelehealthNotificationSendEvent
      */
     private $htmlBody;
 
-    /**
-     * @return string
-     */
     public function getMessageId(): string
     {
         return $this->messageId;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setMessageId(string $messageId): TelehealthNotificationSendEvent
     {
         $this->messageId = $messageId;
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getPatient(): array
     {
         return $this->patient;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setPatient(array $patient): TelehealthNotificationSendEvent
     {
         $this->patient = $patient;
@@ -107,52 +95,34 @@ class TelehealthNotificationSendEvent
         return $this->pid;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setPid($pid): TelehealthNotificationSendEvent
     {
         $this->pid = $pid;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getSubject(): string
     {
         return $this->subject;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setSubject(string $subject): TelehealthNotificationSendEvent
     {
         $this->subject = $subject;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getJoinLink(): string
     {
         return $this->joinLink;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setJoinLink(string $joinLink): TelehealthNotificationSendEvent
     {
         $this->joinLink = $joinLink;
         return $this;
     }
 
-    /**
-     * @return NotificationSendAddress
-     */
     public function getFrom(): NotificationSendAddress
     {
         return $this->from;
@@ -160,7 +130,6 @@ class TelehealthNotificationSendEvent
 
     /**
      * @param NotificationSendAddress $from
-     * @return TelehealthNotificationSendEvent
      */
     public function setFrom($destination, $name, $type = NotificationSendAddress::TYPE_EMAIL): TelehealthNotificationSendEvent
     {
@@ -178,7 +147,6 @@ class TelehealthNotificationSendEvent
 
     /**
      * @param NotificationSendAddress[] $sendToDestinations
-     * @return TelehealthNotificationSendEvent
      */
     public function setSendToDestinations(array $sendToDestinations): TelehealthNotificationSendEvent
     {
@@ -188,7 +156,6 @@ class TelehealthNotificationSendEvent
 
     /**
      * @param string $type
-     * @return TelehealthNotificationSendEvent
      */
     public function addSendToDestination($destination, $name, $type = NotificationSendAddress::TYPE_EMAIL): TelehealthNotificationSendEvent
     {
@@ -206,7 +173,6 @@ class TelehealthNotificationSendEvent
 
     /**
      * @param NotificationSendAddress[] $replyToDestinations
-     * @return TelehealthNotificationSendEvent
      */
     public function setReplyToDestinations(array $replyToDestinations): TelehealthNotificationSendEvent
     {
@@ -216,7 +182,6 @@ class TelehealthNotificationSendEvent
 
     /**
      * @param string $type
-     * @return TelehealthNotificationSendEvent
      */
     public function addReplyToDestination($destination, $name, $type = NotificationSendAddress::TYPE_EMAIL): TelehealthNotificationSendEvent
     {
@@ -224,34 +189,22 @@ class TelehealthNotificationSendEvent
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getTextBody(): string
     {
         return $this->textBody;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setTextBody(string $textBody): TelehealthNotificationSendEvent
     {
         $this->textBody = $textBody;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getHtmlBody(): string
     {
         return $this->htmlBody;
     }
 
-    /**
-     * @return TelehealthNotificationSendEvent
-     */
     public function setHtmlBody(string $htmlBody): TelehealthNotificationSendEvent
     {
         $this->htmlBody = $htmlBody;

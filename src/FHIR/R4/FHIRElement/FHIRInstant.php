@@ -119,9 +119,6 @@ class FHIRInstant extends FHIRElement implements \JsonSerializable
         }
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

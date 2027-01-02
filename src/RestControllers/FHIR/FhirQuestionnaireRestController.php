@@ -51,8 +51,6 @@ class FhirQuestionnaireRestController
      * Handles the response to the API request GET /fhir/Questionnaire and returns the FHIRBundle resource
      * that was found for the given request.  Any query search parameters are processed by this method.  If the method
      * is run in the patient context (as a logged in patient) it restricts the search to just that patient.
-     *
-     * @return ResponseInterface
      */
     #[OA\Get(
         path: '/fhir/Questionnaire',
@@ -128,7 +126,6 @@ class FhirQuestionnaireRestController
      *
      * @see    HttpRestRouteHandler::dispatch to see how this parsing is done.
      * @param  string          $id      The unique id of the resource to be returned.
-     * @return ResponseInterface
      */
     #[OA\Get(
         path: '/fhir/Questionnaire/{uuid}',

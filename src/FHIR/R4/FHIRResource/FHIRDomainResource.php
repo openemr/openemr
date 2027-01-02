@@ -123,7 +123,6 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
 
     /**
      * These resources do not have an independent existence apart from the resource that contains them - they cannot be identified independently, and nor can they have their own independent transaction scope.
-     * @return array
      */
     public function getContained(): array
     {
@@ -244,9 +243,6 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

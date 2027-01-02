@@ -239,9 +239,6 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

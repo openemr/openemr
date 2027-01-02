@@ -33,8 +33,6 @@ function send_patient_data_to_remote_system($patientData): void
  * This function is called when a patient is created, so we can do
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
- *
- * @return PatientCreatedEvent
  */
 function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent): PatientCreatedEvent
 {
@@ -47,8 +45,6 @@ function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCre
  * This function is called when a patient is updated, so we can do
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
- *
- * @return PatientUpdatedEvent
  */
 function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent): PatientUpdatedEvent
 {

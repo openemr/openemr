@@ -24,9 +24,6 @@ class TeleHealthProvisioningService
     {
     }
 
-    /**
-     * @return TeleHealthRemoteRegistrationService
-     */
     public function getRemoteRegistrationService(): TeleHealthRemoteRegistrationService
     {
         return $this->telehealthRegistration;
@@ -57,7 +54,6 @@ class TeleHealthProvisioningService
     }
 
     /**
-     * @param $patient
      * @throws TelehealthProvisioningServiceRequestException
      */
     public function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser

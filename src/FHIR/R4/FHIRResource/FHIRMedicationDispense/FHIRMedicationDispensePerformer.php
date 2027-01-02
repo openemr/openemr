@@ -152,9 +152,6 @@ class FHIRMedicationDispensePerformer extends FHIRBackboneElement implements \Js
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

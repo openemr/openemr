@@ -188,9 +188,6 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

@@ -65,8 +65,6 @@ class KkEditGlobalsTest extends PantherTestCase
      * - The globals form iframe loads
      * - The main form element exists
      * - Save button and search field are present
-     *
-     * @return void
      */
     #[Depends('testLoginAuthorized')]
     #[Test]
@@ -113,8 +111,6 @@ class KkEditGlobalsTest extends PantherTestCase
      * - Shows the appropriate configuration section
      *
      * Tests tabs: Locale, Appearance, Security, Connectors
-     *
-     * @return void
      */
     #[Depends('testEditGlobalsPageLoads')]
     #[Test]
@@ -170,8 +166,6 @@ class KkEditGlobalsTest extends PantherTestCase
      * - Matching rows receive 'srch' class
      *
      * Uses "Language" as the search term for testing.
-     *
-     * @return void
      */
     #[Depends('testEditGlobalsPageLoads')]
     #[Test]

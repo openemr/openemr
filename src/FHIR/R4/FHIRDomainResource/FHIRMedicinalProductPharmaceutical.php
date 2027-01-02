@@ -328,9 +328,6 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

@@ -52,7 +52,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @param  list<array<array-key, mixed>> $held the patient app's own writes held for review that
      *                                             the search matches, listed after the chart's records
-     * @return ResponseInterface
      */
     #[OA\Get(
         path: '/fhir/QuestionnaireResponse',
@@ -128,7 +127,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @see    HttpRestRouteHandler::dispatch to see how this parsing is done.
      * @param  string          $id      The unique id of the resource to be returned.
-     * @return ResponseInterface
      */
     #[OA\Get(
         path: '/fhir/QuestionnaireResponse/{uuid}',

@@ -38,8 +38,6 @@ class Users
 
     /**
      * Get user name by user id from users table.
-     *
-     * @return string
      */
     public function getUserNameById($uid): string
     {

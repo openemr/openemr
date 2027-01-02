@@ -874,9 +874,6 @@ class EncounterccdadispatchTable
         return $provider_details;
     }
 
-    /**
-     * @return array|null
-     */
     public function getProvenanceForRecord($recordAuthor, $pid, $encounter): ?array
     {
         if (empty($recordAuthor['author_id']) || !is_numeric($recordAuthor['author_id'])) {
@@ -3136,9 +3133,6 @@ class EncounterccdadispatchTable
         return null;
     }
 
-    /**
-     * @return array|null
-     */
     public function getCarecoordinationProvenanceForField($field_name): ?array
     {
         $query = "SELECT updated_by AS provenance_updated_by, date_modified FROM modules AS mo "

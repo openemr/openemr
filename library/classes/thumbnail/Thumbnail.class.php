@@ -112,7 +112,6 @@ class Thumbnail
      * @param resource $resource_file file resource from create_thumbnail()
      * @param string $fileName file name (pull path with wanted name)
      * @param int $quality quality for 'jpeg' type
-     * @return bool
      */
     public function image_to_file($resource_file, $fileName, $quality = 80): bool
     {

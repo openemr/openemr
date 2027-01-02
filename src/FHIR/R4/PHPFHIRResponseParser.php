@@ -258,7 +258,6 @@ class PHPFHIRResponseParser
     /**
      * @param string $fhirElementName
      * @param string $propertyName
-     * @return bool
      */
     private function triggerPropertyNotFoundError($fhirElementName, $propertyName): bool
     {

@@ -45,7 +45,6 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * @return AuthorizationController
      * @throws \League\OAuth2\Server\Exception\OAuthServerException
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
