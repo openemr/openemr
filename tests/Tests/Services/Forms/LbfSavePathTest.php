@@ -507,16 +507,17 @@ class LbfSavePathTest extends TestCase
             'new_login_session_management' => '1',
             'languageChoice' => '1',
         ]);
+        $token = $this->sessionToken($home);
         $this->request(
             $cookies,
             $base . '/interface/patient_file/encounter/encounter_top.php?set_pid=' . self::PID
                 . '&set_encounter=' . self::ENCOUNTER
-                . '&csrf_token_form=' . rawurlencode($this->sessionToken($home))
+                . '&csrf_token_form=' . rawurlencode($token)
         );
         $body = $this->request(
             $cookies,
             $base . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
-            $fields
+            $fields + ['csrf_token_form' => $token]
         );
         if (!$allowServerError && ($this->lastStatus < 200 || $this->lastStatus >= 300)) {
             $this->fail('The save returned HTTP ' . $this->lastStatus . '.');

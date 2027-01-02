@@ -1,8 +1,8 @@
 <?php
 
 /**
- * CoreFormToPortalUtility::questionnaireDocumentForm() against the database: a questionnaire form
- * is a document's only when a document of the form's own patient saved a questionnaire frame.
+ * CoreFormToPortalUtility against the database: a questionnaire or layout-based form is a document's
+ * only when a document of the form's own patient saved a frame showing that kind of form.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -112,13 +112,62 @@ final class CoreFormToPortalUtilityPortalDocumentFormTest extends TestCase
         $this->assertNull(CoreFormToPortalUtility::questionnaireDocumentForm(self::FORM_ID));
     }
 
-    private function insertForm(int $pid, int $deleted = 0, int $encounter = 0): void
+    public function testTheLayoutFormOfThePatientsOwnDocumentHasThatPatientAndItsEncounter(): void
     {
+        $this->insertForm(self::PID, encounter: 77, formDir: 'LBFtest');
+        $this->insertDocument(self::PID, self::LBF_FRAME);
+
+        $form = CoreFormToPortalUtility::layoutDocumentForm(self::FORM_ID, 'LBFtest');
+        $this->assertNotNull($form);
+        $this->assertSame([self::PID, 77, false], [$form->pid, $form->encounter, $form->locked]);
+    }
+
+    public function testALayoutFormHeldByALockedDocumentIsReportedLocked(): void
+    {
+        $this->insertForm(self::PID, formDir: 'LBFtest');
+        $this->insertDocument(self::PID, self::LBF_FRAME, denialReason: 'Locked');
+
+        $this->assertTrue(CoreFormToPortalUtility::layoutDocumentForm(self::FORM_ID, 'LBFtest')?->locked);
+    }
+
+    public function testALayoutFormHeldByAnotherPatientsDocumentHasNone(): void
+    {
+        $this->insertForm(self::PID, formDir: 'LBFtest');
+        $this->insertDocument(self::OTHER_PID, self::LBF_FRAME);
+
+        $this->assertNull(CoreFormToPortalUtility::layoutDocumentForm(self::FORM_ID, 'LBFtest'));
+    }
+
+    public function testALayoutFormWhoseDocumentShowsAnotherFormHasNone(): void
+    {
+        $this->insertForm(self::PID, formDir: 'LBFother');
+        $this->insertDocument(self::PID, self::LBF_FRAME);
+        $this->insertDocument(self::PID, self::QUESTIONNAIRE_FRAME);
+        $this->insertDocument(self::PID, '/openemr/interface/forms/LBF/new.php');
+        $this->insertDocument(self::PID, null);
+
+        $this->assertNull(CoreFormToPortalUtility::layoutDocumentForm(self::FORM_ID, 'LBFother'));
+    }
+
+    public function testADeletedLayoutFormHasNone(): void
+    {
+        $this->insertForm(self::PID, deleted: 1, formDir: 'LBFtest');
+        $this->insertDocument(self::PID, self::LBF_FRAME);
+
+        $this->assertNull(CoreFormToPortalUtility::layoutDocumentForm(self::FORM_ID, 'LBFtest'));
+    }
+
+    private function insertForm(
+        int $pid,
+        int $deleted = 0,
+        int $encounter = 0,
+        string $formDir = 'questionnaire_assessments',
+    ): void {
         QueryUtils::sqlInsert(
             'INSERT INTO `forms` (`date`, `encounter`, `form_name`, `form_id`, `pid`, `user`, `groupname`,'
             . " `authorized`, `deleted`, `formdir`, `issue_id`, `provider_id`)"
-            . " VALUES (NOW(), ?, ?, ?, ?, '', '', 0, ?, 'questionnaire_assessments', 0, 0)",
-            [$encounter, self::MARKER, self::FORM_ID, $pid, $deleted]
+            . " VALUES (NOW(), ?, ?, ?, ?, '', '', 0, ?, ?, 0, 0)",
+            [$encounter, self::MARKER, self::FORM_ID, $pid, $deleted, $formDir]
         );
     }
 

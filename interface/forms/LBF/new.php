@@ -24,6 +24,7 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
@@ -148,11 +149,29 @@ if ($patientPortalSession && !empty($formid)) {
     }
 }
 
-$visitid = (int)(InputString::isBlank(CurrentRequest::get()->query, 'visitid') ? $encounter : InputString::of(CurrentRequest::get()->query, 'visitid'));
-
-if ($is_core) {
-    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, $formname);
+// Staff open a saved form in its patient's chart. They also audit a portal document's own form from
+// the Portal Dashboard with any chart open, or none; that form is read and saved for the document's
+// patient and the form's encounter.
+$auditForm = null;
+if (!$patientPortalSession && $formid > 0) {
+    if (
+        CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query)
+        && AclMain::aclCheckCore('patientportal', 'portal')
+    ) {
+        $auditForm = CoreFormToPortalUtility::layoutDocumentForm($formid, $formname);
+    }
+    if ($auditForm === null) {
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formid, $formname);
+        $formEncounter = EncounterFormAccess::fetchOpenFormOwner($formid, $formname, $pid, $encounter)['encounter'] ?? null;
+    } else {
+        $pid = $auditForm->pid;
+        $encounter = $auditForm->encounter;
+        $formEncounter = $encounter;
+    }
+    (new EncounterSensitivityGuard())->requireMayOpenForm($pid, $formid, $formEncounter, 0);
 }
+
+$visitid = (int)(InputString::isBlank(CurrentRequest::get()->query, 'visitid') ? $encounter : InputString::of(CurrentRequest::get()->query, 'visitid'));
 
 // If necessary get the encounter from the forms table entry for this form.
 if ($formid && !$visitid && $is_core) {
@@ -240,6 +259,11 @@ if (
     !empty($_POST['bn_save_checkout']) ||
     !empty($_POST['bn_save_close'])
 ) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, session: $session, dieOnFail: true);
+    if ($auditForm?->locked === true) {
+        AccessDeniedHelper::deny('LBF/new.php: the portal document holding this form is locked');
+    }
+
     $columnRows = QueryUtils::fetchRecords(
         "SELECT field_id, source, data_type FROM layout_options "
         . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
@@ -1915,8 +1939,9 @@ if (
                 <?php } ?>
 
                 <input type='hidden' name='from_issue_form' value='<?php echo attr($from_issue_form); ?>' />
-                <?php if (!$is_core) {
-                    echo '<input type="hidden" name="csrf_token_form" value="' . CsrfUtils::collectCsrfToken($session) . '" />';
+                <?php
+                echo '<input type="hidden" name="csrf_token_form" value="' . attr(CsrfUtils::collectCsrfToken($session)) . '" />';
+                if (!$is_core) {
                     echo "\n<input type='hidden' name='bn_save_continue' value='set' />\n";
                 } ?>
 
