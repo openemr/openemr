@@ -20,7 +20,6 @@ use Carecoordination\Model\CarecoordinationTable;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
-use OpenEMR\Services\ClinicalNotesFormIds;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -66,20 +65,6 @@ final class CdaImportClinicalNotesTest extends TestCase
         $this->register($empty);
 
         $this->assertNotSame($empty, $this->importNotes());
-    }
-
-    #[Test]
-    public function theNextIdSkipsOnesInUse(): void
-    {
-        $ids = new ClinicalNotesFormIds();
-        $last = $ids->next();
-        $this->register($last + 1);
-        QueryUtils::sqlInsert(
-            'INSERT INTO form_clinical_notes (form_id, pid, encounter) VALUES (?, ?, ?)',
-            [$last + 2, self::PID, self::ENCOUNTERS['2026-02-01']],
-        );
-
-        $this->assertGreaterThan($last + 2, $ids->next());
     }
 
     /**

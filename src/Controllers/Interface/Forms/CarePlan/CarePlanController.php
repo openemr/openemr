@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OpenEMR\Controllers\Interface\Forms\CarePlan;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
@@ -74,7 +75,9 @@ class CarePlanController
         $formId = $request->query->getInt('id');
 
         $existingFormMessage = '';
-        if ($formId === 0) {
+        // Reuse the encounter's form only for a user who may change it. One who may only add forms
+        // gets a blank form, which saves as a new one.
+        if ($formId === 0 && AclMain::aclCheckForm(self::FORM_DIR, '', 'write')) {
             $formId = $this->carePlanFormService->getExistingFormId($pid, $encounter);
             if ($formId > 0) {
                 $existingFormMessage = xl("Already a Care Plan form for this encounter. Using existing Care Plan form.");

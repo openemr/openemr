@@ -22,6 +22,7 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -35,9 +36,14 @@ use OpenEMR\Services\FormService;
 $globalsBag = OEGlobalsBag::getInstance();
 $srcdir = $globalsBag->getSrcDir();
 
-if (!EncounterSessionUtil::getEncounter()) { // comes from globals.php
+$encounter = EncounterSessionUtil::getEncounter();
+if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
+
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'care_plan');
+// The form's rows take the open encounter, so the form they belong to must be in it.
+EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'care_plan', sessionEncounter: $encounter);
 
 $formService = new FormService();
 // resolves to openemr/interface/ so that templates are found in /forms/care_plan/templates

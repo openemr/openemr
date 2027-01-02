@@ -237,7 +237,7 @@ class ClinicalNotesService extends BaseService
 
     public function createClinicalNotesParentForm($pid, $encounter, $userauthorized): int
     {
-        $form_id = (new ClinicalNotesFormIds())->next();
+        $form_id = EncounterFormIds::ClinicalNotes->next();
 
         (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;

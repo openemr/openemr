@@ -3999,7 +3999,7 @@ class EncounterccdadispatchTable
                      l.`notes` AS moodCode,fcp.care_plan_type AS care_plan_type,fcp.note_related_to as note_issues,
                      fcp.plan_status, fcp.proposed_date, u.id AS provenance_updated_by, f.date AS modifydate, f.form_id
               FROM forms AS f
-              LEFT JOIN form_care_plan AS fcp ON fcp.id = f.form_id
+              JOIN form_care_plan AS fcp ON fcp.id = f.form_id AND fcp.pid = f.pid
               LEFT JOIN codes AS c ON c.code = fcp.code
               LEFT JOIN code_types AS ct ON c.`code_type` = ct.ct_id
               LEFT JOIN users as u on u.username = fcp.user
@@ -4362,8 +4362,9 @@ class EncounterccdadispatchTable
 
         $functional_status = '<functional_status>';
         $cognitive_status = '<mental_status>';
+        // Not matched on the encounter: an import registers one form for rows of several encounters.
         $query = "SELECT ffcs.* FROM forms AS f
-                LEFT JOIN form_functional_cognitive_status AS ffcs ON ffcs.id = f.form_id
+                JOIN form_functional_cognitive_status AS ffcs ON ffcs.id = f.form_id AND ffcs.pid = f.pid
                 WHERE $wherCon f.pid = ? AND f.formdir = ? AND f.deleted = ?";
         array_push($sqlBindArray, $pid, 'functional_cognitive_status', 0);
         $res = QueryUtils::fetchRecords($query, $sqlBindArray);

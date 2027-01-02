@@ -19,6 +19,7 @@ use InvalidArgumentException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -94,6 +95,10 @@ class ObservationController
             $observation = null;
             if ($id > 0) {
                 $observation = $this->observationService->getObservationById($id, $pid, true);
+                // The page checked access to the form, so show only an observation in it.
+                if ($observation !== null && !$this->isInForm($observation, $formId, $this->formEncounter($formId, $pid, $encounter))) {
+                    return $this->createResponse(xlt('Observation not found'), Response::HTTP_NOT_FOUND);
+                }
             }
 
             // If no observations found, create a default empty observation
@@ -186,7 +191,8 @@ class ObservationController
         $pid = $session->get('pid') ?? 0;
         // A form lists in its own encounter, where a save puts its observations, so a form opened
         // from another encounter still shows what was just saved in it.
-        $encounter = $this->formEncounter($request->query->getInt('id'), $pid) ?? $session->get('encounter') ?? 0;
+        $openEncounter = $session->get('encounter') ?? 0;
+        $encounter = $this->formEncounter($request->query->getInt('id'), $pid, $openEncounter) ?? $openEncounter;
 
         try {
             // Get observations with filtering
@@ -289,13 +295,25 @@ class ObservationController
      * The encounter of the patient's Observation form with this form id; null when there is no
      * such form, or no form id.
      */
-    private function formEncounter(int $formId, mixed $pid): ?int
+    private function formEncounter(int $formId, mixed $pid, mixed $openEncounter): ?int
     {
         if ($formId <= 0 || !is_numeric($pid) || (int) $pid <= 0) {
             return null;
         }
 
-        return $this->observationService?->observationFormEncounter($formId, (int) $pid);
+        return $this->observationService?->observationFormEncounter($formId, (int) $pid, EncounterFormAccess::canonicalId($openEncounter));
+    }
+
+    /**
+     * Whether the observation is in this form, in the encounter the form is open in.
+     *
+     * @param array<mixed> $observation
+     */
+    private function isInForm(array $observation, int $formId, ?int $formEncounter): bool
+    {
+        return $formEncounter !== null
+            && EncounterFormAccess::canonicalId($observation['form_id'] ?? null) === $formId
+            && EncounterFormAccess::canonicalId($observation['encounter'] ?? null) === $formEncounter;
     }
 
     public function processEnhancedFormSave(int $formId, array $postData): array
@@ -318,7 +336,7 @@ class ObservationController
             $patientId = is_numeric($sessionPid) ? (int) $sessionPid : 0;
             $encounterId = $formId === 0
                 ? (is_numeric($sessionEncounter) ? (int) $sessionEncounter : 0)
-                : ($patientId > 0 ? $this->observationService?->observationFormEncounter($formId, $patientId) : null);
+                : $this->formEncounter($formId, $patientId, $sessionEncounter);
             if ($encounterId === null) {
                 throw new \Exception("Observation form {$formId} is not one of this patient's forms.");
             }
@@ -337,6 +355,9 @@ class ObservationController
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
                     throw new \Exception("Observation with ID {$observationId} not found for patient.");
+                }
+                if (!$this->isInForm($observation, $formId, $encounterId)) {
+                    throw new \Exception("Observation with ID {$observationId} is not in form {$formId}.");
                 }
             } else {
                 $observation = $this->observationService->getNewObservationTemplate();
@@ -383,7 +404,7 @@ class ObservationController
             // AI Generated: Handle QuestionnaireResponse ID conversion
             if (!empty($postData['questionnaire_response_fhir_id'])) {
                 $fhirId = $postData['questionnaire_response_fhir_id'];
-                $localId = $this->convertFhirIdToLocalId($fhirId);
+                $localId = $this->convertFhirIdToLocalId($fhirId, $patientId);
                 $observation['questionnaire_response_id'] = $localId;
             } else {
                 $observation['questionnaire_response_id'] = null; // empty this out as there's no link
@@ -459,17 +480,18 @@ class ObservationController
      * AI Generated: Convert FHIR QuestionnaireResponse ID to local database ID
      *
      * @param string $fhirId FHIR ID like "QuestionnaireResponse/123" or just "123"
+     * @param int $patientId the patient the response must belong to
      * @return int|null Local database ID
      */
-    private function convertFhirIdToLocalId(string $fhirId): ?int
+    private function convertFhirIdToLocalId(string $fhirId, int $patientId): ?int
     {
         try {
             // Extract the numeric ID from FHIR format
             $numericId = str_replace('QuestionnaireResponse/', '', $fhirId);
 
             // Query the questionnaire_response table to get the local ID
-            $sql = "SELECT id FROM questionnaire_response WHERE response_id = ? OR id = ?";
-            $result = QueryUtils::fetchSingleValue($sql, 'id', [$numericId, $numericId]);
+            $sql = 'SELECT id FROM questionnaire_response WHERE patient_id = ? AND (response_id = ? OR id = ?)';
+            $result = QueryUtils::fetchSingleValue($sql, 'id', [$patientId, $numericId, $numericId]);
 
             return $result ? intval($result) : null;
         } catch (\Throwable $e) {
@@ -584,7 +606,8 @@ class ObservationController
         $formId = $request->query->getInt('form_id', 0);
         // The form's own encounter, as a save uses, so a form opened from another encounter can
         // delete its observations.
-        $encounter = $this->formEncounter($formId, $pid) ?? $session->get('encounter');
+        $openEncounter = $session->get('encounter');
+        $encounter = $this->formEncounter($formId, $pid, $openEncounter) ?? $openEncounter;
         $committed = false;
         try {
             if ($observationId <= 0) {

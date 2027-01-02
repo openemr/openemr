@@ -10,7 +10,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\Forms;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Services\EncounterFormIds;
 use OpenEMR\Services\FormService;
 
 class CarePlanFormService
@@ -215,18 +218,14 @@ class CarePlanFormService
     }
 
     /**
-     * Get the next available form ID (MAX(id) + 1).
+     * Get the next available form ID.
      *
      * `form_care_plan.id` is the form id shared by every row of one care plan form, so
      * it cannot be an auto-increment primary key.
      */
     public function getNextFormId(): int
     {
-        $sql = "SELECT MAX(id) as largestId FROM `" . self::TABLE_NAME . "`";
-        $records = QueryUtils::fetchRecords($sql);
-        $maxId = $this->toInt($records[0]['largestId'] ?? null);
-
-        return $maxId > 0 ? $maxId + 1 : 1;
+        return EncounterFormIds::CarePlan->next();
     }
 
     /**
