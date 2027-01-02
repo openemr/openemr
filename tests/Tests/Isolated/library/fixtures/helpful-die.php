@@ -34,12 +34,21 @@ if (isset($argv[1])) {
 
 require_once dirname(__DIR__, 5) . '/library/sql.inc.php';
 
-register_shutdown_function(static function (): void {
-    echo PHP_EOL . 'status=' . http_response_code();
+// Collect the deprecation notice, as the application's error handler logs it. Printed
+// at once, it would send the headers before HelpfulDie() sets the status.
+$notices = [];
+set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
+    $notices[] = $message;
+    return true;
+}, E_USER_DEPRECATED);
+
+register_shutdown_function(static function () use (&$notices): void {
+    $status = http_response_code();
+    echo PHP_EOL . 'Notices: ' . implode('|', $notices) . PHP_EOL . 'status=' . $status;
 });
 
-// HelpfulDie() logs the function that called it, so call it from one.
-(static function (): void {
-    HelpfulDie('query failed: SELECT <b>', 'Unknown column');
-})();
+// Delete this fixture and its test along with HelpfulDie(). Calling through reflection
+// keeps the test of a deprecated function out of PHPStan's list of callers to migrate,
+// and gives HelpfulDie() the calling function that it logs.
+(new ReflectionFunction('HelpfulDie'))->invoke('query failed: SELECT <b>', 'Unknown column');
 // @codeCoverageIgnoreEnd

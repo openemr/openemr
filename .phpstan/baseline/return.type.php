@@ -1197,11 +1197,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/BC/Database.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\BC\\\\Database\\:\\:extractSqlErrorFromDBAL\\(\\) should return array\\{string, string, string\\}\\|null but returns array\\|null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/BC/Database.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\BillingClaim\\:\\:getEncounter\\(\\) should return string but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/BillingClaim.php',
