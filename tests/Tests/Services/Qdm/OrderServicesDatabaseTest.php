@@ -157,6 +157,24 @@ final class OrderServicesDatabaseTest extends TestCase
         $this->assertSame($read, $this->results($service, $resultColumn));
     }
 
+    public function testBlankLabResultDoesNotOverrideAResultForTheSameLineAndDate(): void
+    {
+        $this->resultedOrder('laboratory_test', [
+            ['LOINC:4548-4', 'final', [['7.0', 'final'], ['', 'final']]],
+        ]);
+
+        $this->assertSame(['LOINC:4548-4 7.0'], $this->results(LaboratoryTestService::class, 'result'));
+    }
+
+    public function testBlankLabResultRemainsWhenThereIsNoOtherResultForTheLineAndDate(): void
+    {
+        $this->resultedOrder('laboratory_test', [
+            ['LOINC:4548-4', 'final', [['', 'final']]],
+        ]);
+
+        $this->assertSame(['LOINC:4548-4 '], $this->results(LaboratoryTestService::class, 'result'));
+    }
+
     /**
      * @param class-string<AbstractQdmService> $service
      * @return list<string> "code result" for each row the service reads (a missing result as -), sorted

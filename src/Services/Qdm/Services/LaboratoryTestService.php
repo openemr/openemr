@@ -47,6 +47,20 @@ class LaboratoryTestService extends AbstractQdmService implements QdmServiceInte
                         AND OC.procedure_order_seq = REP.procedure_order_seq
                 WHERE O.procedure_order_type = 'laboratory_test' AND O.activity != 0
                 AND RES.result_status <> 'error' AND REP.report_status <> 'error'
+                AND (
+                    NULLIF(TRIM(RES.result), '') IS NOT NULL
+                    OR NOT EXISTS (
+                        SELECT 1
+                        FROM procedure_result AS RES2
+                            JOIN procedure_report AS REP2 ON RES2.procedure_report_id = REP2.procedure_report_id
+                        WHERE REP2.procedure_order_id = REP.procedure_order_id
+                            AND REP2.procedure_order_seq = REP.procedure_order_seq
+                            AND RES2.date <=> RES.date
+                            AND RES2.result_status <> 'error'
+                            AND REP2.report_status <> 'error'
+                            AND NULLIF(TRIM(RES2.result), '') IS NOT NULL
+                    )
+                )
                 AND " . self::countedFormRow('O.procedure_order_id', 'O.patient_id', QdmForm::ProcedureOrder) . "
                 ";
 

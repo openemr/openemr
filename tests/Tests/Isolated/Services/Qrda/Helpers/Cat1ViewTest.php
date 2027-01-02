@@ -91,4 +91,28 @@ final class Cat1ViewTest extends TestCase
         }
         $this->assertSame($codes, $exported);
     }
+
+    public function testStringResultIsXmlEscaped(): void
+    {
+        $result = (new Cat1(new Patient()))->result_value(new Mustache_Context(['result' => '<4']));
+        $this->assertIsString($result);
+        $document = new \SimpleXMLElement(
+            '<root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' . $result . '</root>'
+        );
+
+        $this->assertSame('<4', (string) $document->value);
+    }
+
+    public function testStringValueAttributeIsXmlEscaped(): void
+    {
+        $result = (new Cat1(new Patient()))->result_value(
+            new Mustache_Context(['result' => ['value' => '<5 & >2']])
+        );
+        $this->assertIsString($result);
+        $document = new \SimpleXMLElement(
+            '<root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' . $result . '</root>'
+        );
+
+        $this->assertSame('<5 & >2', (string) $document->value['value']);
+    }
 }
