@@ -1919,10 +1919,24 @@ final class TwigTemplateRenderTest extends TestCase
                 'title' => 'Medications',
                 'id' => 'medication_ps_expand',
                 'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
-                'list' => [['title' => 'Lisinopril', 'drug_dosage_instructions' => '10 mg daily']],
+                'list' => [['title' => 'Lisinopril', 'dose' => '10 mg daily']],
                 'scrollLongList' => true,
             ],
             $fixtureDir . '/medication-card-scroll.html',
+        ];
+
+        yield 'patient/card medication, only inactive medications' => [
+            'patient/card/medication.html.twig',
+            ['listTouched' => false] + $issueCard + [
+                'title' => 'Medications',
+                'id' => 'medication_ps_expand',
+                'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                'list' => [],
+                'printPid' => 42,
+                'showPrint' => false,
+                'inactiveCount' => 1,
+            ],
+            $fixtureDir . '/medication-card-inactive-only.html',
         ];
 
         // Questionnaire availability manager. The view comes from the controller itself,
