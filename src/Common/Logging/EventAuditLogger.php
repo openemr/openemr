@@ -16,6 +16,7 @@
 
 namespace OpenEMR\Common\Logging;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -735,12 +736,12 @@ class EventAuditLogger implements AuditLoggerInterface
         foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
             if (str_contains($match_sql, $table)) {
                 $eventCategory = $eventCategoryMatch;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
+                $category = $this->eventCategoryFinder($category_sql, $eventCategory->value, $table);
                 $matchedTable = $table;
                 break;
             } elseif (str_contains($match_sql, "form_")) {
                 $eventCategory = EventCategory::PatientRecord;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
+                $category = $this->eventCategoryFinder($category_sql, $eventCategory->value, $table);
                 $matchedTable = '';
                 break;
             }
@@ -825,6 +826,415 @@ class EventAuditLogger implements AuditLoggerInterface
         $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
     }
 
+    /**
+     * Count ? placeholders outside quotes. Used only to drop bound values
+     * that belong to a leading WITH clause or comment before the write verb.
+     */
+    private static function countPlaceholders(string $sql): int
+    {
+        $count = 0;
+        $length = strlen($sql);
+        $offset = 0;
+        while ($offset < $length) {
+            $offset += strcspn($sql, "'?\"`", $offset);
+            if ($offset >= $length) {
+                break;
+            }
+            $char = $sql[$offset];
+            if ($char === '?') {
+                $count++;
+                $offset++;
+                continue;
+            }
+            $quote = $char;
+            $offset++;
+            while ($offset < $length) {
+                if ($sql[$offset] === '\\' && $quote !== '`') {
+                    $offset += 2;
+                    continue;
+                }
+                if ($sql[$offset] === $quote) {
+                    if (($sql[$offset + 1] ?? '') === $quote) {
+                        $offset += 2;
+                        continue;
+                    }
+                    $offset++;
+                    break;
+                }
+                $offset++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Drop the leading bound values that belong to the text before the write verb.
+     * Named binds are left unchanged, because their order is not the placeholder order.
+     */
+    private static function bindSuffixFromVerb(string $suffix, int $skip, mixed $binds): string
+    {
+        if ($skip <= 0 || !is_array($binds) || $binds === []) {
+            return $suffix;
+        }
+        $keys = array_keys($binds);
+        $positional = array_is_list($binds) || $keys === range(1, count($binds));
+        if (!$positional) {
+            return $suffix;
+        }
+        $kept = array_slice(array_values($binds), $skip);
+        if ($kept === []) {
+            return '';
+        }
+        $quoted = array_map(self::quoteBind(...), $kept);
+
+        return " (" . implode(",", $quoted) . ")";
+    }
+
+    /**
+     * Replaces SQL comments with spaces so clause-boundary searches ignore
+     * parentheses and keywords inside those comments. Quoted text is left
+     * unchanged, and so is the SQL inside executable comments. The result
+     * has the same length.
+     */
+
+    /**
+     * Normalize ASCII control whitespace to spaces only outside quoted literals
+     * and quoted identifiers, preserving exact byte offsets.
+     */
+    private static function normalizeUnquotedWhitespace(string $sql): string
+    {
+        $len = strlen($sql);
+        $out = $sql;
+        $quote = '';
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== '') {
+                if ($quote !== '`' && $ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = '';
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $quote = $ch;
+                continue;
+            }
+            if (in_array($ch, ["\n", "\r", "\t", "\f", "\v"], true)) {
+                $out[$i] = ' ';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Find the byte offset of the first top-level SELECT, WITH or TABLE keyword
+     * outside quotes and parentheses. It starts the row source of an INSERT or
+     * REPLACE. A keyword counts only when no identifier character comes right
+     * before or after it, and no '.' comes before it.
+     */
+    private static function findTopLevelRowSource(string $sql): int|false
+    {
+        $len = strlen($sql);
+        $quote = '';
+        $depth = 0;
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== '') {
+                if ($quote !== '`' && $ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = '';
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $quote = $ch;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                continue;
+            }
+            if ($depth !== 0) {
+                continue;
+            }
+            $prev = $i > 0 ? $sql[$i - 1] : ' ';
+            if ($prev === '.' || $prev === '@' || self::isIdentifierByte($prev)) {
+                continue;
+            }
+            foreach (['select', 'with', 'table'] as $keyword) {
+                $kwLen = strlen($keyword);
+                if (strncasecmp(substr($sql, $i, $kwLen), $keyword, $kwLen) !== 0) {
+                    continue;
+                }
+                $next = $sql[$i + $kwLen] ?? ' ';
+                if (!self::isIdentifierByte($next)) {
+                    return $i;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a byte can be part of an unquoted identifier: ASCII letters,
+     * digits, '_', '$', or any byte of a multibyte character.
+     */
+    private static function isIdentifierByte(string $byte): bool
+    {
+        return ctype_alnum($byte) || $byte === '_' || $byte === '$' || ord($byte) >= 0x80;
+    }
+
+    /**
+     * Find the byte offset of a top-level SQL keyword outside quotes and
+     * parentheses, requiring non-identifier boundaries (and not preceded by '.').
+     */
+    /**
+     * Find the byte offset of the first '(' outside single, double, and backtick quotes.
+     */
+    private static function findUnquotedOpenParen(string $sql): int|false
+    {
+        $len = strlen($sql);
+        $quote = '';
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== '') {
+                if ($quote !== '`' && $ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = '';
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $quote = $ch;
+                continue;
+            }
+            if ($ch === '(') {
+                return $i;
+            }
+        }
+
+        return false;
+    }
+
+    private static function findTopLevelKeyword(string $sql, string $keyword): int|false
+    {
+        $len = strlen($sql);
+        $kwLen = strlen($keyword);
+        $firstLower = strtolower($keyword[0]);
+        $firstUpper = strtoupper($keyword[0]);
+        $quote = '';
+        $depth = 0;
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== '') {
+                if ($quote !== '`' && $ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = '';
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $quote = $ch;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                continue;
+            }
+            if ($depth !== 0) {
+                continue;
+            }
+            if (($ch === $firstLower || $ch === $firstUpper) && $i + $kwLen <= $len && strncasecmp(substr($sql, $i, $kwLen), $keyword, $kwLen) === 0) {
+                $prev = $i > 0 ? $sql[$i - 1] : ' ';
+                $next = $i + $kwLen < $len ? $sql[$i + $kwLen] : ' ';
+                if (!self::isIdentifierByte($prev) && $prev !== '.' && $prev !== '@' && !self::isIdentifierByte($next)) {
+                    return $i;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static function maskOrdinaryComments(string $sql): string
+    {
+        $length = strlen($sql);
+        $offset = 0;
+        $kept = 0;
+        $parts = [];
+        while ($offset < $length) {
+            $offset += strcspn($sql, "'\"`#-/", $offset);
+            if ($offset >= $length) {
+                break;
+            }
+            $char = $sql[$offset];
+            if (in_array($char, ["'", '"', '`'], true)) {
+                $quote = $char;
+                $offset++;
+                while ($offset < $length) {
+                    if ($sql[$offset] === '\\' && $quote !== '`') {
+                        $offset += 2;
+                        continue;
+                    }
+                    if ($sql[$offset] === $quote) {
+                        if (($sql[$offset + 1] ?? '') === $quote) {
+                            $offset += 2;
+                            continue;
+                        }
+                        $offset++;
+                        break;
+                    }
+                    $offset++;
+                }
+                continue;
+            }
+
+            $pair = substr($sql, $offset, 2);
+            $commentEnd = null;
+            if ($char === '#') {
+                $newline = strpos($sql, "\n", $offset);
+                $commentEnd = $newline === false ? $length : $newline;
+            } elseif ($pair === '--') {
+                $next = $sql[$offset + 2] ?? ' ';
+                if (ord($next) <= 0x20 || $next === "\x7f") {
+                    $newline = strpos($sql, "\n", $offset);
+                    $commentEnd = $newline === false ? $length : $newline;
+                }
+            } elseif ($pair === '/*') {
+                $end = strpos($sql, '*/', $offset + 2);
+                $executable = ($sql[$offset + 2] ?? '') === '!' || substr($sql, $offset + 2, 2) === 'M!';
+                if ($executable && self::serverExecutesComment($sql, $offset)) {
+                    $offset = $end === false ? $length : $end + 2;
+                    continue;
+                }
+                $commentEnd = $end === false ? $length : $end + 2;
+            }
+
+            if ($commentEnd !== null) {
+                $parts[] = substr($sql, $kept, $offset - $kept);
+                $parts[] = str_repeat(' ', $commentEnd - $offset);
+                $offset = $commentEnd;
+                $kept = $commentEnd;
+                continue;
+            }
+            $offset++;
+        }
+        $parts[] = substr($sql, $kept);
+        return implode('', $parts);
+    }
+
+
+    /**
+     * Whether the connected server runs the SQL inside this executable comment.
+     * See Audit\ExecutableComment for the MySQL and MariaDB rules.
+     */
+    private static function serverExecutesComment(string $sql, int $offset): bool
+    {
+        $server = self::connectedServer();
+        if ($server === null) {
+            return true;
+        }
+        [$flavor, $version] = $server;
+
+        return Audit\ExecutableComment::runsOn($flavor, $version, $sql, $offset);
+    }
+
+    /**
+     * @return array{'mariadb'|'mysql', int}|null flavor and version id, or null when unknown
+     */
+    private static function connectedServer(): ?array
+    {
+        $dbh = OEGlobalsBag::getInstance()->get('dbh');
+        if (!$dbh instanceof \mysqli) {
+            return null;
+        }
+        // Reading server_info throws \Error when the mysqli handle is closed
+        // or not fully initialized. print_r() lists the debug properties
+        // without throwing, and omits server_info in those states.
+        $dump = print_r($dbh, true);
+        $marker = '[server_info] => ';
+        $start = strpos($dump, $marker);
+        if ($start === false) {
+            return null;
+        }
+        $start += strlen($marker);
+        $end = strpos($dump, chr(10), $start);
+        $info = trim($end === false ? substr($dump, $start) : substr($dump, $start, $end - $start));
+        if ($info === '') {
+            return null;
+        }
+        $flavor = stripos($info, 'mariadb') !== false ? 'mariadb' : 'mysql';
+        $versionText = $info;
+        if ($flavor === 'mariadb' && str_starts_with($info, '5.5.5-')) {
+            $versionText = substr($info, strlen('5.5.5-'));
+        }
+        $numbers = [];
+        foreach (explode('.', $versionText) as $piece) {
+            $digits = '';
+            $length = strlen($piece);
+            for ($i = 0; $i < $length; $i++) {
+                if (!ctype_digit($piece[$i])) {
+                    break;
+                }
+                $digits .= $piece[$i];
+            }
+            if ($digits === '') {
+                break;
+            }
+            $numbers[] = (int) $digits;
+            if (count($numbers) === 3) {
+                break;
+            }
+        }
+        if (count($numbers) < 3) {
+            return null;
+        }
+        $parts = $numbers;
+        return [$flavor, $parts[0] * 10000 + $parts[1] * 100 + $parts[2]];
+    }
 
     /**
      * The patient set for this request, else the session's open chart, else 0.
