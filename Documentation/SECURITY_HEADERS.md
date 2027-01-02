@@ -12,6 +12,8 @@ Those PHP headers do not reach static files served directly by the web server (C
 
 ## Apache
 
+The `Header` directives come from `mod_headers`. Enable it first (for example `a2enmod headers` on Debian and Ubuntu, or load `modules/mod_headers.so` in `httpd.conf`) and reload Apache. Without it, Apache refuses to start with these lines in its configuration.
+
 ```apache
 # Enable only inside your HTTPS <VirtualHost *:443> once HTTPS is permanent
 Header always set Strict-Transport-Security "max-age=31536000"
