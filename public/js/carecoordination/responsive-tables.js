@@ -26,6 +26,8 @@ function split(doc, table) {
     const pinned = table.cloneNode(true);
     pinned.classList.remove('responsive');
     for (const cell of pinned.querySelectorAll('td:not(:first-child), th:not(:first-child)')) {
+        // A hidden copy of a checked patient would still be sent after the user clears the visible box.
+        cell.replaceChildren();
         cell.style.display = 'none';
     }
 

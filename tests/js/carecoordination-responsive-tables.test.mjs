@@ -78,6 +78,15 @@ test('each pinned row is as tall as the tallest cell of its row, and a hidden ro
     expect([...pinned().querySelectorAll('tr')].map((row) => row.style.height)).toEqual(['45px', '30px', '0px']);
 });
 
+test('the pinned copy holds no second copy of a checked patient', () => {
+    const query = render(false);
+    document.querySelector('td:last-child').innerHTML = '<input type="checkbox" name="pid[]" value="1" checked>';
+    query.resize(true);
+
+    expect(document.querySelectorAll('input')).toHaveLength(1);
+    expect(original().querySelector('input').checked).toBe(true);
+});
+
 test('resizing splits the table once and puts the same table back', () => {
     const query = render(false);
     const table = original();
