@@ -1155,6 +1155,13 @@ $GLOBALS_METADATA = [
             xl("Show the Follow-up field in the appointment dialog and on the calendar's appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.")
         ],
 
+        'gbl_appt_reason' => [
+            xl('Show Appointment Reason'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl("Show the Reason field, for why the patient is coming, in the appointment dialog and on the calendar's appointment hover box, and save the Reason of a portal appointment request in it. Staff pick from the active options of the Appointment Reasons list or type their own. Off by default. While it is on, the reason, and no longer the appointment's comment, becomes the visit reason of the encounter created at check-in, the Visit Reason on the Flow Board and the Chief Complaint in document templates. Reasons already saved are kept while it is off and show again when it is turned on.")
+        ],
+
         'gbl_calendar_hover_box' => [
             xl('Show the Calendar Hover Box'),
             'bool',                           // data type
@@ -2121,7 +2128,7 @@ $GLOBALS_METADATA = [
             xl('Prevent Appointment Comment as Visit Reason'),
             'bool',                           // data type
             '0',                              // default
-            xl('Check this if you do not want to allow the appointments comment as the visit reason when auto-creating new encounter for appointment.')
+            xl('Check this if you do not want to allow the appointments comment as the visit reason when auto-creating new encounter for appointment. It matters only while Show Appointment Reason (UI/UX Enhancements) is off: while that is on, the comment is never the visit reason.')
         ],
 
         'allow_early_check_in' => [

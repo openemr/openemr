@@ -905,6 +905,18 @@ $side-calendar-date-padding: 0.3rem !default;
     margin: -0.125rem -0.25rem 0.375rem;
   }
 
+  // The header is the handle the box is moved by.
+  .pc-hover-header {
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+
+  &.pc-hover-moving,
+  &.pc-hover-moving * {
+    cursor: move;
+  }
+
   .pc-hover-heading {
     flex: 1 1 auto;
     min-width: 0;
@@ -1043,6 +1055,15 @@ $side-calendar-date-padding: 0.3rem !default;
     padding-top: 1rem;
     padding-bottom: 1rem;
     border-top: 1px solid rgb(0 0 0 / 50%);
+  }
+
+  // While a line is being typed, the other lines and the heading wait: no hand, no highlight.
+  .pc-hover-heading-link,
+  .pc-hover-icon,
+  .pc-hover-value {
+    &:disabled {
+      pointer-events: none;
+    }
   }
 
   .pc-hover-btn {

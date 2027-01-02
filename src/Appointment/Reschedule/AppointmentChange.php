@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Changes the start time, provider, facility, category, status, comment or follow-up interval of a patient's
+ * Changes the start time, provider, facility, category, status, comment, follow-up interval or reasons of a patient's
  * appointment, or a Visit List patient's Order # or Stop #, from the calendar's hover box, keeping
  * everything else. Like AppointmentReschedule, only a single,
  * non-repeating appointment of one patient with one provider; and the time of neither a Visit
@@ -68,6 +68,13 @@ final readonly class AppointmentChange
         if ($maxLength !== null) {
             // Typed text is one line, as the appointment dialog's field is.
             $value = trim(preg_replace('/\s*[\r\n]+\s*/', ' ', $value) ?? $value);
+            if ($field === ChangeField::Reason) {
+                $reason = $this->choices->reason($appointment, $value);
+                if ($reason->isTooLong()) {
+                    return RescheduleResult::TooLong;
+                }
+                $value = $reason->text;
+            }
             if (mb_strlen($value) > $maxLength) {
                 return RescheduleResult::TooLong;
             }

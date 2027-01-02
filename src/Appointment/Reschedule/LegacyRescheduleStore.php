@@ -18,6 +18,8 @@ namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
 use LogicException;
+use OpenEMR\Appointment\AppointmentReason;
+use OpenEMR\Appointment\AppointmentReasonList;
 use OpenEMR\Appointment\FlowBoard\TrackerTime;
 use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListCopies;
@@ -118,7 +120,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_reason`, `e`.`pc_reason_code`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`, (' . self::CHECKED_IN . ') AS `checked_in`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -160,6 +162,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
             followupInterval: self::text($row['pc_followup_interval'] ?? null),
+            reason: new AppointmentReason(self::text($row['pc_reason'] ?? null), self::text($row['pc_reason_code'] ?? null)),
         );
     }
 
@@ -704,6 +707,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 '`e`.`pc_followup_interval` = ?',
                 [$value === '' ? null : $value],
                 "BINARY COALESCE(`e`.`pc_followup_interval`, '') = BINARY ?",
+                [$expect],
+            ],
+            // Each reason's code is saved with it.
+            ChangeField::Reason => [
+                "`e`.`pc_reason` = NULLIF(?, ''), `e`.`pc_reason_code` = NULLIF(?, '')",
+                [$value, AppointmentReason::fromText($value, $appointment->reason, AppointmentReasonList::codes())->codes],
+                "BINARY COALESCE(`e`.`pc_reason`, '') = BINARY ?",
                 [$expect],
             ],
             // A place on a list renumbers the others: change() places it.

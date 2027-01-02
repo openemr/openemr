@@ -1,0 +1,28 @@
+{# The Reason field of a patient appointment, in both appointment dialogs: what form_reason posts,
+   and the element library/js/appointmentReasons.js builds the field in (add_edit_event.js sets it up).
+
+   Input: reasonField: value (string: the reasons, as saved), maxLength (int) and choices (the
+   active options of the Appointment Reasons list: title, code, group)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2027 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% set config = {
+    choices: reasonField.choices,
+    maxLength: reasonField.maxLength,
+    inputId: 'form_reason_text',
+    text: {
+        hint: 'Optional; why the patient is coming. Press Enter after each reason.'|xl,
+        moveHint: 'Drag to change the order'|xl,
+        remove: 'Remove %s'|xl,
+        choose: 'Choose reasons'|xl,
+        search: 'Search reasons'|xl,
+        noMatch: 'No matches'|xl,
+        tooLong: 'The reasons are too long.'|xl
+    }
+} %}
+<script src="{{ webroot }}/library/js/appointmentReasons.js?v={{ assetVersion|attr_url }}"></script>
+<input type='hidden' name='form_reason' id='form_reason' value='{{ reasonField.value|attr }}' />
+<div data-appointment-reasons='{{ config|json_encode|attr }}'></div>

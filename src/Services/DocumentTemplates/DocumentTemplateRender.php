@@ -23,6 +23,7 @@ namespace OpenEMR\Services\DocumentTemplates;
 
 use HTMLPurifier;
 use HTMLPurifier_Config;
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -419,6 +420,11 @@ class DocumentTemplateRender
                 $DOS = substr((string) $this->enrow['date'], 0, 10);
                 // Prefer appointment comment if one is present.
                 $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($patientid)]);
+                if (AppointmentReason::enabled()) {
+                    // Then the comment is not a reason, so it is not looked for.
+                    $cc = AppointmentReason::chiefComplaint($cc, $evlist, $this->pid);
+                    $evlist = [];
+                }
                 foreach ($evlist as $tmp) {
                     if ($tmp['pc_pid'] == $this->pid && !empty($tmp['pc_hometext'])) {
                         $cc = $tmp['pc_hometext'];

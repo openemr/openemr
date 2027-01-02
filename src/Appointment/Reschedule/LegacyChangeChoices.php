@@ -17,6 +17,8 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\AppointmentReason;
+use OpenEMR\Appointment\AppointmentReasonList;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 
@@ -49,8 +51,13 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Category => self::categories(),
             ChangeField::Status => self::statuses(),
             // Typed, not picked.
-            ChangeField::Comment, ChangeField::FollowupInterval => [],
+            ChangeField::Comment, ChangeField::FollowupInterval, ChangeField::Reason => [],
         };
+    }
+
+    public function reason(RescheduleAppointment $appointment, string $text): AppointmentReason
+    {
+        return AppointmentReason::fromText($text, $appointment->reason, AppointmentReasonList::codes());
     }
 
     /**

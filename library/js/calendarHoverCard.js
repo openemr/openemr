@@ -35,7 +35,7 @@
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
     'visitList', 'order', 'stop', 'date', 'time', 'provider', 'facility', 'category', 'status',
-    'room', 'comment', 'followup', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
+    'room', 'reason', 'comment', 'followup', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
 // The patient's own lines; a rule sets them apart from the appointment's lines above them.
@@ -43,11 +43,11 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The groups of lines a rule sets apart from the lines above them: the visit's state and notes
 // under its when, where and what, then the patient's own lines.
-var PC_HOVER_GROUPS = [['status', 'room', 'comment', 'followup'], PC_HOVER_PATIENT_FIELDS];
+var PC_HOVER_GROUPS = [['status', 'room', 'reason', 'comment', 'followup'], PC_HOVER_PATIENT_FIELDS];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment', 'followup'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'reason', 'comment', 'followup'];
 
 /**
  * Whether a refusal is the question asked before a Visit List block on a past date moves to
@@ -58,7 +58,7 @@ function pcHoverAsksSure(reason) {
 }
 
 // The typed lines, each with the longest text the box saves (ChangeField::maxLength()).
-var PC_HOVER_TYPED = {comment: 1000, followup: 64};
+var PC_HOVER_TYPED = {comment: 1000, followup: 64, reason: 255};
 
 // A typed line's text to edit: the comment without the :text: or :html: mark the calendar
 // reads it by; the follow-up interval as stored, since it has no mark.
@@ -76,14 +76,31 @@ function pcHoverTypedValue(value) {
  * The editor a typed line becomes, in its place: a text box and Save and Cancel. inline is
  * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box with
  * an arrow beside it that opens config.followupChoices (the Appointment Follow-ups list): a
- * choice fills the box, and any other text can still be typed.
+ * choice fills the box, and any other text can still be typed. The reason is the field the
+ * appointment dialog has (appointmentReasons.js), with config.reasonChoices to pick from.
  */
 function pcBuildInlineEditor(detail, inline, label, config) {
     var doc = detail.ownerDocument;
     var text = config.text || {};
     var input;
     var choices = [];
-    if (inline.field === 'comment') {
+    if (inline.field === 'reason') {
+        var reasons = doc.createElement('div');
+        reasons.className = 'pc-hover-reasons';
+        detail.appendChild(reasons);
+        reasons.pcReasons = setUpAppointmentReasons(reasons, {
+            value: inline.draft,
+            choices: config.reasonChoices,
+            maxLength: PC_HOVER_TYPED.reason,
+            label: label,
+            disabled: inline.view === 'saving',
+            text: config.reasonText,
+            onEnter: function () {
+                save.click();
+            }
+        });
+        input = reasons.querySelector('.appt-reasons-input');
+    } else if (inline.field === 'comment') {
         input = doc.createElement('textarea');
         input.rows = 2;
     } else {
@@ -91,12 +108,14 @@ function pcBuildInlineEditor(detail, inline, label, config) {
         input.type = 'text';
         choices = Array.isArray(config.followupChoices) ? config.followupChoices : [];
     }
-    input.className = 'pc-hover-inline-input';
-    input.maxLength = PC_HOVER_TYPED[inline.field];
-    input.value = inline.draft;
-    input.setAttribute('aria-label', label);
+    if (inline.field !== 'reason') {
+        input.className = 'pc-hover-inline-input';
+        input.maxLength = PC_HOVER_TYPED[inline.field];
+        input.value = inline.draft;
+        input.setAttribute('aria-label', label);
+        input.disabled = inline.view === 'saving';
+    }
     input.setAttribute('data-inline-field', inline.field);
-    input.disabled = inline.view === 'saving';
     if (choices.length) {
         var combo = doc.createElement('div');
         combo.className = 'pc-hover-combo';
@@ -119,7 +138,7 @@ function pcBuildInlineEditor(detail, inline, label, config) {
             menu.appendChild(item);
         });
         detail.appendChild(menu);
-    } else {
+    } else if (inline.field !== 'reason') {
         detail.appendChild(input);
     }
     if (inline.view === 'error') {
@@ -313,6 +332,15 @@ function pcBuildHoverCard(card, data, config, state) {
     var editClass = 'pc-hover-btn pc-hover-btn-secondary' + (data.kind === 'block' ? '' : ' pc-hover-btn-end');
     actions.appendChild(pcHoverButton(doc, 'edit', editLabel, editClass, 'pen-to-square'));
     card.appendChild(actions);
+
+    // While a line is being typed, the box's other buttons wait: each would drop what was typed.
+    if (state && state.inline) {
+        card.querySelectorAll('[data-pc-hover-action]').forEach(function (button) {
+            if (!button.closest('.pc-hover-editing')) {
+                button.disabled = true;
+            }
+        });
+    }
 }
 
 /**
@@ -583,8 +611,9 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *   delay: ms the pointer rests before the box opens (default 300); a tap opens it at once,
  *   hideDelay: ms before it closes once the pointer leaves (default 200)
  * }
- * Returns {show(element, pointer), hide(), adopt(root), card}: adopt sets up elements put in
- * the page later (the calendar redrawn in place).
+ * Returns {show(element, pointer), hide(), adopt(root), card}: hide leaves a box with a line
+ * being changed open; adopt sets up elements put in the page later (the calendar redrawn in
+ * place).
  */
 function pcSetUpHoverCards(root, config) {
     var doc = root.ownerDocument || root;
@@ -633,6 +662,10 @@ function pcSetUpHoverCards(root, config) {
     var pointerIn = false;  // the pointer is on the box or its element
     var touch = false;      // the last pointer used was a finger or a pen, which has no hover
     var tap = null;         // a finger down on an element with a box: {element, x, y, id}
+    var anchor = null;      // where the box's element was in the window, to scroll with it
+    var moving = null;      // the header pressed to move the box: {x, y, left, top, id, on}
+    var pinned = false;     // the user moved the box: it stays when the pointer leaves it
+    var dropped = false;    // a move just ended: its click isn't a click on the header
     var swallow = null;     // the element a tap just opened the box of: its click is held back
 
     var clearTimers = function () {
@@ -658,6 +691,9 @@ function pcSetUpHoverCards(root, config) {
         shown = null;
         opener = null;
         panel = null;
+        pinned = false;
+        moving = null;
+        card.classList.remove('pc-hover-moving');
         generation += 1;
     };
 
@@ -668,6 +704,22 @@ function pcSetUpHoverCards(root, config) {
             pcPlaceHoverCard(card, current.getBoundingClientRect(), openedAt);
         }
     }
+
+    // Notes where the box's element is in the window.
+    var setAnchor = function () {
+        anchor = current && current.isConnected ? current.getBoundingClientRect() : null;
+    };
+
+    // Moves the box as far as its element went, so it scrolls with the calendar. Scrolling
+    // something else (the provider list) doesn't move the element, so nor the box.
+    var followPage = function () {
+        var before = anchor;
+        setAnchor();
+        if (before && anchor && !(moving && moving.on)) {
+            card.style.top = (parseFloat(card.style.top) || 0) + anchor.top - before.top + 'px';
+            card.style.left = (parseFloat(card.style.left) || 0) + anchor.left - before.left + 'px';
+        }
+    };
 
     // Moves the box only as far as it takes to keep it in the window, after its size changed.
     var keepOnScreen = function () {
@@ -722,6 +774,9 @@ function pcSetUpHoverCards(root, config) {
         byPointer = !focused;
         pointerIn = !focused;
         openedAt = at;
+        pinned = false;
+        moving = null;
+        setAnchor();
         generation += 1;
         releaseSize();
         renderCard();
@@ -736,6 +791,15 @@ function pcSetUpHoverCards(root, config) {
     var close = function () {
         clearTimers();
         hide();
+    };
+
+    // Closes the box for something done outside it (a click, a scroll, focus elsewhere, a
+    // drag). A box with a line being changed stays, so what was typed isn't lost: only its own
+    // buttons and keys end the change.
+    var closeFromOutside = function () {
+        if (!panel) {
+            close();
+        }
     };
 
     // True while keyboard focus is in the box or on the element that opened it, and the box is
@@ -753,7 +817,7 @@ function pcSetUpHoverCards(root, config) {
     var hideSoon = function () {
         view.clearTimeout(showTimer);
         showTimer = null;
-        if (current && !hideTimer && !panel) {
+        if (current && !hideTimer && !panel && !pinned) {
             hideTimer = view.setTimeout(function () {
                 hideTimer = null;
                 if (!holdsFocus()) {
@@ -793,9 +857,9 @@ function pcSetUpHoverCards(root, config) {
         view.clearTimeout(showTimer);
         var pointer = {x: e.clientX, y: e.clientY};
         showTimer = view.setTimeout(function () {
-            // A box with keyboard focus in it, or a list open in it, isn't replaced under the
-            // user's hands.
-            if (!panel && !card.contains(doc.activeElement)) {
+            // A box with keyboard focus in it, a list open in it, or put somewhere by the user
+            // isn't replaced under the user's hands.
+            if (!panel && !pinned && !card.contains(doc.activeElement)) {
                 show(element, pointer, null);
             }
         }, delay);
@@ -829,9 +893,69 @@ function pcSetUpHoverCards(root, config) {
         }
     });
 
-    card.addEventListener('mousedown', function () {
+    card.addEventListener('mousedown', function (e) {
         byPointer = true;
+        if (e.target.closest('.pc-hover-header')) {
+            e.preventDefault(); // moving the box selects no text and leaves the cursor in its line
+        }
     });
+
+    // The box moves by its header, the patient's name included: a press that goes no further
+    // than a few pixels is still a click. A moved box stays when the pointer leaves it, until a
+    // click elsewhere, or until a line being changed in it is saved or canceled.
+    card.addEventListener('pointerdown', function (e) {
+        dropped = false;
+        moving = null;
+        if (e.button > 0 || !e.target.closest('.pc-hover-header')) {
+            return;
+        }
+        var box = card.getBoundingClientRect();
+        moving = {x: e.clientX, y: e.clientY, left: box.left, top: box.top, id: e.pointerId, on: false};
+    });
+    doc.addEventListener('pointermove', function (e) {
+        if (!moving || e.pointerId !== moving.id) {
+            return;
+        }
+        var x = e.clientX - moving.x;
+        var y = e.clientY - moving.y;
+        if (!moving.on) {
+            if (Math.abs(x) <= 4 && Math.abs(y) <= 4) {
+                return;
+            }
+            moving.on = true;
+            pinned = true;
+            clearTimers();
+            card.classList.add('pc-hover-moving');
+            if (card.setPointerCapture) {
+                card.setPointerCapture(e.pointerId); // also follows the pointer out of the frame
+            }
+        }
+        card.style.left = moving.left + x + 'px';
+        card.style.top = moving.top + y + 'px';
+        keepOnScreen();
+    });
+    var endMove = function (e) {
+        if (!moving || e.pointerId !== moving.id) {
+            return;
+        }
+        if (moving.on) {
+            dropped = true;
+            view.setTimeout(function () {
+                dropped = false; // the click of this press, if any, has come by now
+            }, 0);
+        }
+        moving = null;
+        card.classList.remove('pc-hover-moving');
+    };
+    doc.addEventListener('pointerup', endMove);
+    doc.addEventListener('pointercancel', endMove);
+    card.addEventListener('click', function (e) {
+        if (dropped) {
+            dropped = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
 
     card.addEventListener('mouseenter', function () {
         pointerIn = true;
@@ -848,7 +972,8 @@ function pcSetUpHoverCards(root, config) {
 
     root.addEventListener('focusin', function (e) {
         // A tap may focus what it touches; the tap opens the box, not the focus.
-        if (touch || card.contains(e.target) || e.target === quiet) {
+        // Focus elsewhere leaves a line being changed open.
+        if (touch || panel || card.contains(e.target) || e.target === quiet) {
             return;
         }
         var element = hoverTarget(e.target);
@@ -865,7 +990,7 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         if (card.contains(e.target) || e.target === opener) {
-            close();
+            closeFromOutside();
         }
     });
 
@@ -876,11 +1001,15 @@ function pcSetUpHoverCards(root, config) {
         var focusable = e.target.getAttribute && e.target.getAttribute('tabindex') === '0';
         if (e.key === 'Enter' && focusable && e.target.hasAttribute('data-hover') && config.edit) {
             e.preventDefault();
-            close();
+            closeFromOutside();
             config.edit(e.target);
             return;
         }
         if (card.hidden) {
+            return;
+        }
+        // A key pressed elsewhere on the page (Escape, say) leaves a line being changed open.
+        if (panel && !card.contains(e.target) && e.target !== opener) {
             return;
         }
         if (panel && panel.kind === 'inline' && card.contains(e.target)) {
@@ -927,6 +1056,9 @@ function pcSetUpHoverCards(root, config) {
             }
         }
         if (e.key === 'Escape') {
+            if (panel && !card.contains(e.target)) {
+                return;
+            }
             var back = opener;
             var inCard = card.contains(doc.activeElement);
             close();
@@ -956,6 +1088,11 @@ function pcSetUpHoverCards(root, config) {
         var last = controls[controls.length - 1];
         if ((e.shiftKey && e.target === first) || (!e.shiftKey && e.target === last)) {
             e.preventDefault();
+            if (panel) {
+                // While a line is being changed, Tab goes around inside the box.
+                (e.shiftKey ? last : first).focus();
+                return;
+            }
             var target = opener;
             if (e.shiftKey) {
                 if (target) {
@@ -1019,8 +1156,8 @@ function pcSetUpHoverCards(root, config) {
         if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
             return failed.seen_block;
         }
-        if (reason === 'too_long' && panel && panel.field === 'followup' && failed.too_long_followup) {
-            return failed.too_long_followup;
+        if (reason === 'too_long' && panel && failed['too_long_' + panel.field]) {
+            return failed['too_long_' + panel.field];
         }
         return failed[reason] || (moving ? text.failedOther : text.failedChange)
             || (moving ? 'The appointment was not moved.' : 'The appointment was not changed.');
@@ -1074,6 +1211,7 @@ function pcSetUpHoverCards(root, config) {
     // Back to the box from a list or picker, focus on what opened it.
     var closePanel = function (focusSelector) {
         panel = null;
+        pinned = false;
         releaseSize();
         renderCard();
         keepOnScreen();
@@ -1152,6 +1290,7 @@ function pcSetUpHoverCards(root, config) {
             }
         }
         current = found;
+        setAnchor();
         // The calendar's own values, also under an open list, so closing it shows them.
         shown = pcHoverCardData(found) || shown;
         if (!panel) {
@@ -1296,7 +1435,7 @@ function pcSetUpHoverCards(root, config) {
         panel = withBaseline(next);
         renderCard();
         keepOnScreen();
-        var input = card.querySelector('.pc-hover-inline-input');
+        var input = card.querySelector('[data-inline-field]');
         if (input && focusEditor) {
             input.focus();
             input.setSelectionRange(input.value.length, input.value.length);
@@ -1309,7 +1448,8 @@ function pcSetUpHoverCards(root, config) {
         }
         var field = panel.field;
         var input = card.querySelector('.pc-hover-inline-input');
-        var typed = input ? input.value : panel.draft;
+        var reasons = card.querySelector('.pc-hover-reasons');
+        var typed = reasons ? reasons.pcReasons.value() : (input ? input.value : panel.draft);
         var value = pcHoverTypedValue(typed);
         var before = seenLine(field);
         var stored = before.value;
@@ -1489,11 +1629,12 @@ function pcSetUpHoverCards(root, config) {
     });
 
     // A click elsewhere, or scrolling the calendar, closes the box (it is placed in the window
-    // and would no longer sit by its element) and cancels one waiting to open.
+    // and would no longer sit by its element) and cancels one waiting to open. A box with a
+    // line being changed, or that the user moved, scrolls with the calendar instead.
     doc.addEventListener('mousedown', function (e) {
         // A tap's own mousedown comes after the tap opened the box: it doesn't close it.
         if (!card.contains(e.target) && !(touch && current && hoverTarget(e.target) === current)) {
-            close();
+            closeFromOutside();
         }
     }, true);
 
@@ -1526,6 +1667,9 @@ function pcSetUpHoverCards(root, config) {
             return; // its box is open: the tap does what it always did
         }
         swallow = down.element;
+        if (panel) {
+            return; // a line is being changed in the open box: it stays
+        }
         show(down.element, {x: e.clientX, y: e.clientY}, null);
     }, true);
     doc.addEventListener('click', function (e) {
@@ -1554,10 +1698,15 @@ function pcSetUpHoverCards(root, config) {
         touch = false;
     }, true);
     doc.addEventListener('scroll', function (e) {
-        if (!card.contains(e.target)) {
+        if (card.contains(e.target)) {
+            return;
+        }
+        if (panel || pinned) {
+            followPage();
+        } else {
             close();
         }
     }, true);
 
-    return {show: show, hide: close, adopt: adopt, card: card};
+    return {show: show, hide: closeFromOutside, adopt: adopt, card: card};
 }

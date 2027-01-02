@@ -73,11 +73,12 @@ class AppointmentStatusServiceTest extends TestCase
         );
 
         $globals = OEGlobalsBag::getInstance();
-        foreach ([self::SWITCH, 'auto_create_prevent_reason', 'auto_create_new_encounters'] as $key) {
+        foreach ([self::SWITCH, 'auto_create_prevent_reason', 'auto_create_new_encounters', 'gbl_appt_reason'] as $key) {
             $this->savedGlobals[$key] = $globals->get($key);
         }
         $globals->set(self::SWITCH, '1');
         $globals->set('auto_create_prevent_reason', '0');
+        $globals->set('gbl_appt_reason', '0');
 
         $adminId = QueryUtils::fetchSingleValue("SELECT `id` FROM `users` WHERE `username` = 'admin'", 'id');
         $this->assertIsNumeric($adminId, 'the admin user of the dev and CI installs is missing');
@@ -147,6 +148,24 @@ class AppointmentStatusServiceTest extends TestCase
         $this->assertSame('-', $this->appointmentStatus($eid));
         $this->assertSame([], $this->trackerRows());
         $this->assertSame([], $this->encounterRows());
+    }
+
+    /**
+     * While the site has appointment reasons, the encounter gets those, never the comment.
+     */
+    #[Test]
+    public function theEncounterGetsTheAppointmentsReasonsWhileTheyAreOn(): void
+    {
+        OEGlobalsBag::getInstance()->set('gbl_appt_reason', '1');
+        $eid = $this->insertAppointment('10:00:00', '-');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` SET `pc_reason` = ? WHERE `pc_eid` = ?',
+            ['Lab test; my knee', $eid]
+        );
+
+        $this->update(self::TEST_PID, self::APPT_DATE, '<');
+
+        $this->assertSame(['Lab test; my knee'], array_column($this->encounterRows(), 'reason'));
     }
 
     /**

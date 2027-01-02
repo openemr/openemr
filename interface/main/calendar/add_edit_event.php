@@ -33,6 +33,8 @@
  */
 
 use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\AppointmentReason;
+use OpenEMR\Appointment\AppointmentReasonList;
 use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\RepeatSeriesSplit;
 use OpenEMR\Appointment\RepeatStyle;
@@ -134,7 +136,7 @@ $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<?php Header::setupHeader(['common', 'datetime-picker', 'opener']); ?>
+<?php Header::setupHeader(['common', 'datetime-picker', 'opener', ...(AppointmentReason::enabled() ? ['sortablejs'] : [])]); ?>
 <title><?php echo $eid ? xlt('Edit') : xlt('Add New{{Event}}') ?> <?php echo xlt('Event');?></title>
 
 <!-- validation library -->
@@ -176,6 +178,8 @@ function InsertEventFull(): ?int
         FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')),
         CurrentRequest::get()->query->getInt('eid')
     );
+    // The same for its reasons.
+    $reason = AppointmentReason::kept(CurrentRequest::get()->request, AppointmentReason::enabled(), CurrentRequest::get()->query->getInt('eid'));
     // =======================================
     // multi providers case
     // =======================================
@@ -198,6 +202,7 @@ function InsertEventFull(): ?int
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
             $args['followup_interval'] = $followup;
+            $args['appointment_reason'] = $reason;
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -222,6 +227,7 @@ function InsertEventFull(): ?int
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
+    $args['appointment_reason'] = $reason;
     return InsertEvent($args);
 }
 
@@ -254,7 +260,8 @@ function DOBandEncounter($pc_eid): void
             && $is_checkin == '1'
             && !$is_tracker
         ) {
-            $encounter = todaysEncounterCheck($_POST['form_pid'], $event_date, $_POST['form_comments'], $_POST['facility'], $_POST['billing_facility'], $_POST['form_provider'], $_POST['form_category'], false);
+            $reason = AppointmentReason::kept(CurrentRequest::get()->request, AppointmentReason::enabled(), CurrentRequest::get()->query->getInt('eid'));
+            $encounter = todaysEncounterCheck($_POST['form_pid'], $event_date, $_POST['form_comments'], $_POST['facility'], $_POST['billing_facility'], $_POST['form_provider'], $_POST['form_category'], false, $reason->text);
             if ($encounter) {
                 $info_msg .= xl("New encounter created with id");
                 $info_msg .= " $encounter";
@@ -317,6 +324,16 @@ $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobals
 if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
     (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
     exit();
+}
+
+// The same for the reasons; null while Show Appointment Reason is off or the form has no such field.
+$postedReason = null;
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true)) {
+    $postedReason = AppointmentReason::posted(CurrentRequest::get()->request, AppointmentReason::enabled(), CurrentRequest::get()->query->getInt('eid'));
+    if ($postedReason?->isTooLong()) {
+        (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The reasons are too long.')])))->send();
+        exit();
+    }
 }
 
 // EVENTS TO FACILITIES (lemonsoftware)
@@ -506,7 +523,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             },
         );
         // The posted form as a replacement for one provider. A Current one is forced to NOT REPEAT.
-        $replacement = static fn(mixed $providerId, int $multiple, ?string $followup): array => [
+        $replacement = static fn(mixed $providerId, int $multiple, ?string $followup, AppointmentReason $reason): array => [
             ...$post->all(),
             'new_multiple_value' => $multiple,
             'form_provider' => $providerId,
@@ -518,6 +535,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             'endtime' => $endtime,
             'locationspec' => $locationspec,
             'followup_interval' => $followup,
+            'appointment_reason' => $reason,
             ...($recurrAffect === 'current' ? ['form_repeat' => '0', 'days_every_week' => '0', 'recurrspec' => $noRecurrspec, 'form_enddate' => null] : []),
         ];
 
@@ -533,15 +551,16 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
-            // read before the series rows change; the Provider tab has no interval field
+            // read before the series rows change; the Provider tab has neither field
             $keptFollowup = FollowupInterval::kept($followupForm, $seriesEventId);
+            $keptReason = AppointmentReason::kept($post, AppointmentReason::enabled(), $seriesEventId);
 
             // one replacement for each provider selected on the form, under a new key that groups them
-            $replacements = static function () use ($replacement, $providers_new, $keptFollowup): array {
+            $replacements = static function () use ($replacement, $providers_new, $keptFollowup, $keptReason): array {
                 $max = QueryUtils::fetchSingleValue('SELECT MAX(pc_multiple) AS max FROM openemr_postcalendar_events', 'max');
                 $newMultiple = (is_numeric($max) ? (int) $max : 0) + 1;
                 return array_map(
-                    static fn(mixed $providerId): array => $replacement($providerId, $newMultiple, $keptFollowup),
+                    static fn(mixed $providerId): array => $replacement($providerId, $newMultiple, $keptFollowup, $keptReason),
                     is_array($providers_new) ? $providers_new : []
                 );
             };
@@ -597,6 +616,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
                         $args['followup_interval'] = $keptFollowup;
+                        $args['appointment_reason'] = $keptReason;
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -613,6 +633,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
                         pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
+                        pc_reason = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_reason, '')), ''),
+                        pc_reason_code = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_reason_code, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
@@ -635,8 +657,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
                             // Before pc_pid changes: assignments run in order. Without the field,
-                            // the row's own follow-up stays while the patient does.
+                            // the row's own follow-up and reasons stay while the patient does.
                             FollowupInterval::posted($followupForm),
+                            FollowupInterval::postedPatientId($followupForm),
+                            $postedReason?->text,
+                            FollowupInterval::postedPatientId($followupForm),
+                            $postedReason?->codes,
                             FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
@@ -675,7 +701,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             }
 
             $replacements = static fn(): array => [
-                $replacement($prov, 0, FollowupInterval::kept($followupForm, $seriesEventId)),
+                $replacement($prov, 0, FollowupInterval::kept($followupForm, $seriesEventId), AppointmentReason::kept($post, AppointmentReason::enabled(), $seriesEventId)),
             ];
             if ($recurrAffect === 'current') {
                 $seriesSplit->current($seriesEventId, RepeatSeriesSplit::date($post->getString('selected_date')), $replacements);
@@ -697,6 +723,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
                     pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
+                    pc_reason = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_reason, '')), ''),
+                    pc_reason_code = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_reason_code, '')), ''),
                     pc_catid = ?,
                     pc_aid = ?,
                     pc_pid = ?,
@@ -722,6 +750,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         // Before pc_pid changes: assignments run in order. Without the field, the
                         // row's own follow-up stays while the patient does.
                         FollowupInterval::posted($followupForm),
+                        FollowupInterval::postedPatientId($followupForm),
+                        $postedReason?->text,
+                        FollowupInterval::postedPatientId($followupForm),
+                        $postedReason?->codes,
                         FollowupInterval::postedPatientId($followupForm),
                         $_POST['form_category'],
                         $prov,
@@ -1104,6 +1136,12 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
 <?php
 // Shared by both dialogs: which tab is open, the calendar's query for the tab links, and the form's id.
 $newDialog = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false);
+// A patient appointment's Reason field, null when the site doesn't show it.
+$reasonField = $cattype === 0 && AppointmentReason::enabled() ? [
+    'value' => $row['pc_reason'] ?? '',
+    'maxLength' => AppointmentReason::MAX_LENGTH,
+    'choices' => AppointmentReasonList::choices(),
+] : null;
 $appointmentKind = 'patient';
 if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $appointmentKind = 'provider';
@@ -1305,6 +1343,7 @@ $detailsFields = [
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::choices(),
+    'reasonField' => $reasonField,
     ]);
     ?>
 </div>
@@ -1356,6 +1395,7 @@ $detailsFields = [
             'followupInterval' => $row['pc_followup_interval'] ?? null,
             'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
             'followupChoices' => FollowupInterval::choices(),
+            'reasonField' => $reasonField,
         ],
         'beforeActionBar' => $dialogMarkup(static function () use ($eventDispatcher, $row): void {
             $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);

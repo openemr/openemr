@@ -103,6 +103,10 @@
 {# The site can turn off the hover box and drag and drop, each on its own. Without the hover
    box's script the elements keep their title attributes, so the plain tooltips show. #}
 {% if hoverBox|default(false) %}
+{%     if appointmentReason|default(false) %}
+<script src="{{ webroot }}/public/assets/sortablejs/Sortable.min.js?v={{ assetVersion|attr_url }}"></script>
+<script src="{{ webroot }}/library/js/appointmentReasons.js?v={{ assetVersion|attr_url }}"></script>
+{%     endif %}
 <script src="{{ webroot }}/library/js/calendarHoverCard.js?v={{ assetVersion|attr_url }}"></script>
 {% endif %}
 {% if dragDrop|default(false) %}
@@ -330,6 +334,19 @@
         pcHover = pcSetUpHoverCards(document, {
             // The Appointment Follow-ups list the follow-up editor offers (pick or type).
             followupChoices: {{ followupChoices|default([])|js_escape }},
+{%     if appointmentReason|default(false) %}
+            // The Appointment Reasons list, and the wording of the field that picks from it.
+            reasonChoices: {{ reasonChoices|default([])|js_escape }},
+            reasonText: {
+                hint: {{ 'Optional; why the patient is coming. Press Enter after each reason.'|xlj }},
+                moveHint: {{ 'Drag to change the order'|xlj }},
+                remove: {{ 'Remove %s'|xlj }},
+                choose: {{ 'Choose reasons'|xlj }},
+                search: {{ 'Search reasons'|xlj }},
+                noMatch: {{ 'No matches'|xlj }},
+                tooLong: {{ 'The reasons are too long.'|xlj }}
+            },
+{%     endif %}
             labels: {
                 visitList: {{ 'Visit List'|xlj }},
                 order: {{ 'Order #'|xlj }},
@@ -346,6 +363,7 @@
                 phoneHome: {{ 'Home Phone'|xlj }},
                 address: {{ 'Address'|xlj }},
                 patients: {{ 'Patients'|xlj }},
+                reason: {{ 'Reason'|xlj }},
                 comment: {{ 'Comments'|xlj }},
                 followup: {{ 'Follow-up'|xlj }}
             },
@@ -385,6 +403,7 @@
                     unknown_choice: {{ 'That choice is no longer available.'|xlj }},
                     too_long: {{ 'The comment is too long.'|xlj }},
                     too_long_followup: {{ 'The follow-up is too long.'|xlj }},
+                    too_long_reason: {{ 'The reasons are too long.'|xlj }},
                     holiday: {{ 'On this date there is a holiday, use it anyway?'|xlj }},
                     provider_unavailable: {{ 'Provider not available, use it anyway?'|xlj }},
                     slot_taken: {{ 'This appointment slot is already used, use it anyway?'|xlj }},

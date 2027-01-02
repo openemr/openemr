@@ -29,7 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, followup?: string, duration?: string}
+ * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, followup?: string, reason?: string, duration?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -110,6 +110,7 @@ final readonly class CalendarHoverCard
             $heading = in_array($catid, self::TITLED_CATEGORIES, true) && $title !== '' ? $title : $category;
         }
 
+        $fields['reason'] = $kind === 'patient' ? self::string($event['hover_reason'] ?? null) : '';
         $fields['comment'] = self::comment($event);
         $fields['followup'] = $kind === 'patient' ? self::followup($event) : '';
         $fields['repeats'] = self::int($event['recurrtype'] ?? null) > 0 ? xl('Repeating appointment') : '';
@@ -157,6 +158,7 @@ final readonly class CalendarHoverCard
             'room' => self::string($event['hover_room'] ?? null),
         ];
         $fields += self::patientFields($event);
+        $fields['reason'] = self::string($event['hover_reason'] ?? null);
         $fields['comment'] = self::comment($event);
         $fields['followup'] = self::followup($event);
 
@@ -277,6 +279,10 @@ final readonly class CalendarHoverCard
         // A follow-up interval the box doesn't show isn't offered to change either.
         if (self::followupHidden($event)) {
             unset($change['followup']);
+        }
+        // Set only while the box shows reasons (CalendarHoverDetails), '' for none.
+        if (is_string($event['hover_reason'] ?? null)) {
+            $change['reason'] = $event['hover_reason'];
         }
         return $change;
     }

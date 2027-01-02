@@ -29,6 +29,7 @@ require_once "$srcdir/MedEx/API.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
 
 use ESign\SignatureIF;
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
 use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
@@ -302,7 +303,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 
                     <div class="table-responsive">
                     <table class="table table-sm table-bordered">
-                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'today' => date('Y-m-d')]); ?>
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'reasonIsComment' => !AppointmentReason::enabled(), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'today' => date('Y-m-d')]); ?>
                     <tbody>
                     <?php
                     $prev_appt_date_time = "";
@@ -427,7 +428,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         $tracker_id = $appointment['id'];
                         // reason for visit
                         if (OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason')) {
-                            $reason_visit = $appointment['pc_hometext'];
+                            $reason_visit = AppointmentReason::enabled() ? ($appointment['pc_reason'] ?? '') : $appointment['pc_hometext'];
                         }
                         $newarrive = collect_checkin($tracker_id);
                         $newend = collect_checkout($tracker_id);

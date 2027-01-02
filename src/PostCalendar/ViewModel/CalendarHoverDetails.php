@@ -42,6 +42,9 @@ final readonly class CalendarHoverDetails
      * @param bool $withBoxDetails whether the site shows the hover box (gbl_calendar_hover_box):
      *                             without it, nothing is queried, and patient details are still
      *                             taken out for a user who may not see them
+     * @param bool $withReason whether the box shows appointments' reasons (gbl_appt_reason): only
+     *                         then does each event get hover_reason, '' for none, and the box a line
+     *                         for it
      */
     public function __construct(
         ?callable $fetchRecords = null,
@@ -49,6 +52,7 @@ final readonly class CalendarHoverDetails
         private bool $withPatientDetails = true,
         private bool $withFollowupInterval = true,
         private bool $withBoxDetails = true,
+        private bool $withReason = false,
     ) {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
@@ -57,7 +61,7 @@ final readonly class CalendarHoverDetails
     }
 
     /**
-     * The same events, each with hover_room, hover_followup, hover_phone_cell and hover_phone_home where known,
+     * The same events, each with hover_room, hover_followup, hover_reason, hover_phone_cell and hover_phone_home where known,
      * and without patient details or follow-up intervals the box may not show (see the constructor).
      *
      * @param array<string, list<array<string, mixed>>> $eventsByDate the calendar's events by date
@@ -115,6 +119,13 @@ final readonly class CalendarHoverDetails
                     ) {
                         $event['hover_followup'] = $appointment['followup']['text'];
                     }
+                    if ($this->withReason) {
+                        $reason = $appointment['reason'] ?? null;
+                        // No line at all once the appointment is another patient's.
+                        if ($reason === null || $reason['pid'] === (self::positiveInt($event['pid'] ?? null) ?? 0)) {
+                            $event['hover_reason'] = $reason['text'] ?? '';
+                        }
+                    }
                     if (!$this->withFollowupInterval) {
                         $event['hover_followup_hidden'] = true;
                     }
@@ -136,14 +147,14 @@ final readonly class CalendarHoverDetails
      * The follow-up comes with the patient it was read with.
      *
      * @param list<int> $eventIds
-     * @return array<int, array{hover_room?: string, followup?: array{text: string, pid: int}}>
+     * @return array<int, array{hover_room?: string, followup?: array{text: string, pid: int}, reason?: array{text: string, pid: int}}>
      */
     private function appointments(array $eventIds): array
     {
         $rows = ($this->fetchRecords)(
-            'SELECT e.`pc_eid`, e.`pc_pid`, e.`pc_followup_interval`, lo.`title` FROM `openemr_postcalendar_events` AS e'
+            'SELECT e.`pc_eid`, e.`pc_pid`, e.`pc_followup_interval`, e.`pc_reason`, lo.`title` FROM `openemr_postcalendar_events` AS e'
             . " LEFT JOIN `list_options` AS lo ON lo.`list_id` = 'patient_flow_board_rooms' AND lo.`option_id` = e.`pc_room` AND e.`pc_room` <> ''"
-            . " WHERE (lo.`title` <> '' OR e.`pc_followup_interval` <> '') AND e.`pc_eid` IN (" . self::placeholders($eventIds) . ')',
+            . " WHERE (lo.`title` <> '' OR e.`pc_followup_interval` <> '' OR e.`pc_reason` <> '') AND e.`pc_eid` IN (" . self::placeholders($eventIds) . ')',
             $eventIds
         );
         $appointments = [];
@@ -161,6 +172,13 @@ final readonly class CalendarHoverDetails
             if ($this->withFollowupInterval && is_string($interval) && $interval !== '') {
                 $details['followup'] = [
                     'text' => $interval,
+                    'pid' => self::positiveInt($row['pc_pid'] ?? null) ?? 0,
+                ];
+            }
+            $reason = $row['pc_reason'] ?? null;
+            if ($this->withReason && is_string($reason) && $reason !== '') {
+                $details['reason'] = [
+                    'text' => $reason,
                     'pid' => self::positiveInt($row['pc_pid'] ?? null) ?? 0,
                 ];
             }

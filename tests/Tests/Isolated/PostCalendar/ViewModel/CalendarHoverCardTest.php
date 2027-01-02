@@ -370,6 +370,27 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertArrayNotHasKey('followup', $patient['change'] ?? []);
     }
 
+    public function testReasonsAreALineOnlyWhenTheyWereLoaded(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+
+        $with = self::appointment(['hover_reason' => 'Fever; Cough']);
+        foreach ([$cards->forEvent($with, self::SHOWN), $cards->forVisitListPatient($with, $entry, 'List', self::SHOWN)] as $card) {
+            $this->assertSame('Fever; Cough', $card['fields']['reason'] ?? null);
+            $this->assertSame('Fever; Cough', $card['change']['reason'] ?? null);
+        }
+
+        // None yet: nothing to show, but it can be given one.
+        $none = $cards->forEvent(self::appointment(['hover_reason' => '']), self::SHOWN);
+        $this->assertArrayNotHasKey('reason', $none['fields']);
+        $this->assertSame('', $none['change']['reason'] ?? null);
+
+        $off = $cards->forEvent(self::appointment(), self::SHOWN);
+        $this->assertArrayNotHasKey('reason', $off['fields']);
+        $this->assertArrayNotHasKey('reason', $off['change'] ?? []);
+    }
+
     public function testOnlyASinglePatientAppointmentOffersReschedule(): void
     {
         $cards = new CalendarHoverCard(self::STATUSES, false);

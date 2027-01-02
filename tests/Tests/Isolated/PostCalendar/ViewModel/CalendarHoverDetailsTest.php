@@ -112,6 +112,23 @@ final class CalendarHoverDetailsTest extends TestCase
         ], $result['2026-03-09']);
     }
 
+    public function testReasonsAreAddedOnlyWhenTheBoxShowsThem(): void
+    {
+        $fetch = static fn(string $sql, array $binds): array => str_contains($sql, 'list_options') ? [
+            ['pc_eid' => '70', 'pc_pid' => '12', 'title' => null, 'pc_reason' => 'Fever; Cough'],
+            ['pc_eid' => '71', 'pc_pid' => '13', 'title' => null, 'pc_reason' => 'Cough'],
+        ] : [];
+        $translate = static fn(string $title): string => $title;
+        // 71 has been given to another patient since; 72 has no reason.
+        $events = ['2026-03-09' => [['eid' => '70', 'pid' => '12'], ['eid' => '71', 'pid' => '12'], ['eid' => '72', 'pid' => '12']]];
+
+        $this->assertSame(
+            ['2026-03-09' => [['eid' => '70', 'pid' => '12', 'hover_reason' => 'Fever; Cough'], ['eid' => '71', 'pid' => '12'], ['eid' => '72', 'pid' => '12', 'hover_reason' => '']]],
+            (new CalendarHoverDetails($fetch, $translate, withReason: true))->attach($events)
+        );
+        $this->assertSame($events, (new CalendarHoverDetails($fetch, $translate))->attach($events));
+    }
+
     public function testWithoutDemographicsAccessNoPhonesAndNoBirthDateAgeOrAddress(): void
     {
         $queries = [];

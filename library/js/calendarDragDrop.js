@@ -329,7 +329,7 @@ function pcDragIsHome(source, target) {
  *     moving to another date or provider), resolving to {saved, reason, confirm}
  *     ({allowed: true} for a check that would save);
  *   moved(): redraw the calendar after a save (may return a promise);
- *   hideHover(): close the hover box;
+ *   hideHover(): close the hover box, unless a line in it is being changed;
  *   text: {toList, ask, move, moving, moved, undo, undoMove, undone, anyway, cancel, close,
  *          failed: {reason: text}, failedOther, failedUndo}
  * Returns {cancel, closeMessage}: cancel a drag under way, and close the message after a move.

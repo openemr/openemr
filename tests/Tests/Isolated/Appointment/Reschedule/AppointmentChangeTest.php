@@ -50,6 +50,8 @@ final class AppointmentChangeTest extends TestCase
             'follow-up interval' => [ChangeField::FollowupInterval, '4 wks', 'r/s 2 wks of 5 wks'],
             'a cleared follow-up interval' => [ChangeField::FollowupInterval, '4 wks', ''],
             'a follow-up interval as long as may be' => [ChangeField::FollowupInterval, '4 wks', str_repeat('é', 64)],
+            'the reasons' => [ChangeField::Reason, 'Fever; Cough', 'Cough; Fever'],
+            'cleared reasons' => [ChangeField::Reason, 'Fever; Cough', ''],
             'a cleared comment' => [ChangeField::Comment, 'Call first', ''],
         ];
     }
@@ -191,6 +193,10 @@ final class AppointmentChangeTest extends TestCase
             'a comment too long' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', str_repeat('a', 1001), RescheduleResult::TooLong],
             'a follow-up interval changed since' => [FakeRescheduleStore::single(), ChangeField::FollowupInterval, '5 wks', '6 wks', RescheduleResult::Changed],
             'a follow-up interval too long' => [FakeRescheduleStore::single(), ChangeField::FollowupInterval, '4 wks', str_repeat('a', 65), RescheduleResult::TooLong],
+            'the same reasons, but for spaces and a repeat' => [FakeRescheduleStore::single(), ChangeField::Reason, 'Fever; Cough', ' Fever;Cough ;fever', RescheduleResult::Unchanged],
+            'reasons changed since' => [FakeRescheduleStore::single(), ChangeField::Reason, 'Fever', 'Cough', RescheduleResult::Changed],
+            'reasons too long' => [FakeRescheduleStore::single(), ChangeField::Reason, 'Fever; Cough', str_repeat('a', 256), RescheduleResult::TooLong],
+            'reasons whose codes are too long' => [FakeRescheduleStore::single(), ChangeField::Reason, 'Fever; Cough', 'Long code', RescheduleResult::TooLong],
             "a block's follow-up interval" => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::FollowupInterval, '4 wks', '5 wks', RescheduleResult::NotChangeable],
             'the comment of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::Repeating],
             'the place of a patient on no list' => [FakeRescheduleStore::single(), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],

@@ -24,6 +24,7 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcdir . '/appointments.inc.php');
 require_once($srcdir . '/options.inc.php');
 
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -180,6 +181,11 @@ function doSubs($s)
             $DOS = substr((string) $enrow['date'], 0, 10);
             // Prefer appointment comment if one is present.
             $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($patientid)]);
+            if (AppointmentReason::enabled()) {
+                // Then the comment is not a reason, so it is not looked for.
+                $cc = AppointmentReason::chiefComplaint($cc, $evlist, $pid);
+                $evlist = [];
+            }
             foreach ($evlist as $tmp) {
                 if ($tmp['pc_pid'] == $pid && !empty($tmp['pc_hometext'])) {
                     $cc = $tmp['pc_hometext'];

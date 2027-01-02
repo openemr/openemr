@@ -621,9 +621,11 @@ function writeOptionLine($option_id, string $title, $seq, $default, $value, $map
         attr($codes) . "' onclick='select_clin_term_code(this)' size='25' maxlength='255' class='optin form-control form-control-sm' />";
     echo "</td>\n";
 
-    if (str_ends_with((string) $list_id, '_issue_list')) {
+    // An appointment reason's group is the heading it is under in the appointment's Reason menu.
+    [$subtypeList, $subtypeTitle] = $list_id === 'appt_reasons' ? ['appt_reason_groups', 'Group'] : ['issue_subtypes', 'Subtype'];
+    if (str_ends_with((string) $list_id, '_issue_list') || $list_id === 'appt_reasons') {
         echo "  <td>";
-        echo generate_select_list("opt[$opt_line_no][subtype]", 'issue_subtypes', $subtype, 'Subtype', ' ', 'optin');
+        echo generate_select_list("opt[$opt_line_no][subtype]", $subtypeList, $subtype, $subtypeTitle, ' ', 'optin');
         echo "</td>\n";
     }
     if (preg_match('/Eye_QP_/', (string) $list_id)) {
@@ -1479,8 +1481,8 @@ function writeITLine($it_array): void
 
                     <th><?php echo xlt('Code(s)'); ?></th>
                     <?php
-                    if (str_ends_with((string) $list_id, '_issue_list')) { ?>
-                        <th><?php echo xlt('Subtype'); ?></th>
+                    if (str_ends_with((string) $list_id, '_issue_list') || $list_id === 'appt_reasons') { ?>
+                        <th><?php echo $list_id === 'appt_reasons' ? xlt('Group') : xlt('Subtype'); ?></th>
                         <?php
                     }
                 endif; // end not fee sheet ?>

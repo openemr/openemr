@@ -42,7 +42,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->schedule = new FakeScheduleCheck();
     }
 
-    private function endpoint(bool $followupIntervalShown = true, bool $hoverBoxOn = true, bool $dragDropOn = true): RescheduleEndpoint
+    private function endpoint(bool $followupIntervalShown = true, bool $hoverBoxOn = true, bool $dragDropOn = true, bool $reasonShown = true): RescheduleEndpoint
     {
         $announced = [];
         [$reschedule, $change, $move] = $this->schedule->services($this->store, $announced, $this->today);
@@ -54,7 +54,8 @@ final class RescheduleEndpointTest extends TestCase
             $this->mayOverride,
             $followupIntervalShown,
             $hoverBoxOn,
-            $dragDropOn
+            $dragDropOn,
+            $reasonShown
         );
     }
 
@@ -334,6 +335,19 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['order 60 >1 visitList'], $this->store->moves);
+    }
+
+    public function testReasonsAreNotChangedWhileTheBoxDoesNotShowThem(): void
+    {
+        $change = ['field' => 'reason', 'expect' => 'Fever; Cough', 'value' => 'Cough'];
+
+        $hidden = $this->endpoint(reasonShown: false)->respond(self::postChange($change));
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $hidden->getStatusCode());
+        $this->assertSame([], $this->store->moves);
+
+        $shown = $this->endpoint()->respond(self::postChange($change));
+        $this->assertSame(Response::HTTP_OK, $shown->getStatusCode());
+        $this->assertSame(['reason 60 Fever; Cough>Cough'], $this->store->moves);
     }
 
     public function testATooLongCommentIsRefused(): void

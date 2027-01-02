@@ -197,6 +197,8 @@
  }
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
+<script src="/public/assets/sortablejs/Sortable.min.js?v=82"></script>
+<script src="/library/js/appointmentReasons.js?v=82"></script>
 <script src="/library/js/calendarHoverCard.js?v=82"></script>
 <link rel="stylesheet" href="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v=82">
 <script src="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v=82"></script>
@@ -412,6 +414,17 @@
         pcHover = pcSetUpHoverCards(document, {
             // The Appointment Follow-ups list the follow-up editor offers (pick or type).
             followupChoices: [],
+            // The Appointment Reasons list, and the wording of the field that picks from it.
+            reasonChoices: [{"title":"Fever","code":"386661006","group":"General"}],
+            reasonText: {
+                hint: "Optional; why the patient is coming. Press Enter after each reason.",
+                moveHint: "Drag to change the order",
+                remove: "Remove %s",
+                choose: "Choose reasons",
+                search: "Search reasons",
+                noMatch: "No matches",
+                tooLong: "The reasons are too long."
+            },
             labels: {
                 visitList: "Visit List",
                 order: "Order #",
@@ -428,6 +441,7 @@
                 phoneHome: "Home Phone",
                 address: "Address",
                 patients: "Patients",
+                reason: "Reason",
                 comment: "Comments",
                 followup: "Follow-up"
             },
@@ -467,6 +481,7 @@
                     unknown_choice: "That choice is no longer available.",
                     too_long: "The comment is too long.",
                     too_long_followup: "The follow-up is too long.",
+                    too_long_reason: "The reasons are too long.",
                     holiday: "On this date there is a holiday, use it anyway?",
                     provider_unavailable: "Provider not available, use it anyway?",
                     slot_taken: "This appointment slot is already used, use it anyway?",

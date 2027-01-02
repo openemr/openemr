@@ -29,6 +29,8 @@ final readonly class FlowBoardAppointment
      * @param bool   $visitList pc_visit_list: a patient on a provider's Visit List
      * @param bool   $providerGroup pc_multiple: one of the copies of an appointment with
      *                              several providers, kept as a set by the appointment dialog
+     * @param string $reason    pc_hometext, the comment
+     * @param string $appointmentReason pc_reason, '' for none
      */
     public function __construct(
         public int $eventId,
@@ -45,6 +47,7 @@ final readonly class FlowBoardAppointment
         public int $billingFacilityId,
         public bool $visitList = false,
         public bool $providerGroup = false,
+        public string $appointmentReason = '',
     ) {
     }
 
@@ -68,6 +71,7 @@ final readonly class FlowBoardAppointment
             $this->billingFacilityId,
             $this->visitList,
             $this->providerGroup,
+            $this->appointmentReason,
         );
     }
 
@@ -107,6 +111,7 @@ final readonly class FlowBoardAppointment
             self::int($row['pc_billing_location'] ?? null),
             self::int($row['pc_visit_list'] ?? null) === 1,
             self::int($row['pc_multiple'] ?? null) > 0,
+            self::string($row['pc_reason'] ?? null),
         );
     }
 

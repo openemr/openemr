@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Encounter;
 
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -33,8 +34,6 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ArrivalEncounterCreator
 {
-    private const DEFAULT_REASON = 'Please indicate visit reason';
-
     private EncounterService $encounterService;
     private LoggerInterface $logger;
 
@@ -47,7 +46,10 @@ final readonly class ArrivalEncounterCreator
     /**
      * Takes what todaysEncounterCheck() is given, as its callers pass it (request and appointment values).
      *
+     * @param mixed $reason the appointment's comment
      * @param mixed $provider the provider id, or a list whose first entry is
+     * @param mixed $appointmentReason the appointment's reasons (pc_reason), used in place of the comment while
+     *                                 Show Appointment Reason is on
      *
      * @return int the new encounter number, or 0 when it couldn't be created
      */
@@ -59,6 +61,7 @@ final readonly class ArrivalEncounterCreator
         mixed $billingFacilityId,
         mixed $provider,
         mixed $categoryId,
+        mixed $appointmentReason = null,
     ): int {
         $pid = self::idOrZero($patientId);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -80,7 +83,7 @@ final readonly class ArrivalEncounterCreator
             'pc_catid' => self::idOrZero($categoryId),
             'class_code' => EncounterService::DEFAULT_CLASS_CODE,
             'date' => (is_string($date) && $date !== '') ? $date : date('Y-m-d'),
-            'reason' => $this->reason($reason),
+            'reason' => $this->reason($reason, $appointmentReason),
             'facility_id' => $visitFacilityId,
             'billing_facility' => self::idOrZero($billingFacilityId) ?: $userFacilityId,
             'provider_id' => self::idOrZero(is_array($provider) ? ($provider[0] ?? null) : $provider),
@@ -115,16 +118,20 @@ final readonly class ArrivalEncounterCreator
         return self::idOrZero($record['encounter'] ?? null);
     }
 
-    private function reason(mixed $reason): string
+    private function reason(mixed $reason, mixed $appointmentReason): string
     {
+        // Prevent Appointment Comment as Visit Reason is about the comment, which isn't used here.
+        if (AppointmentReason::enabled()) {
+            return AppointmentReason::forEncounter($appointmentReason);
+        }
         if (OEGlobalsBag::getInstance()->getBoolean('auto_create_prevent_reason')) {
-            return self::DEFAULT_REASON;
+            return AppointmentReason::DEFAULT_VISIT_REASON;
         }
         // '' and '0' have always fallen back to the default, as falsy values.
         if (is_string($reason) && $reason !== '' && $reason !== '0') {
             return $reason;
         }
-        return xl(self::DEFAULT_REASON);
+        return xl(AppointmentReason::DEFAULT_VISIT_REASON);
     }
 
     /**
