@@ -30,6 +30,12 @@ final class IssueTypeRegistry
     /** @var array<string, array{string, string, string, mixed, mixed, mixed}>|null */
     private static ?array $types = null;
 
+    /** @var array<string, array<string, string>> */
+    private static array $acoSpecsByCategory = [];
+
+    /** @var array<string, string>|null */
+    private static ?array $acoSpecsAnyCategory = null;
+
     /**
      * @return array<string, string>
      */
@@ -115,6 +121,63 @@ final class IssueTypeRegistry
         OEGlobalsBag::getInstance()->set('ISSUE_TYPES', $types);
 
         return $types;
+    }
+
+    /**
+     * Look up the configured aco_spec for an issue type in the current category,
+     * including deactivated issue types so existing issues keep their ACL guard.
+     */
+    public static function acoSpecForType(string $type): ?string
+    {
+        $key = strtolower(trim($type));
+        if ($key === '') {
+            return null;
+        }
+        $category = self::currentCategory();
+        if (!isset(self::$acoSpecsByCategory[$category])) {
+            $specs = [];
+            $rows = QueryUtils::fetchRecords(
+                "SELECT `type`, `aco_spec` FROM `issue_types` WHERE `category` = ?",
+                [$category]
+            );
+            foreach ($rows as $row) {
+                $rowType = is_string($row['type'] ?? null) ? strtolower(trim($row['type'])) : '';
+                if ($rowType === '') {
+                    continue;
+                }
+                $acoSpec = is_string($row['aco_spec'] ?? null) ? trim($row['aco_spec']) : '';
+                $specs[$rowType] = $acoSpec;
+            }
+            self::$acoSpecsByCategory[$category] = $specs;
+        }
+        if (array_key_exists($key, self::$acoSpecsByCategory[$category])) {
+            $spec = self::$acoSpecsByCategory[$category][$key];
+            return $spec !== '' ? $spec : null;
+        }
+        // Fallback across other categories so switching categories cannot bypass an issue type's aco_spec.
+        if (self::$acoSpecsAnyCategory === null) {
+            $any = [];
+            $rows = QueryUtils::fetchRecords(
+                "SELECT `type`, `aco_spec` FROM `issue_types` WHERE `aco_spec` IS NOT NULL AND `aco_spec` != ''"
+            );
+            foreach ($rows as $row) {
+                $rowType = is_string($row['type'] ?? null) ? strtolower(trim($row['type'])) : '';
+                $acoSpec = is_string($row['aco_spec'] ?? null) ? trim($row['aco_spec']) : '';
+                if ($rowType !== '' && $acoSpec !== '' && !isset($any[$rowType])) {
+                    $any[$rowType] = $acoSpec;
+                }
+            }
+            self::$acoSpecsAnyCategory = $any;
+        }
+        return self::$acoSpecsAnyCategory[$key] ?? null;
+    }
+
+    public static function reset(): void
+    {
+        self::$categories = null;
+        self::$types = null;
+        self::$acoSpecsByCategory = [];
+        self::$acoSpecsAnyCategory = null;
     }
 
     /**

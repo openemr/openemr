@@ -24,6 +24,8 @@ $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -31,6 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientReport\PatientReportEvent;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\DirectEncounterSensitivityLookup;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
@@ -298,6 +301,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         "ORDER BY type, begdate", [$pid]);
                                         $lasttype = "";
                                         while ($prow = sqlFetchArray($pres)) {
+                                            $issueType = is_string($prow['type'] ?? null) ? $prow['type'] : '';
+                                            if (!AclMain::aclCheckIssue($issueType)) {
+                                                continue;
+                                            }
                                             if ($lasttype != $prow['type']) {
                                                 $lasttype = $prow['type'];
 
@@ -355,6 +362,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     } else { ?>
                                         <?php
                                         $isfirst = 1;
+                                        $reportSensitivityGuard = new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
+                                        $lbfAcoByFormdir = [];
                                         $res = sqlStatement("SELECT forms.encounter, forms.form_id, forms.form_name, " .
                                         "forms.formdir, forms.date AS fdate, form_encounter.date " .
                                         ",form_encounter.reason " .
@@ -371,6 +380,33 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
 
                                         while ($result = sqlFetchArray($res)) {
+                                            $listedFormdir = is_string($result['formdir'] ?? null) ? $result['formdir'] : '';
+                                            if (str_starts_with($listedFormdir, 'LBF')) {
+                                                if (!array_key_exists($listedFormdir, $lbfAcoByFormdir)) {
+                                                    $lbfAcoByFormdir[$listedFormdir] = QueryUtils::querySingleRow(
+                                                        "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                                        [$listedFormdir]
+                                                    );
+                                                }
+                                                $lbfAco = $lbfAcoByFormdir[$listedFormdir];
+                                                $lbfAcoSpec = is_array($lbfAco) && is_string($lbfAco['grp_aco_spec'] ?? null) ? $lbfAco['grp_aco_spec'] : '';
+                                                if ($lbfAcoSpec !== '' && !AclMain::aclCheckAcoSpec($lbfAcoSpec)) {
+                                                    continue;
+                                                }
+                                            } elseif ($result["form_name"] != "New Patient Encounter" && !AclMain::aclCheckForm($listedFormdir)) {
+                                                continue;
+                                            }
+                                            // A procedure order form names the procedures and the order date.
+                                            // The Procedures section lists those only with patients/med.
+                                            if ($listedFormdir === 'procedure_order' && !$auth_med) {
+                                                continue;
+                                            }
+                                            $listedEncounter = $result['encounter'] ?? null;
+                                            $listedEncounterId = is_numeric($listedEncounter) ? (int) $listedEncounter : 0;
+                                            $listedPid = is_numeric($pid) ? (int) $pid : 0;
+                                            if (!$reportSensitivityGuard->mayOpen($listedPid, $listedEncounterId)) {
+                                                continue;
+                                            }
                                             if ($result["form_name"] == "New Patient Encounter") {
                                                 if ($isfirst == 0) {
                                                     foreach ($registry_form_name as $var) {
@@ -487,8 +523,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     <td class='text'><?php echo xlt('Order Descriptions'); ?></td>
                                 </tr>
                                 <?php
-                                $res = sqlStatement(
-                                    "SELECT po.procedure_order_id, po.date_ordered, fe.date " .
+                                $procedureSensitivityGuard = ($reportSensitivityGuard ?? null) instanceof EncounterSensitivityGuard
+                                    ? $reportSensitivityGuard
+                                    : new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
+                                // The order report needs patients/med, and the order form needs its registry permission.
+                                $listProcedureOrders = $auth_med && AclMain::aclCheckForm('procedure_order');
+                                $res = $listProcedureOrders ? sqlStatement(
+                                    "SELECT po.procedure_order_id, po.date_ordered, po.encounter_id, fe.date " .
                                     "FROM procedure_order AS po " .
                                     "LEFT JOIN forms AS f ON f.pid = po.patient_id AND f.formdir = 'procedure_order' AND " .
                                     "f.form_id = po.procedure_order_id AND f.deleted = 0 " .
@@ -496,9 +537,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     "WHERE po.patient_id = ? " .
                                     "ORDER BY po.date_ordered DESC, po.procedure_order_id DESC",
                                     [$pid]
-                                );
+                                ) : false;
                                 while ($row = sqlFetchArray($res)) {
                                     $poid = $row['procedure_order_id'];
+                                    $orderEncounter = $row['encounter_id'] ?? null;
+                                    $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
+                                    $listedPid = is_numeric($pid) ? (int) $pid : 0;
+                                    if ($orderEncounterId > 0 && !$procedureSensitivityGuard->mayOpen($listedPid, $orderEncounterId)) {
+                                        continue;
+                                    }
                                     echo " <tr>\n";
                                     echo "  <td class='text text-center'>" .
                                     "<input type='checkbox' name='procedures[]' value='" . attr($poid) . "' />&nbsp;&nbsp;</td>\n";
@@ -542,16 +589,35 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if ($db->ErrorMsg()) {
                             echo $db->ErrorMsg();
                         }
-                        while ($result && !$result->EOF) {
-                            if (empty($result->fields['aco_spec']) || AclMain::aclCheckAcoSpec($result->fields['aco_spec'])) {
-                                echo "<li class='font-weight-bold'>";
-                                echo '<input type="checkbox" name="documents[]" value="' .
-                                attr($result->fields['id']) . '">';
-                                echo '&nbsp;&nbsp;<i>' .  text(xl_document_category($result->fields['name'])) . "</i>";
-                                echo '&nbsp;&nbsp;' . xlt('Name') . ': <i>' . text($result->fields['document_name']) . '-' . text($result->fields['id']) . "</i>";
-                                echo '</li>';
-                            }
+                        // The query returns one row per category. A document is listed once,
+                        // and only when every assigned category allows access.
+                        $documentRows = [];
+                        $deniedDocuments = [];
+                        while ($result instanceof \ADORecordSet && !$result->EOF) {
+                            $documentFields = $result->fields;
                             $result->MoveNext();
+                            if (!is_array($documentFields)) {
+                                continue;
+                            }
+                            $documentKey = $documentFields['id'] ?? null;
+                            if (!is_int($documentKey) && !is_string($documentKey)) {
+                                continue;
+                            }
+                            $documentRows[$documentKey] ??= $documentFields;
+                            if (!empty($documentFields['aco_spec']) && !AclMain::aclCheckAcoSpec($documentFields['aco_spec'])) {
+                                $deniedDocuments[$documentKey] = true;
+                            }
+                        }
+                        foreach ($documentRows as $documentKey => $documentFields) {
+                            if (isset($deniedDocuments[$documentKey])) {
+                                continue;
+                            }
+                            echo "<li class='font-weight-bold'>";
+                            echo '<input type="checkbox" name="documents[]" value="' .
+                            attr($documentFields['id']) . '">';
+                            echo '&nbsp;&nbsp;<i>' .  text(xl_document_category($documentFields['name'])) . "</i>";
+                            echo '&nbsp;&nbsp;' . xlt('Name') . ': <i>' . text($documentFields['document_name']) . '-' . text($documentFields['id']) . "</i>";
+                            echo '</li>';
                         }
                         ?>
                     </ul>

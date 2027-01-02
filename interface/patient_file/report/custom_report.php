@@ -18,6 +18,7 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
+$patientId = is_numeric($pid) ? (int) $pid : 0;
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
 require_once $srcdir . '/ESign/Api.php';
@@ -25,11 +26,14 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/
 require_once($srcdir . "/appointments.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 
+use Composer\Pcre\Preg;
 use ESign\Api;
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Http\QueryString;
@@ -42,6 +46,7 @@ use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\DirectEncounterSensitivityLookup;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\Filesystem\Filesystem;
@@ -54,6 +59,7 @@ if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
 }
 
 $facilityService = new FacilityService();
+$sensitivityGuard = new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
 
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 /** @var array<string, mixed> $insurance_data_array */
@@ -246,23 +252,68 @@ function getContent()
                                 }
 
                                 if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
-                                    preg_match('/^(.*)_(\d+)$/', (string) $key_search, $res_search);
-                                    $form_id_arr[] = add_escape_custom($res_search[2] ?? '');
-                                    $form_dir_arr[] = add_escape_custom($res_search[1] ?? '');
+                                    $formMatch = [];
+                                    if (Preg::isMatch('/^(.*)_(\d+)$/', (string) $key_search, $formMatch)) {
+                                        $form_id_arr[] = $formMatch[2];
+                                        $form_dir_arr[] = $formMatch[1];
+                                    }
                                 }
                             }
 
-                            if (count($form_id_arr) > 0) {
-                                $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
-                                $arr = sqlStatement($query);
-                                echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
-                                while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
-                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
-                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
-                                }
-                                echo "</select>";
+                            $rows = [];
+                            if ($patientId > 0 && $form_id_arr !== []) {
+                                $rows = QueryUtils::fetchRecords(
+                                    'SELECT DISTINCT form_name, formdir, encounter FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ('
+                                    . implode(', ', array_fill(0, count($form_id_arr), '?'))
+                                    . ') AND formdir IN ('
+                                    . implode(', ', array_fill(0, count($form_dir_arr), '?'))
+                                    . ')',
+                                    array_merge([$patientId], $form_id_arr, $form_dir_arr)
+                                );
+                                $rows = array_values(array_filter(
+                                    $rows,
+                                    static function (array $row) use ($patientId, $sensitivityGuard, $auth_med): bool {
+                                        $directory = is_string($row['formdir'] ?? null) ? $row['formdir'] : '';
+                                        // A procedure order form name holds the procedure names and the order date.
+                                        if ($directory === 'procedure_order' && !$auth_med) {
+                                            return false;
+                                        }
+                                        if (str_starts_with($directory, 'LBF')) {
+                                            $lbfAco = QueryUtils::fetchSingleValue(
+                                                "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                                'grp_aco_spec',
+                                                [$directory]
+                                            );
+                                            if (is_string($lbfAco) && $lbfAco !== '' && !AclMain::aclCheckAcoSpec($lbfAco)) {
+                                                return false;
+                                            }
+                                        } elseif ($directory !== 'newpatient' && !AclMain::aclCheckForm($directory)) {
+                                            return false;
+                                        }
+                                        // Forms saved outside an encounter, such as portal questionnaires, use encounter 0.
+                                        $encounter = $row['encounter'] ?? null;
+                                        if (!is_numeric($encounter)) {
+                                            return false;
+                                        }
+                                        return $sensitivityGuard->mayOpen($patientId, (int) $encounter);
+                                    }
+                                ));
                             }
+                            echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
+                            $seenSearchForms = [];
+                            foreach ($rows as $res_forms_ids) {
+                                $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                // The query also returns the encounter, so one form type
+                                // used in several encounters comes back once per encounter.
+                                $searchKey = $directory . "\0" . ($storedName ?? '');
+                                if (isset($seenSearchForms[$searchKey])) {
+                                    continue;
+                                }
+                                $seenSearchForms[$searchKey] = true;
+                                echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
+                            }
+                            echo "</select>";
                             ?>
                         </div>
                         <div class="col-md">
@@ -392,7 +443,11 @@ function getContent()
                             $copays = 0.00;
                             foreach ($ar['newpatient'] as $be) {
                                 $ta = explode(":", (string) $be);
-                                $billing = getPatientBillingEncounter($pid, $ta[1]);
+                                $billingEncounter = isset($ta[1]) && ctype_digit($ta[1]) ? (int) $ta[1] : 0;
+                                if ($billingEncounter <= 0 || !$sensitivityGuard->mayOpen($patientId, $billingEncounter)) {
+                                    continue;
+                                }
+                                $billing = getPatientBillingEncounter($pid, $billingEncounter);
                                 $billings[] = $billing;
                                 foreach ($billing as $b) {
                                     echo "<tr>\n";
@@ -418,7 +473,7 @@ function getContent()
                             echo "<pre>";
                             echo "</pre>";
                         } else {
-                            printPatientBilling($pid);
+                            printPatientBilling($pid, $sensitivityGuard);
                         }
 
                         echo "</div>\n"; // end of billing DIV
@@ -486,6 +541,9 @@ function getContent()
                     // Documents is an array of checkboxes whose values are document IDs.
                     //
                     if ($key == "documents") {
+                        if ($patientId <= 0 || !is_array($val)) {
+                            continue;
+                        }
                         echo "<hr />";
                         echo "<div class='text documents'>";
                         foreach ($val as $valvalue) {
@@ -495,6 +553,14 @@ function getContent()
                             }
 
                             $d = new Document($document_id);
+                            $foreignRaw = $d->get_foreign_id();
+                            $foreignId = is_int($foreignRaw) ? $foreignRaw : null;
+                            if ($foreignId === null && is_string($foreignRaw) && ctype_digit($foreignRaw)) {
+                                $foreignId = (int) $foreignRaw;
+                            }
+                            if ($foreignId !== $patientId || $d->is_deleted() || !$d->can_access()) {
+                                continue;
+                            }
                             $fname = basename((string) $d->get_name());
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
                             // Go by what the file is, not what it is named. Only the PDF render reads the
@@ -540,14 +606,14 @@ function getContent()
                                     // mPDF parser and not the browser.
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
                                     $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                     file_put_contents($from_file_tmp_web_name, $fileTemp);
                                     echo "<img src='$from_file_tmp_web_name'";
                                     // Flag images with excessive width for possible stylesheet action.
                                     $asize = getimagesize($from_file_tmp_web_name);
-                                    if ($asize[0] > 750) {
+                                    if (is_array($asize) && $asize[0] > 750) {
                                         echo " class='bigimage'";
                                     }
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
@@ -571,7 +637,7 @@ function getContent()
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
                                         $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
@@ -609,7 +675,7 @@ function getContent()
                                     echo "<pre>";
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $textTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $textTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                     echo text($textTemp);
                                     echo "</pre>";
                                 } else {
@@ -617,7 +683,7 @@ function getContent()
                                         // OK to link to the image file because it will be accessed by the mPDF parser and not the browser.
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, false, true, true);
+                                        $fileTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, false, true, true);
                                         // tmp file in ../documents/temp since need to be available via webroot
                                         $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                         file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -636,20 +702,83 @@ function getContent()
                         } // end Documents loop
                         echo "</div>";
                     } elseif ($key == "procedures") { // Procedures is an array of checkboxes whose values are procedure order IDs.
-                        if ($auth_med) {
+                        // generate_order_report() checks patients/med, and the order form needs its registry permission.
+                        if ($auth_med && AclMain::aclCheckForm('procedure_order') && $patientId > 0 && is_array($val)) {
                             echo "<hr />";
                             echo "<div class='text documents'>";
                             foreach ($val as $poid) {
+                                if (!is_int($poid) && (!is_string($poid) || !ctype_digit($poid))) {
+                                    continue;
+                                }
+                                $orderId = (int) $poid;
+                                if ($orderId <= 0) {
+                                    continue;
+                                }
+                                $ownedOrder = QueryUtils::querySingleRow(
+                                    "SELECT encounter_id FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?",
+                                    [$orderId, $patientId]
+                                );
+                                if (!is_array($ownedOrder)) {
+                                    continue;
+                                }
+                                $orderEncounter = $ownedOrder['encounter_id'] ?? null;
+                                $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
+                                if ($orderEncounterId > 0 && !$sensitivityGuard->mayOpen($patientId, $orderEncounterId)) {
+                                    continue;
+                                }
                                 if (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
                                     echo '<h4>' . xlt('Procedure Order') . ':</h4>';
                                     echo "<br />\n";
-                                    generate_order_report($poid, false, !$PDF_OUTPUT);
+                                    generate_order_report($orderId, false, !$PDF_OUTPUT);
                                     echo "<br />\n";
                                 }
                             }
                             echo "</div>";
                         }
                     } elseif (str_starts_with((string) $key, "issue_")) {
+                        if (!$auth_med || $patientId <= 0) {
+                            continue;
+                        }
+                        $issueMatch = [];
+                        if (!Preg::isMatch('/^issue_(\d+)$/', (string) $key, $issueMatch)) {
+                            continue;
+                        }
+                        $rowid = $issueMatch[1];
+                        $irow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT
+                                lists.type,
+                                lists.title,
+                                lists.comments,
+                                lists.diagnosis,
+                                lists.udi_data,
+                                medications.drug_dosage_instructions
+                            FROM
+                                lists
+                            LEFT JOIN (
+                                SELECT
+                                    id AS lists_medication_id,
+                                    list_id,
+                                    drug_dosage_instructions
+                                FROM
+                                    lists_medication
+                            ) medications ON medications.list_id = lists.id
+                            WHERE
+                                lists.id = ?
+                                AND lists.pid = ?
+                            SQL,
+                            [$rowid, $patientId]
+                        );
+                        if (!is_array($irow)) {
+                            continue;
+                        }
+                        // The Issues screen hides a type whose aco_spec the user lacks.
+                        // patients/med alone does not grant a type with its own permission.
+                        $issueType = is_string($irow['type'] ?? null) ? $irow['type'] : '';
+                        if (!AclMain::aclCheckIssue($issueType)) {
+                            continue;
+                        }
+
                         // display patient Issues
                         if ($first_issue) {
                             $prevIssueType = 'asdf1234!@#$'; // random junk so as to not match anything
@@ -658,17 +787,10 @@ function getContent()
                             echo "<h4>" . xlt("Issues") . "</h4>";
                         }
 
-                        preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
-                        $rowid = $res[2];
-                        $irow = sqlQuery("SELECT lists.type, lists.title, lists.comments, lists.diagnosis, " .
-                            "lists.udi_data, medications.drug_dosage_instructions FROM lists LEFT JOIN " .
-                            "( SELECT id AS lists_medication_id, list_id, drug_dosage_instructions " .
-                            "FROM lists_medication ) medications ON medications.list_id = id " .
-                            "WHERE id = ?", [$rowid]);
                         $diagnosis = $irow['diagnosis'];
                         if ($prevIssueType != $irow['type']) {
                             // output a header for each Issue Type we encounter
-                            $disptype = $ISSUE_TYPES[$irow['type']][0];
+                            $disptype = $ISSUE_TYPES[$irow['type']][0] ?? '';
                             echo "<div class='issue_type font-weight-bold'><h5>" . text($disptype) . ":</h5></div>\n";
                             $prevIssueType = $irow['type'];
                         }
@@ -718,10 +840,50 @@ function getContent()
                         // display encounter forms, encoded as a POST variable
                         // in the format: <formdirname_formid>=<encounterID>
 
-                        if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
-                            $form_encounter = $val;
-                            preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+                        if ($patientId > 0 && ($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
+                            $formMatch = [];
+                            if (!is_scalar($val) || !Preg::isMatch('/^(.*)_(\d+)$/', (string) $key, $formMatch)) {
+                                continue;
+                            }
+                            $res = $formMatch;
+                            $form_encounter = (string) $val;
                             $form_id = $res[2];
+                            $ownedForm = QueryUtils::querySingleRow(
+                                "SELECT `formdir` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
+                                [$form_id, $res[1], $form_encounter, $patientId]
+                            );
+                            // The column compares without case, so require the stored spelling.
+                            // Otherwise a recased name would match the row but skip the
+                            // LBF and procedure order checks below.
+                            if (!is_array($ownedForm) || ($ownedForm['formdir'] ?? null) !== $res[1]) {
+                                continue;
+                            }
+                            $formdir = $res[1];
+                            // view_form.php checks the registry ACL, except for LBF layouts,
+                            // which carry their own permission on the layout.
+                            if (str_starts_with($formdir, 'LBF')) {
+                                $lbfAco = QueryUtils::fetchSingleValue(
+                                    "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                    'grp_aco_spec',
+                                    [$formdir]
+                                );
+                                if (is_string($lbfAco) && $lbfAco !== '' && !AclMain::aclCheckAcoSpec($lbfAco)) {
+                                    continue;
+                                }
+                            } elseif ($formdir !== 'newpatient' && !AclMain::aclCheckForm($formdir)) {
+                                continue;
+                            }
+                            // A procedure order form name holds the procedure names and the order date.
+                            if ($formdir === 'procedure_order' && !$auth_med) {
+                                continue;
+                            }
+                            // Check the encounter stored on the owned form. mayOpenForm()
+                            // treats form id 0 as a new form and would skip that encounter.
+                            // Forms saved outside an encounter, such as portal questionnaires, use encounter 0.
+                            // mayOpen() allows encounter 0, and refuses an encounter the user may not see.
+                            if (!ctype_digit($form_encounter) || !$sensitivityGuard->mayOpen($patientId, (int) $form_encounter)) {
+                                continue;
+                            }
                             $formres = getFormNameByFormdirAndFormid($res[1], $form_id);
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
