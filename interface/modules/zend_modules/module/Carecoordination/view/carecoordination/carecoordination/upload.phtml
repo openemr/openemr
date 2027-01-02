@@ -145,7 +145,13 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
             method: "POST",
             body: fd
         }).then((response) => {
+            if (!response.ok) {
+                alert(<?php echo xlj("Failed to remove the record. Please try again."); ?>);
+                return;
+            }
             $('#form_ccda_import').submit();
+        }).catch(() => {
+            alert(<?php echo xlj("Failed to remove the record. Please try again."); ?>);
         });
     }
 
