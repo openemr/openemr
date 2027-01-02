@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 
 readonly class LogTablesSink implements SinkInterface
 {
@@ -36,6 +37,24 @@ readonly class LogTablesSink implements SinkInterface
     }
 
     public function record(Event $event): void
+    {
+        try {
+            $this->conn->beginTransaction();
+            $this->insert($event);
+            $this->conn->commit();
+        } catch (\Throwable $exception) {
+            if ($this->conn->isTransactionActive()) {
+                try {
+                    $this->conn->rollBack();
+                } catch (DbalException) {
+                    // Preserve the original failure when rollback also fails on a dropped connection.
+                }
+            }
+            throw $exception;
+        }
+    }
+
+    private function insert(Event $event): void
     {
         $api = $event->api;
 

@@ -145,6 +145,7 @@ class EventAuditLogger implements AuditLoggerInterface
         if (!$bag->has('enable_auditlog')) {
             self::loadAuditGlobalsFromSite($bag, $auditConn);
         }
+        $failOpen = self::sqlWriteFailOpenFromEnvironmentAndGlobal($bag);
 
         $sinks = [];
         $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
@@ -191,6 +192,7 @@ class EventAuditLogger implements AuditLoggerInterface
             config: $auditConfig,
             breakglassChecker: new BreakglassChecker($auditConn),
             clock: ServiceContainer::getClock(),
+            sqlWriteFailOpen: $failOpen,
             failureLogger: ServiceContainer::getLogger(),
             forwarder: $forwarder,
         );
@@ -208,6 +210,31 @@ class EventAuditLogger implements AuditLoggerInterface
     private array $unforwarded = [];
 
     private bool $forwarding = false;
+    /**
+     * One fail-open decision for the container logger and the legacy singleton.
+     * $_ENV is checked before getenv(), matching Firehed EnvReader, because
+     * Dotenv loads .env into $_ENV without putenv().
+     * A non-empty AUDIT_LOG_ON_FAILURE wins over the global: only "open" enables
+     * fail-open. An unset or empty environment value falls back to the global.
+     */
+    public static function sqlWriteFailOpenFromEnvironmentAndGlobal(OEGlobalsBag $bag): bool
+    {
+        $env = null;
+        if (array_key_exists('AUDIT_LOG_ON_FAILURE', $_ENV) && is_string($_ENV['AUDIT_LOG_ON_FAILURE'])) {
+            $env = $_ENV['AUDIT_LOG_ON_FAILURE'];
+        } else {
+            $fromGetenv = getenv('AUDIT_LOG_ON_FAILURE');
+            if (is_string($fromGetenv)) {
+                $env = $fromGetenv;
+            }
+        }
+        if ($env !== null && $env !== '') {
+            return $env === 'open';
+        }
+
+        return $bag->has('audit_log_on_failure')
+            && $bag->getString('audit_log_on_failure') === 'open';
+    }
 
     public function __construct(
         private readonly Audit\SinkInterface $sink,
@@ -215,9 +242,13 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly AuditConfig $config,
         private readonly BreakglassCheckerInterface $breakglassChecker,
         private readonly ClockInterface $clock,
+        private readonly bool $sqlWriteFailOpen = false,
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
+        if ($this->sqlWriteFailOpen && $this->failureLogger === null) {
+            throw new \InvalidArgumentException('A failure logger is required when SQL write fail-open is enabled.');
+        }
     }
 
     /** @var ?positive-int */
@@ -698,7 +729,14 @@ class EventAuditLogger implements AuditLoggerInterface
 
         // Now that we know _what_ to log, check _if_ it should be logged
         $user = (string) ($this->session->get('authUser') ?? '');
-        if (!$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
+        $event = $eventCategory->value . "-" . $querytype;
+        // Resolve breakglass outside the fail-open try block so an outage while
+        // checking breakglass status fails closed instead of suppressing the write
+        // or skipping secondary sinks.
+        $forcedByBreakglass = $this->config->forceBreakglass
+            && ($querytype !== 'select' || $eventCategory !== EventCategory::Other)
+            && $this->breakglassChecker->isBreakglassUser($user);
+        if (!$forcedByBreakglass && !$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
             $this->forwardUnforwarded();
             return;
         }
@@ -716,8 +754,8 @@ class EventAuditLogger implements AuditLoggerInterface
             $pid = $this->patientRecordPatientId();
         }
 
-        $breakglass = $this->config->forceBreakglass
-            && $this->breakglassChecker->isBreakglassUser($user);
+        $breakglass = $forcedByBreakglass
+            || ($this->config->forceBreakglass && $this->breakglassChecker->isBreakglassUser($user));
         // A request summary is only a statement whose first word is SELECT.
         // Anything else this logger records is its own row.
         if (
@@ -761,11 +799,227 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $this->flushPendingQuerySummary();
 
-        $event = $eventCategory->value . "-" . $querytype;
-
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
-        $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+        try {
+            $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+        } catch (\Doctrine\DBAL\Exception $exception) {
+            // Classify only the fail-open decision past leading SQL comments; $querytype
+            // itself stays unchanged so event names and logging rules keep their behavior.
+            if (
+                !$this->sqlWriteFailOpen
+                || self::operationAfterLeadingComments($statement) === 'select'
+                || $forcedByBreakglass
+            ) {
+                throw $exception;
+            }
+            $context = [
+                'event' => $event,
+                'category' => $category,
+                'exceptionClass' => $exception::class,
+            ];
+            // Log at emergency level so LOG_LEVEL settings above ERROR cannot suppress the notice.
+            $this->failureLogger?->emergency('Audit record was not fully saved', $context);
+        }
+    }
+
+    /**
+     * The leading SQL verb after any leading whitespace and comments (block
+     * comments, MySQL dash-dash line comments, and hash line comments), or
+     * 'select' when the statement has no recognized verb, is only comments,
+     * or ends in an unterminated block comment. MySQL executable comments
+     * (block comments that start with '!') are kept, since the server runs
+     * their contents. A leading WITH clause is skipped, so a common table
+     * expression in front of UPDATE or DELETE gives that verb, and one in
+     * front of SELECT, or one that cannot be read, gives 'select'.
+     */
+    private static function operationAfterLeadingComments(string $statement): string
+    {
+        $i = self::afterSpaceAndComments($statement, 0);
+        if (Preg::match('/\Gwith(?![A-Za-z0-9_\$])/i', $statement, $with, 0, $i) === 1) {
+            $afterWith = self::afterCommonTableExpressions($statement, $i + 4);
+            if ($afterWith === null) {
+                return 'select';
+            }
+            $i = self::afterSpaceAndComments($statement, $afterWith);
+        }
+
+        $sql = substr($statement, $i);
+        if (Preg::match('/\A(select|update|insert|delete|replace)(?![A-Za-z0-9_\$])/i', $sql, $match) === 1 && is_string($match[1] ?? null)) {
+            return strtolower($match[1]);
+        }
+
+        return 'select';
+    }
+
+    /**
+     * The offset of the first character at or after $i that is not whitespace
+     * or an ordinary comment. Executable comments are not skipped.
+     */
+    private static function afterSpaceAndComments(string $statement, int $i): int
+    {
+        $len = strlen($statement);
+
+        while ($i < $len) {
+            $ch = $statement[$i];
+            if (in_array($ch, [' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                $i++;
+                continue;
+            }
+            if ($ch === '#') {
+                $nl = strpos($statement, "\n", $i + 1);
+                $i = $nl === false ? $len : $nl + 1;
+                continue;
+            }
+            if ($ch === '-' && $i + 1 < $len && $statement[$i + 1] === '-') {
+                $after = $i + 2 < $len ? $statement[$i + 2] : '';
+                if (in_array($after, ['', ' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                    $nl = strpos($statement, "\n", $i + 2);
+                    $i = $nl === false ? $len : $nl + 1;
+                    continue;
+                }
+            }
+            if ($ch === '/' && $i + 1 < $len && $statement[$i + 1] === '*') {
+                $isMysqlExec = $i + 2 < $len && $statement[$i + 2] === '!';
+                $isMariaExec = $i + 3 < $len && $statement[$i + 2] === 'M' && $statement[$i + 3] === '!';
+                if (!$isMysqlExec && !$isMariaExec) {
+                    $end = strpos($statement, '*/', $i + 2);
+                    $i = $end === false ? $len : $end + 2;
+                    continue;
+                }
+            }
+            break;
+        }
+
+        return $i;
+    }
+
+    /**
+     * The offset just past the common table expressions that follow WITH,
+     * or null when they cannot be read.
+     */
+    private static function afterCommonTableExpressions(string $statement, int $i): ?int
+    {
+        $len = strlen($statement);
+        $i = self::afterSpaceAndComments($statement, $i);
+        if (Preg::match('/\Grecursive(?![A-Za-z0-9_\$])/i', $statement, $recursive, 0, $i) === 1) {
+            $i = self::afterSpaceAndComments($statement, $i + 9);
+        }
+        while ($i < $len) {
+            if ($statement[$i] === '`') {
+                $end = $i + 1;
+                while (true) {
+                    $end = strpos($statement, '`', $end);
+                    if ($end === false) {
+                        return null;
+                    }
+                    if (($statement[$end + 1] ?? '') !== '`') {
+                        break;
+                    }
+                    $end += 2;
+                }
+                $i = $end + 1;
+            } elseif (Preg::match('/\G[A-Za-z0-9_\$]+/', $statement, $name, 0, $i) === 1 && is_string($name[0] ?? null)) {
+                $i += strlen($name[0]);
+            } else {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $i);
+            if (($statement[$i] ?? '') === '(') {
+                $columnsEnd = self::afterParentheses($statement, $i);
+                if ($columnsEnd === null) {
+                    return null;
+                }
+                $i = self::afterSpaceAndComments($statement, $columnsEnd);
+            }
+            if (Preg::match('/\Gas(?![A-Za-z0-9_\$])/i', $statement, $as, 0, $i) !== 1) {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $i + 2);
+            if (($statement[$i] ?? '') !== '(') {
+                return null;
+            }
+            $bodyEnd = self::afterParentheses($statement, $i);
+            if ($bodyEnd === null) {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $bodyEnd);
+            if (($statement[$i] ?? '') !== ',') {
+                return $i;
+            }
+            $i = self::afterSpaceAndComments($statement, $i + 1);
+        }
+
+        return null;
+    }
+
+    /**
+     * The offset just past the parenthesis that closes the one at $open, skipping
+     * quoted text and comments, or null when it is never closed.
+     */
+    private static function afterParentheses(string $statement, int $open): ?int
+    {
+        $len = strlen($statement);
+        $depth = 0;
+        $i = $open;
+        while ($i < $len) {
+            $i += strcspn($statement, "()'\"`#-/", $i);
+            if ($i >= $len) {
+                break;
+            }
+            $ch = $statement[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                $depth--;
+                $i++;
+                if ($depth === 0) {
+                    return $i;
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $i++;
+                while ($i < $len) {
+                    if ($statement[$i] === '\\' && $ch !== '`') {
+                        $i += 2;
+                        continue;
+                    }
+                    if ($statement[$i] === $ch) {
+                        if (($statement[$i + 1] ?? '') === $ch) {
+                            $i += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    $i++;
+                }
+                if ($i >= $len) {
+                    return null;
+                }
+                $i++;
+                continue;
+            }
+            if ($ch === '#' || ($ch === '-' && ($statement[$i + 1] ?? '') === '-' && in_array($statement[$i + 2] ?? '', ['', ' ', "\t", "\n", "\r", "\f", "\x0b"], true))) {
+                $nl = strpos($statement, "\n", $i + 1);
+                $i = $nl === false ? $len : $nl + 1;
+                continue;
+            }
+            if ($ch === '/' && ($statement[$i + 1] ?? '') === '*') {
+                $end = strpos($statement, '*/', $i + 2);
+                if ($end === false) {
+                    return null;
+                }
+                $i = $end + 2;
+                continue;
+            }
+            $i++;
+        }
+
+        return null;
     }
 
 

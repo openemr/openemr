@@ -85,23 +85,22 @@ final class MultiSinkTest extends TestCase
         $multiSink->record($this->createEvent());
     }
 
-    public function testRecordPropagatesExceptionsFromSink(): void
+    public function testRecordDispatchesToRemainingSinksBeforePropagatingFailure(): void
     {
-        // Note: we _may_ want to change this behavior to try dispatching to
-        // all, log all errors, and throw the last one at the end. This was the
-        // previous behavior.
         $event = $this->createEvent();
 
         $throwingSink = $this->createMock(SinkInterface::class);
         $throwingSink->expects($this->once())
             ->method('record')
+            ->with($event)
             ->willThrowException(new \RuntimeException('Sink failed'));
 
-        $neverCalledSink = $this->createMock(SinkInterface::class);
-        $neverCalledSink->expects($this->never())
-            ->method('record');
+        $secondSink = $this->createMock(SinkInterface::class);
+        $secondSink->expects($this->once())
+            ->method('record')
+            ->with($event);
 
-        $multiSink = new MultiSink([$throwingSink, $neverCalledSink]);
+        $multiSink = new MultiSink([$throwingSink, $secondSink]);
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Sink failed');

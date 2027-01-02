@@ -3057,6 +3057,16 @@ $GLOBALS_METADATA = [
             xl('Enable Audit Logging')
         ],
 
+        'audit_log_on_failure' => [
+            xl('When an audit record cannot be saved'),
+            [
+                'closed' => xl('Report the save as failed'),
+                'open' => xl('Keep the save and write the failure to the PHP log'),
+            ],
+            'closed',
+            xl('Closed reports the save as failed. An autocommit write may already have been stored. A transaction rolls back. Open lets the clinical save continue when the audit insert fails.')
+        ],
+
         'audit_events_patient-record' => [
             xl('Audit Logging Patient Record'),
             'bool',                           // data type

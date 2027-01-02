@@ -63,9 +63,9 @@ readonly class TcpWriter implements WriterInterface
         }
 
         try {
-            return fwrite($socket, $message) !== false;
+            return @fwrite($socket, $message) !== false;
         } finally {
-            fclose($socket);
+            @fclose($socket);
         }
     }
 }

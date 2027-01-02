@@ -26,8 +26,21 @@ readonly class MultiSink implements SinkInterface
 
     public function record(Event $event): void
     {
-        foreach ($this->sinks as $sink) {
-            $sink->record($event);
+        $this->recordFrom($event, array_values($this->sinks), 0);
+    }
+
+    /**
+     * @param list<SinkInterface> $sinks
+     */
+    private function recordFrom(Event $event, array $sinks, int $index): void
+    {
+        if (!isset($sinks[$index])) {
+            return;
+        }
+        try {
+            $sinks[$index]->record($event);
+        } finally {
+            $this->recordFrom($event, $sinks, $index + 1);
         }
     }
 }
