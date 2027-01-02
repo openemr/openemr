@@ -294,7 +294,8 @@ if (!empty($_POST['form_save'])) {
 
                         $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
                         $Copay = 0;
-                        if (round($Remainder, 2) != 0 && $amount != 0) {
+                        // $amount is compared at cent precision, like the excess check below.
+                        if (round($Remainder, 2) != 0 && round((float) $amount, 2) != 0) {
                             if ($amount - $Remainder >= 0) {
                                 $insert_value = $Remainder;
                                 $amount -= $Remainder;
@@ -318,7 +319,10 @@ if (!empty($_POST['form_save'])) {
                             ]);
                         }// if
                     }// while
-                    if ($amount != 0) {// if any excess is there.
+                    // Lines are paid with floating-point subtraction, so an exactly paid
+                    // encounter can leave a remainder far below one cent, such as 1.4E-14.
+                    // Compare at cent precision so that remainder posts no 0.00 row.
+                    if (round((float) $amount, 2) != 0) {// if any excess is there.
                         $recorder->recordActivity([
                             'patientId' => $form_pid,
                             'encounterId' => $enc,
