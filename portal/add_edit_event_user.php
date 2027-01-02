@@ -40,8 +40,6 @@ $landingpage = "index.php?" . QueryString::build(['site' => (string) $session->g
 // kick out if patient not authenticated
 if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
     $pid = $session->get('pid');
-    // The event's pc_pid, as the calendar's text lookups match it.
-    $calendarPid = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
 } else {
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
@@ -53,6 +51,9 @@ global $ignoreAuth_onsite_portal;
 $srcdir = $globalsBag->getString('srcdir');
 require_once("../interface/globals.php");
 require_once("$srcdir/appointments.inc.php");
+
+// The event's pc_pid, as the calendar's text lookups match it.
+$calendarPid = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
 
 // Things that might be passed by our opener.
 //
