@@ -173,7 +173,7 @@ function tabCloseByName(name)
     }
 }
 
-function navigateTab(url,name,afterLoadFunction,loading_label='')
+function navigateTab(url,name,afterLoadFunction,loading_label='',showTab=true)
 {
     top.restoreSession();
     if($("iframe[name='"+name+"']").length>0)
@@ -185,7 +185,15 @@ function navigateTab(url,name,afterLoadFunction,loading_label='')
                 afterLoadFunction();
             });
         }
-        openExistingTab(url,name);
+        if (showTab) {
+            openExistingTab(url,name);
+        } else {
+            const currentTab = app_view_model.application_data.tabs.tabsList()
+                .find((tab) => tab.name() === name);
+            if (currentTab) {
+                currentTab.url(url);
+            }
+        }
         $("iframe[name='"+name+"']").get(0).contentWindow.location=url;
     }
     else
