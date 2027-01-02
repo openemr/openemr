@@ -69,7 +69,7 @@ final class AuditCrypto extends CryptoGen
             $stored = is_array($sqlResult) ? ($sqlResult['value'] ?? '') : '';
             $key = is_string($stored) ? \OpenEMR\Common\Utils\LenientBase64::decode($stored) : '';
             if ($key === '') {
-                throw new CryptoGenException("OpenEMR Error : Key creation in database is not working - Exiting.");
+                throw new CryptoGenException("OpenEMR Error : Key creation in database is not working - Exiting.", $failure->getCode(), $failure);
             }
 
             return $key;
