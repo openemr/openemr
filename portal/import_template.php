@@ -18,11 +18,14 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
 
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
@@ -42,17 +45,26 @@ if (!$authUploadTemplates) {
 $templateService = new DocumentTemplateService();
 $patient = json_decode($_POST['upload_pid'] ?? '');
 $template_content = null;
+$terminator = new RequestTerminator();
+
+// Refuse a malformed list. Reading it as an empty one would clear the saved profiles.
+$postedList = static function (string $field) use ($terminator): array {
+    try {
+        $list = Json::decode(CurrentRequest::get()->request->getString($field));
+    } catch (\JsonException) {
+        $list = null;
+    }
+    if (!is_array($list)) {
+        $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid Request'));
+    }
+    return $list;
+};
 
 if (($_POST['mode'] ?? null) === 'save_profiles') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-profiles', dieOnFail: true);
-    $profiles = json_decode((string)$_POST['profiles'], true);
-    $rtn = $templateService->saveAllProfileTemplates($profiles);
-    if ($rtn) {
-        echo xlt("Profiles successfully saved.");
-    } else {
-        echo xlt('Error! Profiles save failed. Check your Profile lists.');
-    }
-    exit;
+    // A failed save throws. The return value is also false after saving an empty list.
+    $templateService->saveAllProfileTemplates($postedList('profiles'));
+    $terminator->respond(new Response(xlt('Profiles successfully saved.')));
 }
 
 if (($_REQUEST['mode'] ?? null) === 'render_profile') {
@@ -67,7 +79,7 @@ if (($_REQUEST['mode'] ?? null) === 'getPdf') {
         echo attr($dataUrl);
         exit();
     }
-    die(xlt('Invalid File'));
+    $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid File'));
 }
 
 if (($_POST['mode'] ?? null) === 'get') {
@@ -76,22 +88,14 @@ if (($_POST['mode'] ?? null) === 'get') {
         echo $template['template_content'];
         exit();
     }
-    die(xlt('Invalid File'));
+    $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid File'));
 }
 
 if (($_POST['mode'] ?? null) === 'send_profiles') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
-    if (!empty($_POST['checked'])) {
-        $profiles = json_decode((string)$_POST['checked']) ?: [];
-        $last_id = $templateService->setProfileActiveStatus($profiles);
-        if ($last_id) {
-            echo xlt('Profile Templates Successfully set to Active in portal.');
-        } else {
-            echo xlt('Error. Problem setting one or more profiles.');
-        }
-        exit;
-    }
-    die(xlt('Invalid Request'));
+    // A failed update throws. The return value is also 0 after unticking every profile.
+    $templateService->setProfileActiveStatus($postedList('checked'));
+    $terminator->respond(new Response(xlt('Profile Templates Successfully set to Active in portal.')));
 }
 
 if (($_POST['mode'] ?? null) === 'send') {
@@ -116,15 +120,14 @@ if (($_POST['mode'] ?? null) === 'send') {
             }
             $master_ids[$id] = '';
         }
-        $last_id = $templateService->sendTemplate($pids_array, $master_ids, $_POST['category']);
-        if ($last_id) {
-            echo xlt('Templates Successfully sent to Locations.');
-        } else {
-            echo xlt('Error. Problem sending one or more templates.');
+        if ($master_ids === []) {
+            $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Error. Problem sending one or more templates.'));
         }
-        exit;
+        // A failed send throws. The return value can also be 0 after updating a template already sent.
+        $templateService->sendTemplate($pids_array, $master_ids, CurrentRequest::get()->request->getString('category'));
+        $terminator->respond(new Response(xlt('Templates Successfully sent to Locations.')));
     }
-    die(xlt('Invalid Request'));
+    $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid Request'));
 }
 
 if (($_POST['mode'] ?? null) === 'save') {
@@ -136,10 +139,10 @@ if (($_POST['mode'] ?? null) === 'save') {
                 echo "<script>if (typeof parent.dlgopen === 'undefined') window.close(); else parent.dlgclose();</script>";
             }
         } else {
-            die(xlt('Invalid Content'));
+            $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid Content'));
         }
     } else {
-        die(xlt('Invalid File'));
+        $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid File'));
     }
 } elseif (($_POST['mode'] ?? null) === 'delete') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-delete', dieOnFail: true);
@@ -147,7 +150,7 @@ if (($_POST['mode'] ?? null) === 'save') {
         $template = $templateService->deleteTemplate($_POST['docid'], ($_POST['template'] ?? null));
         exit($template);
     }
-    die(xlt('Invalid File'));
+    $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid File'));
 } elseif (($_POST['mode'] ?? null) === 'update_category') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if ($_POST['docid']) {
@@ -155,7 +158,7 @@ if (($_POST['mode'] ?? null) === 'save') {
         echo xlt('Template Category successfully changed to new Category') . ' ' . text($_POST['category']);
         exit;
     }
-    die(xlt('Invalid Request Parameters'));
+    $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid Request Parameters'));
 }
 
 if (isset($_POST['blank-nav-button'])) {
@@ -212,7 +215,7 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
         $name = preg_replace("/[^A-Z0-9.]/i", " ", (string)$_FILES['template_files']['name'][$i]);
         $parts = pathinfo((string)$name);
         if (in_array(strtolower($parts['extension'] ?? ''), ['php', 'php7', 'php8', 'doc', 'docx'], true)) {
-            die(xlt('Invalid file type.'));
+            $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid file type.'));
         }
         $name = ucwords(strtolower($parts["filename"]));
         if (empty($patient)) {
@@ -281,7 +284,7 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
         }
         renderEditorHtml($_REQUEST['docid'], $template_content);
     } else {
-        die(xlt('Invalid File'));
+        $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid File'));
     }
 }
 
@@ -584,7 +587,7 @@ function renderProfileHtml(): void
         top.restoreSession();
 
         // Save every profile's template list and options, then reload the opener.
-        function submitProfiles() {
+        async function submitProfiles() {
             top.restoreSession();
             let target = document.getElementById('edit-profiles');
             let profileTarget = target.querySelectorAll('ul');
@@ -611,19 +614,16 @@ function renderProfileHtml(): void
             data.append('profiles', JSON.stringify(profileArray));
             data.append('mode', 'save_profiles');
             data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-profiles')); ?>);
-            fetch('./import_template.php', {
-                method: 'POST',
-                body: data,
-            }).then(rtn => rtn.text()).then((rtn) => {
-                (async (time) => {
-                    await asyncAlertMsg(rtn, time, 'success', 'lg');
-                })(1000).then(rtn => {
-                    opener.document.edit_form.submit();
-                    dlgclose();
-                });
-            }).catch((error) => {
-                console.error('Error:', error);
+            const { sendTemplateRequest } = await import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>);
+            const saved = await sendTemplateRequest('./import_template.php', data, {
+                showAlert: asyncAlertMsg,
+                duration: 1000,
+                errorMessage: <?php echo xlj('The request failed. Please try again.'); ?>,
             });
+            if (saved) {
+                opener.document.edit_form.submit();
+                dlgclose();
+            }
         }
     </script>
     <body>
