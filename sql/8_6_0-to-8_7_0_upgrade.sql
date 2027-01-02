@@ -671,3 +671,98 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+-- v_database 613: HMAC checksum chain for the audit log and its anchor row.
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The guards skip a column, index, or table that already exists.
+ALTER TABLE `log_comment_encrypt` MODIFY COLUMN `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link, 7 sealed row whose chain link is kept in log_chain_link';
+
+#IfMissingColumn log_comment_encrypt chain
+ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
+#EndIf
+
+#IfNotIndex log_comment_encrypt log_id
+CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
+#EndIf
+
+#IfNotIndex log_comment_encrypt version_log_id
+CREATE INDEX `version_log_id` ON `log_comment_encrypt` (`version`, `log_id`);
+#EndIf
+
+#IfNotIndex api_log log_id
+CREATE INDEX `log_id` ON `api_log` (`log_id`);
+#EndIf
+
+#IfNotTable log_chain_anchor
+CREATE TABLE `log_chain_anchor` (
+  `id` tinyint(3) NOT NULL COMMENT 'Always 1. This table has one row',
+  `log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log.id of the newest chained audit row',
+  `chain` char(128) NOT NULL COMMENT 'Chain value stored on that audit row',
+  `mac` char(128) NOT NULL DEFAULT '' COMMENT 'HMAC of the log id and chain value, so the anchor cannot be moved without the key',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Newest link in the audit checksum chain';
+#EndIf
+
+#IfNotTable log_chain_link
+CREATE TABLE `log_chain_link` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this link record',
+  `log_id` bigint(20) NOT NULL COMMENT 'log.id of the sealed audit row this link covers',
+  `linked_after_log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log_chain_anchor.log_id when this deferred row was linked',
+  `chain` char(128) NOT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `log_id` (`log_id`),
+  KEY `linked_after_log_id` (`linked_after_log_id`)
+) ENGINE=InnoDB COMMENT='Chain links appended later for audit rows stored while the chain was busy';
+#EndIf
+
+#IfMissingColumn log_chain_link linked_after_log_id
+ALTER TABLE `log_chain_link` ADD COLUMN `linked_after_log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log_chain_anchor.log_id when this deferred row was linked';
+UPDATE `log_chain_link` SET `linked_after_log_id` = `log_id` WHERE `linked_after_log_id` = 0;
+#EndIf
+
+#IfNotIndex log_chain_link linked_after_log_id
+ALTER TABLE `log_chain_link` ADD KEY `linked_after_log_id` (`linked_after_log_id`);
+#EndIf
+
+#IfNotTable log_chain_pending
+CREATE TABLE `log_chain_pending` (
+  `log_id` bigint(20) NOT NULL COMMENT 'log.id of a sealed audit row waiting for a link in log_chain_link',
+  PRIMARY KEY (`log_id`)
+) ENGINE=InnoDB COMMENT='Queue of sealed audit rows waiting to be linked into the checksum chain';
+#EndIf
+
+-- Outside the guard, so an upgrade that stopped after the table was created still queues these rows.
+-- The next chained write drops a row that belongs to a closed epoch.
+INSERT IGNORE INTO `log_chain_pending` (`log_id`)
+SELECT e.`log_id`
+FROM `log_comment_encrypt` e
+WHERE e.`version` = 7
+  AND NOT EXISTS (
+    SELECT 1 FROM `log_chain_link` k WHERE k.`log_id` = e.`log_id`
+  );
+
+#IfNotTable log_chain_epoch
+CREATE TABLE `log_chain_epoch` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this epoch record',
+  `epoch_no` int(11) NOT NULL COMMENT 'Sequence number of the epoch this record opens, starting at 1',
+  `kind` varchar(16) NOT NULL COMMENT 'restart after a lost key or damaged chain, rotation for a planned key change',
+  `after_log_id` bigint(20) NOT NULL COMMENT 'log.id after which this epoch begins',
+  `created_at` datetime NOT NULL COMMENT 'When this epoch was opened',
+  `actor` varchar(255) NOT NULL COMMENT 'Person named by the operator who ran the command',
+  `os_account` varchar(255) NOT NULL COMMENT 'Operating system account that ran the command',
+  `reason` varchar(1000) NOT NULL COMMENT 'Reason the operator gave',
+  `key_id` char(64) NOT NULL COMMENT 'Fingerprint of the key used in this epoch',
+  `previous_key_id` char(64) NOT NULL DEFAULT '' COMMENT 'Fingerprint of the key of the closed epoch, empty when unknown',
+  `previous_state` varchar(32) NOT NULL COMMENT 'Condition of the closed epoch when this one was opened',
+  `previous_log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log.id of the last chained audit row found in the closed epoch',
+  `previous_chain` char(128) NOT NULL DEFAULT '' COMMENT 'Chain value of that last row',
+  `previous_anchor` varchar(400) NOT NULL DEFAULT '' COMMENT 'log id, chain, and mac of the anchor as found, empty when it was missing',
+  `previous_rows` bigint(20) NOT NULL DEFAULT 0 COMMENT 'Number of chained or sealed rows in the closed epoch',
+  `previous_digest` char(128) NOT NULL COMMENT 'Digest of the stored links of the closed epoch',
+  `previous_signature` char(128) NOT NULL DEFAULT '' COMMENT 'HMAC of this record under the previous key, set for a rotation',
+  `mac` char(128) NOT NULL COMMENT 'HMAC of this record under the new key, and the seed of the new chain',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `epoch_no` (`epoch_no`),
+  UNIQUE KEY `after_log_id` (`after_log_id`)
+) ENGINE=InnoDB COMMENT='Signed records of each restart or key rotation of the audit checksum chain';
+#EndIf

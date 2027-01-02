@@ -47,6 +47,31 @@ readonly class Event
         public ?int $menuItemId,
         public ?int $ccdaDocId,
         public ?array $api,
+        public bool $committedWrite = false,
     ) {
+    }
+
+    /**
+     * Non-PHI metadata logged when an audit event cannot be stored.
+     *
+     * @return array{
+     *   current_datetime: string,
+     *   event: string,
+     *   category: ?string,
+     *   user: ?string,
+     *   group: ?string,
+     *   success: int
+     * }
+     */
+    public function committedContext(): array
+    {
+        return [
+            'current_datetime' => $this->current_datetime,
+            'event' => $this->event,
+            'category' => $this->category,
+            'user' => $this->user,
+            'group' => $this->group,
+            'success' => $this->success,
+        ];
     }
 }

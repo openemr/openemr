@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 final class MultiSinkTest extends TestCase
 {
-    private function createEvent(): Event
+    private function createEvent(bool $committedWrite = false): Event
     {
         return new Event(
             current_datetime: '2026-06-26 12:00:00',
@@ -37,6 +37,7 @@ final class MultiSinkTest extends TestCase
             menuItemId: null,
             ccdaDocId: null,
             api: null,
+            committedWrite: $committedWrite,
         );
     }
 
@@ -128,5 +129,19 @@ final class MultiSinkTest extends TestCase
 
         $multiSink = new MultiSink([$sink1, $sink2]);
         $multiSink->record($event);
+    }
+
+    public function testFailedCommittedWriteStillReachesTheNextSink(): void
+    {
+        $event = $this->createEvent(true);
+
+        $failing = $this->createStub(SinkInterface::class);
+        $failing->method('record')->willThrowException(new \RuntimeException('db down'));
+
+        $atnaSink = $this->createMock(SinkInterface::class);
+        $atnaSink->expects($this->once())->method('record')->with($event);
+
+        $this->expectExceptionMessage('db down');
+        (new MultiSink([$failing, $atnaSink]))->record($event);
     }
 }

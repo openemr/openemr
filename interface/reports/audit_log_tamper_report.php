@@ -7,6 +7,7 @@
  * @link    https://www.open-emr.org
  * @author  Anil N <aniln@ensoftek.com>
  * @author  Brady Miller <brady.g.miller@gmail.com>
+ * @author  Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2014 Ensoftek
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -20,6 +21,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\Audit\AuditChain;
+use OpenEMR\Common\Logging\Audit\AuditChainReader;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -231,6 +234,7 @@ $check_sum = isset($_GET['check_sum']);
             if (empty($iter["id"])) {
                 // Log item is missing; it has been deleted.
                 echo "<tr><td colspan='6' class='text tamperColor''>" . xlt("The log entry with following id has been deleted") . ": " . $iter['log_id_hash'] . "</td></tr>";
+                $dispArr[] = $icnt++;
                 continue;
             }
 
@@ -247,14 +251,40 @@ $check_sum = isset($_GET['check_sum']);
                 // for backward compatibility (for log checksums created in the sha1 days)
                 $checkSumNew = sha1($iter['date'] . $iter['event'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['patient_id'] . $iter['success'] . $iter['checksum'] . $iter['crt_user']);
             } else {
-                $checkSumNew = hash('sha3-512', $iter['date'] . $iter['event'] . $iter['category'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['user_notes'] . $iter['patient_id'] . $iter['success'] . $iter['crt_user'] . $iter['log_from'] . $iter['menu_item_id'] . $iter['ccda_doc_id']);
+                $checkSumNew = AuditChain::digestForDisplay(is_string($checkSumOld) ? $checkSumOld : '', [
+                    $iter['date'],
+                    $iter['event'],
+                    $iter['category'],
+                    $iter['user'],
+                    $iter['groupname'],
+                    $iter['comments'],
+                    $iter['user_notes'],
+                    $iter['patient_id'],
+                    $iter['success'],
+                    $iter['crt_user'],
+                    $iter['log_from'],
+                    $iter['menu_item_id'],
+                    $iter['ccda_doc_id'],
+                ]);
             }
 
             $checkSumOldApi = $iter['checksum_api'];
             $checkSumNewApi = '';
             if (!empty($checkSumOldApi)) {
                 $apiClientId = $iter['client_id'] ?? null;
-                $checkSumNewApi = hash('sha3-512', $iter['log_id_api'] . $iter['user_id'] . (is_string($apiClientId) ? $apiClientId : '') . $iter['patient_id_api'] . $iter['ip_address'] . $iter['method'] . $iter['request'] . $iter['request_url'] . $iter['request_body'] . $iter['response'] . $iter['created_time']);
+                $checkSumNewApi = AuditChain::digestForDisplay(is_string($checkSumOldApi) ? $checkSumOldApi : '', [
+                    $iter['log_id_api'],
+                    $iter['user_id'],
+                    is_string($apiClientId) ? $apiClientId : '',
+                    $iter['patient_id_api'],
+                    $iter['ip_address'],
+                    $iter['method'],
+                    $iter['request'],
+                    $iter['request_url'],
+                    $iter['request_body'],
+                    $iter['response'],
+                    $iter['created_time'],
+                ]);
             }
 
             $dispCheck = false;
@@ -344,7 +374,36 @@ $check_sum = isset($_GET['check_sum']);
         }
     }
 
-    if (count($dispArr) == 0) {?>
+    $chainWarnings = 0;
+    $chainRows = '';
+    $chainReport = AuditChainReader::report($start_date, $end_date);
+    foreach ($chainReport['failures'] as $chainFailure) {
+        $chainText = $chainFailure->message();
+        if ($chainFailure->kind->isNotice()) {
+            $chainRows .= '<tr><td colspan="6" class="text font-weight-bold">' . text($chainText) . '</td></tr>';
+            continue;
+        }
+        if (!$chainFailure->kind->isTampering()) {
+            $chainWarnings++;
+        } else {
+            $dispArr[] = $icnt++;
+        }
+        $chainRows .= '<tr><td colspan="6" class="text tamperColor">' . text($chainText) . '</td></tr>';
+    }
+
+    $chainClear = count($dispArr) === 0 && $chainWarnings === 0;
+    $clearMessage = $chainReport['anchored']
+        ? xlt('The chained rows in this date range match the anchor. An older anchor saved earlier and put back is not visible here.')
+        : xlt('No chained audit records exist yet.');
+    $chainFiltered = false;
+    foreach ([$form_pid, $form_user, $gev] as $chainFilter) {
+        $chainFiltered = $chainFiltered || (is_string($chainFilter) && $chainFilter !== '');
+    }
+    if ($chainRows !== '' && $chainFiltered) {
+        $chainRows = '<tr><th colspan="6" class="text">' . xlt('Audit chain findings for the whole site. The filters above do not apply to them.') . '</th></tr>' . $chainRows;
+    }
+    echo $chainRows;
+    if ($chainClear) {?>
      <TR class="oneresult">
                 <?php
                 $colspan = 4;
@@ -352,10 +411,10 @@ $check_sum = isset($_GET['check_sum']);
                     $colspan = 6;
                 }
                 ?>
-        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php echo xlt('No audit log tampering detected in the selected date range.'); ?></TD>
+        <TD class="text" colspan="<?php echo attr($colspan) . '" align="center">' . $clearMessage; ?></TD>
      </TR>
         <?php
-    } else {?>
+    } elseif (count($dispArr) > 0) {?>
     <script>$('#display_tamper').css('display', 'block');</script>
         <?php
     }

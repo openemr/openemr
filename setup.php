@@ -1317,11 +1317,14 @@ STP2TBLBOT;
                     }
 
                     echo $dump_results;
-                    flush();
-
                     echo "Writing SQL configuration...\n";
                     flush();
-                    if (! $installer->write_configuration_file()) {
+                    $installer->installAuditChainKey();
+                    $chainReady = $installer->auditChainReady();
+                    if (! $chainReady) {
+                        $installer->error_message = 'The audit chain key was not stored.';
+                    }
+                    if (! $chainReady || ! $installer->write_configuration_file()) {
                         echo "$error.\n";
                         echo text($installer->error_message);
                         break;

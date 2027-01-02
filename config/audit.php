@@ -51,7 +51,14 @@ return [
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
         // Future: make this configurable
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            $siteDir = sprintf('%s/sites/%s', $c->getString('installRoot'), $c->getString('OPENEMR_SITE'));
+        }
+        $sinks[] = new Audit\LogTablesSink(
+            conn: $auditConn,
+            siteDir: $siteDir,
+        );
         if ($c->getBool('ATNA_ENABLED')) {
             $sinks[] = $c->get(Audit\AtnaSink::class);
         }

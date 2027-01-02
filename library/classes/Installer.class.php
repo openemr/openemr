@@ -721,16 +721,19 @@ class Installer implements InstallerInterface
             }
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
+            if (!is_string($destination_directory) || $destination_directory === '') {
+                $this->error_message = 'The site directory is not set.';
+                return false;
+            }
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
                 $this->error_message = "unable to copy directory: '$source_directory' to '$destination_directory'. " . $this->error_message;
                 return false;
             }
-            // the new site will create it's own keys so okay to delete these copied from the source site
-            if (!$this->clone_database) {
-                $files = $this->globPattern($destination_directory . "/documents/logs_and_misc/methods/*");
-                if ($files !== false) {
-                    array_map($this->unlinkFile(...), $files);
-                }
+            // The copy publishes only after the staging tree is restricted.
+            // Repeat the check on the published path so a mocked copy still
+            // has to drop or lock the same files.
+            if (!$this->releaseCopiedSecrets($destination_directory)) {
+                return false;
             }
         }
 
@@ -840,6 +843,10 @@ $config = ' . $configMarker . '; /////////////
             opcache_invalidate($this->conffile, true);
         }
         // @codeCoverageIgnoreEnd
+
+        // Gacl and the audit logger keep the first read of this file.
+        // The rewrite above is invisible to them until that read is dropped.
+        DatabaseConnectionOptions::forgetSite(dirname($this->conffile));
 
         return true;
     }
@@ -1644,8 +1651,142 @@ $config = ' . $configMarker . '; /////////////
         // advertising "configured" while gacl_groups_aro_map had no
         // admin row — manifesting as a flaky AclMain::aclCheckCore()
         // failure in Kubernetes CI.
+        $this->installAuditChainKey();
+        if (!$this->openLedgerHasChainKey()) {
+            $this->error_message = 'The audit chain key was not stored.';
+            return false;
+        }
+
         $this->logger->debug('Committing configuration file ($config = 1)');
         return $this->write_configuration_file(configured: true);
+    }
+
+    /**
+     * A new ledger gets a chain key. A copied ledger that already has
+     * links does not, so a missing key is not replaced.
+     */
+    public function installAuditChainKey(): void
+    {
+        $this->provisionAuditChainKey();
+    }
+
+    public function auditChainReady(): bool
+    {
+        return $this->openLedgerHasChainKey();
+    }
+
+    private function provisionAuditChainKey(): void
+    {
+        if (!$this->dbh instanceof \mysqli) {
+            return;
+        }
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
+            $siteDir = dirname($this->conffile);
+        }
+        if (in_array($siteDir, ['', '.', '/'], true)) {
+            return;
+        }
+        $alreadyChained = false;
+        try {
+            $result = $this->dbh->query(
+                "SELECT 1 FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1"
+            );
+            $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+            if ($result instanceof \mysqli_result) {
+                $result->free();
+            }
+        } catch (\mysqli_sql_exception) {
+            return;
+        }
+        $dbh = $this->dbh;
+        try {
+            \OpenEMR\Common\Logging\Audit\AuditChainKey::provision(
+                $siteDir,
+                $alreadyChained,
+                static function (string $sql, array $values) use ($dbh): void {
+                    $statement = $dbh->prepare($sql);
+                    if ($statement instanceof \mysqli_stmt) {
+                        $statement->bind_param('ss', ...$values);
+                        $statement->execute();
+                        $statement->close();
+                    }
+                },
+                static function () use ($dbh): ?array {
+                    $result = $dbh->query(
+                        'SELECT a.log_id, a.chain, a.mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor a WHERE a.id = 1'
+                    );
+                    $row = $result instanceof \mysqli_result ? $result->fetch_assoc() : null;
+                    if ($result instanceof \mysqli_result) {
+                        $result->free();
+                    }
+
+                    return is_array($row) ? $row : null;
+                },
+            );
+        } catch (\mysqli_sql_exception) {
+            return;
+        }
+    }
+
+    private function openLedgerHasChainKey(): bool
+    {
+        if (!$this->dbh instanceof \mysqli) {
+            return true;
+        }
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
+            $siteDir = dirname($this->conffile);
+        }
+        if (in_array($siteDir, ['', '.', '/'], true)) {
+            return true;
+        }
+        try {
+            $result = $this->dbh->query(
+                "SELECT 1 FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1"
+            );
+            $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+            if ($result instanceof \mysqli_result) {
+                $result->free();
+            }
+            if (!$alreadyChained) {
+                // A key without its starting anchor cannot chain any row.
+                // An anchor signed by another key is not this site's anchor.
+                $result = $this->dbh->query('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1');
+                $anchor = $result instanceof \mysqli_result ? $result->fetch_assoc() : null;
+                if ($result instanceof \mysqli_result) {
+                    $result->free();
+                }
+                if (!is_array($anchor)) {
+                    return false;
+                }
+                try {
+                    $key = \OpenEMR\Common\Logging\Audit\AuditChainKey::fromSiteDirectory($siteDir, false)->value();
+                } catch (\RuntimeException) {
+                    return false;
+                }
+                $epoch = '';
+                $epochResult = $this->dbh->query('SELECT mac FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1');
+                if ($epochResult instanceof \mysqli_result) {
+                    $epochRow = $epochResult->fetch_row();
+                    $epochResult->free();
+                    if (is_array($epochRow) && is_string($epochRow[0] ?? null)) {
+                        $epoch = $epochRow[0];
+                    }
+                }
+                $logId = is_string($anchor['log_id'] ?? null) || is_int($anchor['log_id'] ?? null) ? (string) $anchor['log_id'] : '';
+                $chain = is_string($anchor['chain'] ?? null) ? $anchor['chain'] : '';
+                $mac = is_string($anchor['mac'] ?? null) ? $anchor['mac'] : '';
+                if ($key === '' || !\OpenEMR\Common\Logging\Audit\AuditChain::anchorIsValid($logId, $chain, $mac, \OpenEMR\Common\Logging\Audit\AuditChain::anchorKey($key, $epoch))) {
+                    return false;
+                }
+            }
+        } catch (\mysqli_sql_exception) {
+            return false;
+        }
+
+        return $alreadyChained
+            || \OpenEMR\Common\Logging\Audit\AuditChainKey::stored($siteDir);
     }
 
     /**
@@ -1807,12 +1948,71 @@ $config = ' . $configMarker . '; /////////////
     }
 
     /**
+     * Drop or lock copied secrets before the staging directory is renamed
+     * into place. The published tree must not appear world-readable first.
+     */
+    protected function releaseCopiedSecrets(string $directory): bool
+    {
+        $chainKey = $directory . '/documents/logs_and_misc/audit-chain.key';
+        $archivedKeys = \OpenEMR\Common\Logging\Audit\AuditChainKey::archiveFiles($directory);
+        if ($archivedKeys === false) {
+            $this->error_message = "unable to list copied chain keys in '$directory'";
+            return false;
+        }
+        $interruptedKeys = \OpenEMR\Common\Logging\Audit\AuditChainKey::interruptedFiles($directory);
+        if ($interruptedKeys === false) {
+            $this->error_message = "unable to list copied chain keys in '$directory'";
+            return false;
+        }
+        $archivedKeys = array_merge($archivedKeys, $interruptedKeys);
+        foreach ($archivedKeys as $archivedKey) {
+            if (!$this->clone_database && !$this->unlinkFile($archivedKey)) {
+                $this->error_message = "unable to remove copied chain key: '$archivedKey'";
+                return false;
+            }
+            if ($this->clone_database && !$this->chmodFile($archivedKey, 0600)) {
+                $this->error_message = "unable to restrict copied chain key: '$archivedKey'";
+                return false;
+            }
+        }
+        if (!$this->clone_database) {
+            $files = $this->globPattern($directory . '/documents/logs_and_misc/methods/*');
+            if ($files === false) {
+                $this->error_message = "unable to list copied encryption methods in '$directory'";
+                return false;
+            }
+            foreach ($files as $file) {
+                if (!is_string($file)) {
+                    $this->error_message = "unable to remove a copied secret in '$directory'";
+                    return false;
+                }
+                if (!$this->unlinkFile($file)) {
+                    $this->error_message = "unable to remove copied secret: '$file'";
+                    return false;
+                }
+            }
+            if ($this->fileExists($chainKey) && !$this->unlinkFile($chainKey)) {
+                $this->error_message = "unable to remove copied chain key: '$chainKey'";
+                return false;
+            }
+
+            return true;
+        }
+        if ($this->fileExists($chainKey) && !$this->chmodFile($chainKey, 0600)) {
+            $this->error_message = "unable to restrict copied chain key: '$chainKey'";
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Publish only complete sites. A retry treats an existing destination as ready.
      */
     protected function recurse_copy(string $src, string $dst): bool
     {
         $staging = dirname($dst) . '/.site-copy-' . bin2hex(random_bytes(12));
-        if (!@mkdir($staging)) {
+        if (!@mkdir($staging, 0700)) {
             $this->error_message = "unable to create temporary directory for '$dst'";
             return false;
         }
@@ -1822,6 +2022,10 @@ $config = ' . $configMarker . '; /////////////
             if (!$this->copySiteContents($src, $staging)) {
                 return false;
             }
+            if (!$this->releaseCopiedSecrets($staging)) {
+                return false;
+            }
+            @chmod($staging, 0777 & ~umask());
             if (file_exists($dst) || !@rename($staging, $dst)) {
                 $this->error_message = "unable to publish site directory: '$dst'";
                 return false;
@@ -2263,6 +2467,27 @@ SETHLP;
      */
     protected function globPattern(string $pattern, int $flags = 0): array|false
     {
+        // List plain "dir/*" patterns directly so brackets, braces, or
+        // Windows backslashes in the install path are never read as a glob.
+        if ($flags === 0 && str_ends_with($pattern, '/*')) {
+            $directory = substr($pattern, 0, -2);
+            if ($directory === '' || !is_dir($directory)) {
+                return [];
+            }
+            $entries = scandir($directory);
+            if ($entries === false) {
+                return false;
+            }
+            $files = [];
+            foreach ($entries as $entry) {
+                if (str_starts_with($entry, '.')) {
+                    continue;
+                }
+                $files[] = $directory . '/' . $entry;
+            }
+            return $files;
+        }
+
         return glob($pattern, $flags);
     }
 
@@ -2390,6 +2615,16 @@ SETHLP;
     protected function unlinkFile(string $filename): bool
     {
         return unlink($filename);
+    }
+
+    /**
+     * Wrapper for chmod to facilitate unit testing.
+     *
+     * @codeCoverageIgnore
+     */
+    protected function chmodFile(string $filename, int $mode): bool
+    {
+        return chmod($filename, $mode);
     }
 
     /**

@@ -26,8 +26,25 @@ readonly class MultiSink implements SinkInterface
 
     public function record(Event $event): void
     {
+        if (!$event->committedWrite) {
+            foreach ($this->sinks as $sink) {
+                $sink->record($event);
+            }
+
+            return;
+        }
+
+        // Every sink gets a committed write before the failure is raised.
+        $committedFailure = null;
         foreach ($this->sinks as $sink) {
-            $sink->record($event);
+            try {
+                $sink->record($event);
+            } catch (\RuntimeException $failure) {
+                $committedFailure ??= $failure;
+            }
+        }
+        if ($committedFailure !== null) {
+            throw $committedFailure;
         }
     }
 }

@@ -54,6 +54,39 @@ final class EventAuditLoggerTest extends TestCase
         $this->clock = new FrozenClock(new \DateTimeImmutable('2026-01-15 10:30:00'));
     }
 
+    public function testAnUnreachableBreakglassCheckIsTriedOnce(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'testuser',
+                'authProvider' => 'default',
+                default => null,
+            });
+        $driver = \Doctrine\DBAL\Driver\PDO\Exception::new(new \PDOException('refused', 2002));
+        $this->breakglassChecker->expects($this->once())
+            ->method('isBreakglassUser')
+            ->willThrowException(new \Doctrine\DBAL\Exception\ConnectionException($driver, null));
+
+        $logger = new EventAuditLogger(
+            sink: $sink,
+            session: $this->session,
+            config: new AuditConfig(
+                enabled: false,
+                forceBreakglass: true,
+                queryEvents: false,
+                httpRequestEvents: false,
+                enabledEventTypes: [],
+            ),
+            breakglassChecker: $this->breakglassChecker,
+            clock: $this->clock,
+        );
+
+        $logger->auditSQLEvent('SELECT * FROM patient_data', true);
+        $logger->auditSQLEvent('SELECT * FROM patient_data', true);
+    }
+
     public function testRecordLogItemPassesCorrectEventData(): void
     {
         $sink = $this->createMock(SinkInterface::class);
