@@ -898,27 +898,41 @@ class FeeSheet
                     if ($fee < 0) {
                         $fee *= -1;
                     }
+                    $isZeroCopay = (float) $fee == 0.0;
                     if ($id) {
-                        // editing copay in ar_session
                         $session_id = $id;
                         $res_amount = sqlQuery(
-                            "SELECT pay_amount FROM ar_activity WHERE pid = ? AND encounter = ? AND session_id = ?",
+                            "SELECT COUNT(*) AS cnt, COALESCE(SUM(pay_amount), 0) AS total_pay " .
+                            "FROM ar_activity " .
+                            "WHERE deleted IS NULL AND pid = ? AND encounter = ? AND payer_type = 0 AND account_code = 'PCP' AND session_id = ?",
                             [$this->pid, $this->encounter, $session_id]
                         );
-                        if ($fee != $res_amount['pay_amount']) {
+                        if (!is_array($res_amount) || !is_numeric($res_amount['cnt'] ?? null) || (int) $res_amount['cnt'] === 0) {
+                            continue;
+                        }
+                        $oldAmount = is_numeric($res_amount['total_pay'] ?? null) ? (float) $res_amount['total_pay'] : 0.0;
+                        $newAmount = ($del || $isZeroCopay) ? 0.0 : (float) $fee;
+                        if ($newAmount != $oldAmount) {
                             sqlStatement(
-                                "UPDATE ar_session SET user_id = ?, pay_total = ?, modified_time = now(), " .
-                                "post_to_date = now() WHERE session_id = ?",
-                                [$session->get('authUserID'), $fee, $session_id]
+                                "UPDATE ar_session SET user_id = ?, pay_total = GREATEST(0, pay_total + ? - ?), " .
+                                "modified_time = now(), post_to_date = now() " .
+                                "WHERE session_id = ? AND patient_id = ?",
+                                [$session->get('authUserID'), $newAmount, $oldAmount, $session_id, $this->pid]
                             );
                         }
                         // deleting old copay
                         sqlStatement(
                             "UPDATE ar_activity SET deleted = NOW() WHERE " .
-                            "deleted IS NULL AND pid = ? AND encounter = ? AND account_code = 'PCP' AND session_id = ?",
+                            "deleted IS NULL AND pid = ? AND encounter = ? AND payer_type = 0 AND account_code = 'PCP' AND session_id = ?",
                             [$this->pid, $this->encounter, $id]
                         );
+                        if ($del || $isZeroCopay) {
+                            continue;
+                        }
                     } else {
+                        if ($del || $isZeroCopay) {
+                            continue;
+                        }
                         // adding new copay from fee sheet into ar_session
                         $session_id = sqlInsert(
                             "INSERT INTO ar_session " .
