@@ -232,6 +232,7 @@ function edih_997_err_report($err_array): string
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     //
+    $parsed = [];
     foreach ($err_array['err'] as $k => $v) {
         //
         $ct = $k + 1;
@@ -247,7 +248,7 @@ function edih_997_err_report($err_array): string
         $gsn = $err['gsn'] ?? '';
         if (is_string($icn) && $icn && is_string($stn) && $stn && is_string($rtp) && $rtp && is_string($gsn)) {
             $trc = sprintf("%s%04s", $icn, $stn);
-            $pt_info = edih_rsp_st_match($trc, $rtp, $gsn);
+            $pt_info = edih_rsp_st_match($trc, $rtp, $gsn, $parsed);
             if ($pt_info !== []) {
                 $pt_name = $pt_info['pt_name'];
                 $clm01 = $pt_info['clm01'];

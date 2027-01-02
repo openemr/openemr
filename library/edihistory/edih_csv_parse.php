@@ -955,8 +955,10 @@ function edih_278_csv_data($obj278)
  * @param string $rsp_trace concatenate submitted ISA13 and ST02 for source file
  * @param string $file_type type of source file
  * @param string $gsn AK102, the functional group of the rejected transaction
+ * @param array<string, edih_x12_file|false> $parsed the last submitted file parsed
+ *     by the calling import or report, so rejections of one file share one parse
  */
-function edih_rsp_st_match($rsp_trace, $file_type, string $gsn = ''): array
+function edih_rsp_st_match($rsp_trace, $file_type, string $gsn = '', array &$parsed = []): array
 {
     //
     $info_ar = [];
@@ -996,7 +998,18 @@ function edih_rsp_st_match($rsp_trace, $file_type, string $gsn = ''): array
     }
 
     $filenames = array_values(array_unique($filenames));
-    $x12 = count($filenames) === 1 ? csv_check_x12_obj($filenames[0], $ft) : false;
+    $x12 = false;
+    if (count($filenames) === 1) {
+        $key = $ft . '/' . $filenames[0];
+        // one entry only: a parsed file can be large
+        if (!array_key_exists($key, $parsed)) {
+            $parsed = []; // release the previous file before parsing the next
+            $parsed = [$key => csv_check_x12_obj($filenames[0], $ft)];
+        }
+
+        $x12 = $parsed[$key];
+    }
+
     $txn = $x12 === false ? null : $x12->edih_submitted_transaction($bticn, $stn, $gsn);
     if ($x12 === false || $txn === null || $txn['bht03'] === '') {
         return $info_ar;
@@ -1062,6 +1075,7 @@ function edih_997_csv_data($obj997): array
         return $ret_ar;
     }
 
+    $parsed = [];
     foreach ($env_ar['ISA'] as $icn => $isa) {
         //
         $ret_ar[$icn]['claim'] = [];
@@ -1226,7 +1240,7 @@ function edih_997_csv_data($obj997): array
                     // retrieve the patient of the submitted transaction
                     $ptname = 'Unknown';
                     if ($submittedIcn !== '') {
-                        $pt_info = edih_rsp_st_match(sprintf('%s%04s', $submittedIcn, $rspstn), $rspsttype, $rspgsn);
+                        $pt_info = edih_rsp_st_match(sprintf('%s%04s', $submittedIcn, $rspstn), $rspsttype, $rspgsn, $parsed);
                         $name = $pt_info['pt_name'] ?? '';
                         if (is_string($name) && $name !== '') {
                             $ptname = $name;

@@ -18,6 +18,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -226,6 +227,68 @@ final class Edih999ClaimLinkTest extends TestCase
         $html = edih_997_error('ack.999');
 
         self::assertSame(1, substr_count($html, 'PATIENT, ONE'));
+    }
+
+    #[IgnoreDeprecations]
+    #[RunInSeparateProcess]
+    public function testEachSubmittedFileIsParsedOncePerImportAndPerReport(): void
+    {
+        require_once __DIR__ . '/Fixtures/count-x12-reads.php';
+        require_once __DIR__ . '/../../../../../library/edihistory/codes/edih_997_codes.php';
+        $sets = static fn (string $file): array => ['1' => [
+            ['0001', $file . '-A', 'CLM1'],
+            ['0002', $file . '-B', 'CLM2'],
+            ['0003', $file . '-C', 'CLM3'],
+        ]];
+        $rows = [];
+        $names = [];
+        foreach (['first' => '987654321', 'second' => '987654322'] as $file => $icn) {
+            foreach ([1, 2, 3] as $n) {
+                $name = strtoupper($file) . ", PATIENT$n";
+                $rows[] = [$name, $icn . "000$n", "$file.txt", "CLM$n"];
+                $names[] = $name;
+            }
+        }
+
+        $this->submit('837', [
+            'first.txt' => ['987654321', $sets('first')],
+            'second.txt' => ['987654322', $sets('second')],
+        ], $rows);
+        $rejected = static fn (string $icn, string $ta1): string => self::ISA . "$icn*0*T*:~TA1*$ta1*240101*1200*A*000~"
+            . 'GS*FA*S*R*20240101*1200*1*X*005010X231A1~ST*999*0001~AK1*HC*1~'
+            . 'AK2*837*0001~IK3*BHT*2**8~IK5*R~AK2*837*0002~IK3*BHT*2**8~IK5*R~AK2*837*0003~IK3*BHT*2**8~IK5*R~'
+            . "AK9*R*3*3*0~SE*13*0001~GE*1*1~IEA*1*$icn~";
+        $this->writeAck($rejected('123456789', '987654321') . $rejected('123456780', '987654322'));
+
+        $GLOBALS['x12Reads'] = [];
+        $data = edih_997_csv_data(new X12File($this->site . '/documents/edi/history/f997/ack.999'));
+
+        $found = [];
+        foreach ($data as $interchange) {
+            self::assertIsArray($interchange);
+            self::assertIsArray($interchange['claim']);
+            array_push($found, ...array_column($interchange['claim'], 'PtName'));
+        }
+
+        self::assertSame($names, $found);
+        self::assertSame(['ack.999' => 1, 'first.txt' => 1, 'second.txt' => 1], $GLOBALS['x12Reads']);
+
+        $GLOBALS['x12Reads'] = [];
+        $html = edih_997_error('ack.999');
+
+        foreach ($names as $name) {
+            self::assertSame(1, substr_count($html, $name), $name);
+        }
+
+        self::assertSame(['ack.999' => 1, 'first.txt' => 1, 'second.txt' => 1], $GLOBALS['x12Reads']);
+
+        // a later operation reads the file again, so nothing outlives the call
+        file_put_contents(
+            $this->site . '/documents/edi/first.txt',
+            self::ISA . '987654321*0*T*:~GS*HC*S*R*20240101*1200*1*X*005010~'
+                . 'ST*837*0001*005010~BHT*0019*00*Z*20240101*1200~CLM*OTHER*1~SE*4*0001~GE*1*1~IEA*1*987654321~'
+        );
+        self::assertStringNotContainsString('FIRST, PATIENT1', edih_997_error('ack.999'));
     }
 
     /**
