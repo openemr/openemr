@@ -82,7 +82,7 @@ final class RCFaxClientSendErrorTest extends TestCase
 
         $thrown = $this->sendAndCatch($this->client($platform, $logger));
 
-        $this->assertSame('The fax service did not accept the fax. See the system log for details.', $thrown->getMessage());
+        $this->assertSame('The fax service reported an error, so the fax may not have been sent. Check the fax service before sending it again. See the system log for details.', $thrown->getMessage());
         $this->assertSame($apiError, $thrown->getPrevious());
     }
 

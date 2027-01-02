@@ -409,7 +409,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         ]);
 
         $this->assertSame(
-            'Error: The fax service did not accept the fax. See the system log for details.',
+            'Error: The fax service reported an error, so the fax may not have been sent. Check the fax service before sending it again. See the system log for details.',
             $vendor->sendFax()
         );
     }
@@ -452,7 +452,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
             // copy is handed over before that, and the error warns of it, so a
             // retry doesn't email a second copy.
             $this->assertSame(
-                'Error: The fax could not be sent. See the system log for details.<br />An email copy may already have been sent. Leave the email address empty when you start the fax again.',
+                'Error: The fax may not have been sent. Check the fax service before sending it again. See the system log for details.<br />An email copy may already have been sent. Leave the email address empty when you start the fax again.',
                 $vendor->sendFax()
             );
         } finally {

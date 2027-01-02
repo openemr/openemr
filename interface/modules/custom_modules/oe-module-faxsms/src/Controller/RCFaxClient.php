@@ -480,7 +480,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 return 'Error: ' . text($e->getMessage()) . $emailCopyNote;
             } catch (\Throwable $e) {
                 $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
-                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.') . $emailCopyNote;
+                return 'Error: ' . xlt('The fax may not have been sent. Check the fax service before sending it again. See the system log for details.') . $emailCopyNote;
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
@@ -576,7 +576,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 return xl('The fax service session expired and could not be renewed. Check the fax service credentials.');
             }
         }
-        return xl('The fax service did not accept the fax. See the system log for details.');
+        return xl('The fax service reported an error, so the fax may not have been sent. Check the fax service before sending it again. See the system log for details.');
     }
 
     public function getExtensionFromContentType(string $contentType): string
