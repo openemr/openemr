@@ -148,6 +148,7 @@ final class Edih999RejectionHighlightTest extends TestCase
         try {
             $source = new class {
                 public string $trace = '987654321';
+                public int $start = 0;
 
                 /** @return array<string, string> */
                 public function edih_delimiters(): array
@@ -161,14 +162,16 @@ final class Edih999RejectionHighlightTest extends TestCase
                 /** @return list<string> */
                 public function edih_segments(): array
                 {
-                    return ['AK2*837*00000001', 'IK3*BHT*2*2010*8', 'IK5*R'];
+                    return $this->start === 0
+                        ? ['AK2*837*00000001', 'IK3*BHT*2*2010*8', 'IK5*R']
+                        : ['AK2*837*00000001', 'AK2*837*00000001', 'IK5*R'];
                 }
                 /** @return array<string, mixed> */
                 public function edih_envelopes(): array
                 {
                     return ['ISA' => ['123456789' => ['date' => '20240101']],
                     'GS' => [['icn' => '123456789', 'type' => '999', 'date' => '20240101']],
-                    'ST' => [['icn' => '123456789', 'start' => 0, 'count' => 3, 'trace' => $this->trace]]];
+                    'ST' => [['icn' => '123456789', 'start' => $this->start, 'count' => 3 - $this->start, 'trace' => $this->trace]]];
                 }
             };
             $data = edih_997_csv_data($source);
@@ -189,6 +192,13 @@ final class Edih999RejectionHighlightTest extends TestCase
                 self::assertStringNotContainsString("class='bterr'>BHT*other", $html);
             }
             self::assertStringContainsString("class='bterr'>BHT*test", edih_277_text($segments, '*', '', $err));
+            $source->start = 1;
+            $noDetail = edih_997_csv_data($source);
+            self::assertIsArray($noDetail['123456789']);
+            self::assertIsArray($noDetail['123456789']['claim']);
+            self::assertIsArray($noDetail['123456789']['claim'][0]);
+            self::assertSame('98765432100000001', $noDetail['123456789']['claim'][0]['err_seg']);
+            $source->start = 0;
             $source->trace = '';
             $untraced = edih_997_csv_data($source);
             self::assertIsArray($untraced['123456789']);

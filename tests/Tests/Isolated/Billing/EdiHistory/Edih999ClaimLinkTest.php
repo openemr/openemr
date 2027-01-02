@@ -45,12 +45,13 @@ final class Edih999ClaimLinkTest extends TestCase
         require_once $library . '/edihistory/edih_csv_parse.php';
         require_once $library . '/edihistory/edih_csv_data.php';
         require_once $library . '/edihistory/edih_io.php';
+        require_once $library . '/edihistory/edih_997_error.php';
     }
 
     protected function setUp(): void
     {
         $this->site = sys_get_temp_dir() . '/edih999link_' . bin2hex(random_bytes(6));
-        foreach (['csv', 'log', 'f997'] as $dir) {
+        foreach (['csv', 'log', 'f997', 'f270', 'f276', 'f278'] as $dir) {
             mkdir($this->site . '/documents/edi/history/' . $dir, 0777, true);
         }
 
@@ -91,6 +92,172 @@ final class Edih999ClaimLinkTest extends TestCase
         }
 
         rmdir($this->site);
+    }
+
+    /**
+     * GS01, ST01, submitted file name and the BHT03 of the submitted transaction.
+     * A 278 claim row keeps the BHT03 of the file, not the ISA13 plus ST02 key.
+     *
+     * @return array<array-key, array{string, string, string, string}>
+     */
+    public static function typeProvider(): array
+    {
+        return [
+            '837' => ['HC', '837', '2024-01-01-1200-batch.txt', '0123'],
+            '270' => ['HS', '270', 'request.270', '987654321' . '0001'],
+            '276' => ['HR', '276', 'request.276', '987654321' . '0001'],
+            '278' => ['HI', '278', 'request.278', 'AUTHREF278'],
+            '837 with a 13 character BHT03' => ['HC', '837', '2024-01-01-1200-batch.txt', 'REFERENCE0013'],
+        ];
+    }
+
+    #[IgnoreDeprecations]
+    #[DataProvider('typeProvider')]
+    public function testRejectedRowNamesThePatientOfTheSubmittedFile(string $gs, string $type, string $file, string $bht03): void
+    {
+        $this->writeSubmitted($gs, $type, $file, $bht03, '987654321');
+
+        $data = $this->acknowledge($gs, $type, 'TA1*987654321*240101*1200*A*000~');
+
+        self::assertSame('PATIENT, RIGHT', $this->firstClaim($data)['PtName']);
+    }
+
+    #[IgnoreDeprecations]
+    #[DataProvider('typeProvider')]
+    public function testPatientIsUnknownWithoutTheSubmittedControlNumber(string $gs, string $type, string $file, string $bht03): void
+    {
+        $this->writeSubmitted($gs, $type, $file, $bht03, '987654321');
+
+        foreach (['', 'TA1**240101*1200*A*000~', 'TA1*         *240101*1200*A*000~'] as $ta1) {
+            self::assertSame('Unknown', $this->firstClaim($this->acknowledge($gs, $type, $ta1))['PtName'], $ta1);
+        }
+    }
+
+    /** @return array<string, array{string}> */
+    public static function controlNumberProvider(): array
+    {
+        return [
+            'leading zeros' => ['000012345'],
+            'same as the acknowledgment' => ['123456789'],
+        ];
+    }
+
+    #[IgnoreDeprecations]
+    #[DataProvider('controlNumberProvider')]
+    public function testSubmittedControlNumberIsUsedAsWritten(string $icn): void
+    {
+        $this->writeSubmitted('HC', '837', '2024-01-01-1200-batch.txt', '0123', $icn);
+
+        $data = $this->acknowledge('HC', '837', "TA1*$icn*240101*1200*A*000~");
+
+        self::assertSame('PATIENT, RIGHT', $this->firstClaim($data)['PtName']);
+    }
+
+    #[IgnoreDeprecations]
+    public function testRejectionWithoutSegmentDetailNamesThePatientAndLinksTheSubmittedFile(): void
+    {
+        $this->writeSubmitted('HC', '837', '2024-01-01-1200-batch.txt', '0123', '987654321');
+
+        $data = $this->acknowledge('HC', '837', 'TA1*987654321*240101*1200*A*000~', '');
+
+        $claim = $this->firstClaim($data);
+        self::assertSame('PATIENT, RIGHT', $claim['PtName']);
+        $html = $this->follow($this->claimLink('table', $data));
+        self::assertStringNotContainsString('Did not find', $html);
+        self::assertStringContainsString('BHT*0019*00*0123', $html);
+        self::assertStringNotContainsString('bterr', $html);
+    }
+
+    #[IgnoreDeprecations]
+    public function testRejectionWithoutSegmentDetailOrTa1SaysTheSubmittedFileIsUnknown(): void
+    {
+        $this->writeSubmitted('HC', '837', '2024-01-01-1200-batch.txt', '0123', '987654321');
+
+        $data = $this->acknowledge('HC', '837', '', '');
+
+        self::assertSame('Unknown', $this->firstClaim($data)['PtName']);
+        self::assertStringContainsString('no TA1 segment', $this->follow($this->claimLink('table', $data)));
+    }
+
+    #[IgnoreDeprecations]
+    #[DataProvider('typeProvider')]
+    public function testErrorReportNamesThePatientOfTheSubmittedFile(string $gs, string $type, string $file, string $bht03): void
+    {
+        $this->writeSubmitted($gs, $type, $file, $bht03, '987654321');
+        $this->acknowledge($gs, $type, 'TA1*987654321*240101*1200*A*000~');
+
+        $html = edih_997_error('ack.999');
+
+        self::assertStringContainsString('PATIENT, RIGHT', $html);
+    }
+
+    /**
+     * Write a submitted file and its claim table. The other rows use the
+     * acknowledgment ISA13 as a key, or the same BHT03 in another file.
+     */
+    private function writeSubmitted(string $gs, string $type, string $file, string $bht03, string $icn): void
+    {
+        $base = $this->site . '/documents/edi/';
+        $dir = $type === '837' ? $base : $base . "history/f$type/";
+        file_put_contents(
+            $dir . $file,
+            self::ISA . "$icn*0*T*:~GS*$gs*S*R*20240101*1200*1*X*005010~"
+                . "ST*$type*0001*005010~BHT*0019*00*$bht03*20240101*1200~SE*3*0001~GE*1*1~IEA*1*$icn~"
+        );
+        $this->writeCsv("files_f$type", [
+            ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'],
+            ['20240101', $file, $icn, '1', 'PARTNER'],
+        ]);
+        $header = csv_table_header("f$type", 'claim');
+        $row = static fn (string $name, string $key, string $fileName): array => array_map(
+            static fn (mixed $column): string => match ($column) {
+                'PtName' => $name,
+                'BHT03' => $key,
+                'FileName' => $fileName,
+                default => '',
+            },
+            array_values($header)
+        );
+        $rows = [$header];
+        if ($icn !== '123456789') {
+            $rows[] = $row('WRONG, ACKNOWLEDGMENT', '123456789' . '0001', 'other-file');
+        }
+
+        if ($bht03 !== $icn . '0001') {
+            $rows[] = $row('WRONG, OTHERFILE', $bht03, 'other-file');
+        }
+
+        $rows[] = $row('PATIENT, RIGHT', $bht03 === '0123' ? $icn . '0001' : $bht03, $file);
+        $this->writeCsv("claims_f$type", $rows);
+    }
+
+    /** @return array<mixed> */
+    private function acknowledge(string $gs, string $type, string $ta1, string $ik3 = 'IK3*BHT*2**8~'): array
+    {
+        $ack = $this->site . '/documents/edi/history/f997/ack.999';
+        file_put_contents(
+            $ack,
+            self::ISA . '123456789*0*T*:~' . $ta1 . 'GS*FA*S*R*20240101*1200*1*X*005010X231A1~'
+                . "ST*999*0001~AK1*$gs*1~AK2*$type*0001~{$ik3}IK5*R~AK9*R*1*1*0~SE*" . ($ik3 === '' ? 6 : 7)
+                . '*0001~GE*1*1~IEA*1*123456789~'
+        );
+
+        return edih_997_csv_data(new X12File($ack));
+    }
+
+    /**
+     * @param array<mixed> $data
+     * @return array<mixed>
+     */
+    private function firstClaim(array $data): array
+    {
+        $interchange = $data['123456789'];
+        self::assertIsArray($interchange);
+        self::assertIsArray($interchange['claim']);
+        $claim = $interchange['claim'][0];
+        self::assertIsArray($claim);
+
+        return $claim;
     }
 
     /** @return array<string, array{string}> */

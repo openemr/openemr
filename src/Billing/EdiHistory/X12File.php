@@ -901,6 +901,46 @@ class X12File
 
 
     /**
+     * BHT03 of one transaction set of a parsed file
+     *
+     * @param string $icn ISA13 of the interchange
+     * @param string $stn last four digits of ST02
+     *
+     * @return string the BHT03, or an empty string if the set or its BHT is absent
+     */
+    public function edih_transaction_bht03(string $icn, string $stn): string
+    {
+        $de = is_array($this->delimiters) ? ($this->delimiters['e'] ?? null) : null;
+        $sets = is_array($this->envelopes) ? ($this->envelopes['ST'] ?? null) : null;
+        if (!is_string($de) || $de === '' || !is_array($sets)) {
+            return '';
+        }
+
+        foreach ($sets as $set) {
+            if (!is_array($set) || ($set['icn'] ?? null) !== $icn) {
+                continue;
+            }
+
+            $number = $set['stn'] ?? null;
+            $start = $set['start'] ?? null;
+            $count = $set['count'] ?? null;
+            if (!is_string($number) || substr('000' . $number, -4) !== $stn || !is_int($start) || !is_int($count)) {
+                continue;
+            }
+
+            foreach (array_slice($this->segments, $start, $count) as $segment) {
+                if (str_starts_with($segment, 'BHT' . $de)) {
+                    return explode($de, $segment)[3] ?? '';
+                }
+            }
+
+            return '';
+        }
+
+        return '';
+    }
+
+    /**
      * extract the segments representing a transaction for CLM01 pt-encounter number
      * note: there may be more than one in a file, all matching are returned
      * 27x transactions will have unique BHT03 that could be used as the claimid argument

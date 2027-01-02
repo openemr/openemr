@@ -943,13 +943,15 @@ function edih_278_csv_data($obj278)
  * Manual inspection is required if more than one transaction in an ST block,
  *
  * The 997/999 parse script creates a BHT03 reference by concatenating the
- * response ISA13 (in TA1 segment) and the ST02 from the AK2 segment
+ * submitted ISA13 (TA101 of the response) and the ST02 from the AK2 segment.
+ * Claim rows that keep the BHT03 written in the file are found through the
+ * submitted file.
  *  return array ['pt_name'] ['clm01'] ['svcdate'] ['batch_name'] ['stn']
  *
  * @uses csv_file_type()
  * @uses csv_search_record()
  *
- * @param string $rsp_trace concatenate ISA13 and ST02 for source file
+ * @param string $rsp_trace concatenate submitted ISA13 and ST02 for source file
  * @param string $file_type type of source file
  */
 function edih_rsp_st_match($rsp_trace, $file_type): array
@@ -978,7 +980,25 @@ function edih_rsp_st_match($rsp_trace, $file_type): array
 
     //
     $batch_srch = csv_search_record($ft, 'claim', ['s_val' => $rsp_trace, 's_col' => 4, 'r_cols' => 'All'], '1');
-    if (is_array($batch_srch) && count($batch_srch[0])) {
+    if (!$batch_srch) {
+        // A 278 row, and an 837 row with a 13 character BHT03, keep the BHT03
+        // of the file: read it from the submitted file and match its row.
+        $table = csv_parameters($ft)['files_csv'] ?? null;
+        $filename = is_string($table) && is_file($table) ? csv_file_by_controlnum($ft, $bticn) : '';
+        $x12 = $filename !== '' ? csv_check_x12_obj($filename, $ft) : false;
+        $bht03 = $x12 === false ? '' : $x12->edih_transaction_bht03($bticn, $stn);
+        if ($x12 !== false && $bht03 !== '') {
+            $rows = csv_search_record($ft, 'claim', ['s_val' => $bht03, 's_col' => 4, 'r_cols' => 'All'], false);
+            foreach ($rows ?: [] as $row) {
+                if (is_array($row) && ($row[5] ?? '') === $x12->edih_filename()) {
+                    $batch_srch = [$row];
+                    break;
+                }
+            }
+        }
+    }
+
+    if ($batch_srch) {
         $info_ar['pt_name'] = $batch_srch[0][0]; // $batch_srch['PtName'];
         $info_ar['clm01'] = ($ft === 'f837') ? $batch_srch[0][2] : $batch_srch[0][4]; // $batch_srch['CLM01'] : $batch_srch['BHT03'];
         $info_ar['svcdate'] = $batch_srch[0][1]; // ($rtp == 'f270') ? $batch_srch['ReqDate'] : $batch_srch['SvcDate'];
@@ -988,6 +1008,7 @@ function edih_rsp_st_match($rsp_trace, $file_type): array
     //
     return $info_ar;
 }
+
 
 
 /** Extract csv file data rows from 997/999 files
@@ -1065,9 +1086,9 @@ function edih_997_csv_data($obj997): array
             $bht03syn = '';
             $err_seg = '';
             $errorTrace = '';
-            $ptname = '';
+            $submittedIcn = '';
+            $rspstn = '';
             $svcdate = '';
-            $have_pt = false;
             // match 997/999 response to sent file ISA control
             $ret_ar[$icn]['file'][$fdx]['Trace'] = $st['trace'] ?: '';
             $bticn = $st['trace'] ?: '';
@@ -1095,14 +1116,12 @@ function edih_997_csv_data($obj997): array
                     $rspsttype = csv_file_type($sar[1]);
                     $rspstn = $sar[2];
                     $bht03syn = sprintf("%s%04d", $isaicn, $rspstn);
-                    // Preserve the submitted transaction identity for highlighting;
-                    // retain the historical trace separately for metadata lookup.
-                    $errorTrace = (is_string($bticn) && strlen($bticn) === 9 ? $bticn : '         ')
-                        . $rspstn;
+                    // TA101 is the submitted ISA13. The patient lookup and the
+                    // highlighting use it, never the acknowledgment ISA13.
+                    $submittedIcn = is_string($bticn) && strlen($bticn) === 9 && ctype_digit($bticn) ? $bticn : '';
+                    $errorTrace = ($submittedIcn ?: '         ') . $rspstn;
                     $iserr = false;
                     $err_seg = '';
-                    $have_pt = false;
-                    $ptname = '';
                     $svcdate = '';
                     continue;
                 }
@@ -1125,20 +1144,6 @@ function edih_997_csv_data($obj997): array
                     // ['err_seg'] = '|IK3*segID*segpos*loop*errcode*bht03syn|CTX-IK3*transID*segID*segpos*elempos
                     //                |IK4*elempos*errcode*elem*CTX-IK4*segID*segpos*elempos'
                     //
-                    // ///// retrieve original submitted claim
-                    if (!$have_pt) {
-                        //
-                        $pt_info = edih_rsp_st_match($bht03syn, $rspsttype);
-                        //return array ['pt_name']['svcdate']['clm01']['batch_name'];
-                        if ($pt_info !== []) {
-                            $ptname = (isset($pt_info['pt_name']) && strlen($pt_info['pt_name'])) ? $pt_info['pt_name'] : 'Unknown';
-                            $have_pt = true;
-                        } else {
-                            $ptname = 'Unknown';
-                        }
-                    }
-
-                    // /////////////////////////
                     continue;
                 }
 
@@ -1198,6 +1203,16 @@ function edih_997_csv_data($obj997): array
                         continue;
                     }
                     $rej_ct++;
+                    // retrieve the patient of the submitted transaction
+                    $ptname = 'Unknown';
+                    if ($submittedIcn !== '') {
+                        $pt_info = edih_rsp_st_match(sprintf('%s%04d', $submittedIcn, $rspstn), $rspsttype);
+                        $name = $pt_info['pt_name'] ?? '';
+                        if (is_string($name) && $name !== '') {
+                            $ptname = $name;
+                        }
+                    }
+
                     //
                     $cdx = count($ret_ar[$icn]['claim']);
                     //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
@@ -1210,7 +1225,8 @@ function edih_997_csv_data($obj997): array
                     $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
                     $ret_ar[$icn]['claim'][$cdx]['RspType'] = $rspsttype;
                     //
-                    $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg;
+                    // without an IK3 the row still carries the submitted ISA13
+                    $ret_ar[$icn]['claim'][$cdx]['err_seg'] = $err_seg ?: $errorTrace;
                     //
                     // AK502 = Code indicating implementation error found based on the syntax editing of a transaction set
                 }

@@ -235,19 +235,14 @@ function edih_997_err_report($err_array): string
         $str_html .= "Error " . text($ct) . " ";
         $str_html .= ($stn) ? "<em>ST</em> " . text($stn) . " <br />" : "<br />";
         //
-        if ($icn && $stn && $rtp) {
+        if ($icn && $stn && is_string($rtp) && $rtp) {
             $trc = sprintf("%s%04d", $icn, $stn);
-            $srch = ['s_val' => $trc, 's_col' => 4,'r_cols' => 'All'];
-            // array('s_val'=>'0024', 's_col'=>9, 'r_cols'=>array(1, 2, 7)),
-            $trn_ar = csv_search_record($rtp, 'claim', $srch);
-            if (is_array($trn_ar) && count($trn_ar)) {
-                // 'f837':array('PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider' );
-                // 'f276':array('PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'); break;
-                // 'f270':array('PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'); break;
-                $pt_name = $trn_ar[0][0]; // $trn_ar['PtName'];
-                $clm01 = ($rtp == 'f837') ? $trn_ar[0][2] : $trn_ar[0][4]; // $trn_ar['CLM01'] : $trn_ar['BHT03'];
-                $svcdate = $trn_ar[0][1]; // ($rtp == 'f270') ? $trn_ar['ReqDate'] : $trn_ar['SvcDate'];
-                $btfn = $trn_ar[0][5]; // $trn_ar['FileName'];
+            $pt_info = edih_rsp_st_match($trc, $rtp);
+            if ($pt_info !== []) {
+                $pt_name = $pt_info['pt_name'];
+                $clm01 = $pt_info['clm01'];
+                $svcdate = $pt_info['svcdate'];
+                $btfn = $pt_info['batch_name'];
                 $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?" . QueryString::buildUntyped([
                     'gtbl' => 'claim',
                     'fname' => $btfn,
