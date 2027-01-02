@@ -76,8 +76,22 @@ trait AuthenticateTrait
 
             return $this->loginWithJWT();
         } catch (\Throwable $e) {
-            return $this->signInFailure($e);
+            if ($this->isSignInFailure($e)) {
+                return $this->signInFailure($e);
+            }
+            throw $e;
         }
+    }
+
+    /**
+     * Whether a sign-in exception is a failure to report to the user. The
+     * SDK throws a plain \Exception for a non-JSON response, so the callers
+     * catch \Throwable and rethrow what this rejects: an \Error,
+     * \ErrorException or \LogicException is a defect, not a failed sign-in.
+     */
+    private function isSignInFailure(\Throwable $e): bool
+    {
+        return !($e instanceof \Error || $e instanceof \ErrorException || $e instanceof \LogicException);
     }
 
     /**
@@ -159,7 +173,10 @@ trait AuthenticateTrait
                 }
                 return $this->signInFailure($e);
             } catch (\Throwable $e) {
-                return $this->signInFailure($e);
+                if ($this->isSignInFailure($e)) {
+                    return $this->signInFailure($e);
+                }
+                throw $e;
             }
         }
 

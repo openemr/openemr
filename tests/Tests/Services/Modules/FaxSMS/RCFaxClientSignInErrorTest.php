@@ -80,6 +80,17 @@ final class RCFaxClientSignInErrorTest extends TestCase
         $this->assertSame(self::GENERIC, $this->signIn($platform));
     }
 
+    public function testADefectDuringLoginPropagates(): void
+    {
+        $platform = $this->createStub(Platform::class);
+        $platform->method('loggedIn')->willReturn(false);
+        $platform->method('login')->willThrowException(new \TypeError(self::DETAIL));
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage(self::DETAIL);
+        $this->signIn($platform);
+    }
+
     public function testAFailedSessionCheckHidesTheProviderError(): void
     {
         $platform = $this->createStub(Platform::class);
