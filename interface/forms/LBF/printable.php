@@ -92,7 +92,7 @@ $grp_last_update = $lobj['grp_last_update'];
 if (!empty($lobj['grp_columns'])) {
     $CPR = intval($lobj['grp_columns']);
 }
-if (!empty($lobj['grp_size'   ])) {
+if (!empty($lobj['grp_size'])) {
     $FONTSIZE = intval($lobj['grp_size']);
 }
 if ($lobj['grp_services']) {
@@ -101,8 +101,8 @@ if ($lobj['grp_services']) {
 if ($lobj['grp_products']) {
     $LBF_PRODUCTS_SECTION = $lobj['grp_products'] == '*' ? '' : $lobj['grp_products'];
 }
-if ($lobj['grp_diags'   ]) {
-    $LBF_DIAGS_SECTION    = $lobj['grp_diags'   ] == '*' ? '' : $lobj['grp_diags'   ];
+if ($lobj['grp_diags']) {
+    $LBF_DIAGS_SECTION    = $lobj['grp_diags'] == '*' ? '' : $lobj['grp_diags'];
 }
 
 // Check access control.

@@ -308,11 +308,11 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                     $billing_units,
                     $ndc_uom,
                     $ndc_quantity,
-                    (empty($_POST['form_dispensable'    ]) ? 0 : 1),
-                    (empty($_POST['form_allow_multiple' ]) ? 0 : 1),
+                    (empty($_POST['form_dispensable']) ? 0 : 1),
+                    (empty($_POST['form_allow_multiple']) ? 0 : 1),
                     (empty($_POST['form_allow_combining']) ? 0 : 1),
                     (empty($_POST['form_active']) ? 0 : 1),
-                    (empty($_POST['form_consumable'     ]) ? 0 : 1),
+                    (empty($_POST['form_consumable']) ? 0 : 1),
                     $drug_id
                 ]
             );
@@ -370,11 +370,11 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                 $billing_units,
                 $ndc_uom,
                 $ndc_quantity,
-                (empty($_POST['form_dispensable'    ]) ? 0 : 1),
-                (empty($_POST['form_allow_multiple' ]) ? 0 : 1),
+                (empty($_POST['form_dispensable']) ? 0 : 1),
+                (empty($_POST['form_allow_multiple']) ? 0 : 1),
                 (empty($_POST['form_allow_combining']) ? 0 : 1),
-                (empty($_POST['form_active'         ]) ? 0 : 1),
-                (empty($_POST['form_consumable'     ]) ? 0 : 1)
+                (empty($_POST['form_active']) ? 0 : 1),
+                (empty($_POST['form_consumable']) ? 0 : 1)
             ]
         );
     }

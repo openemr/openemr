@@ -187,8 +187,8 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
             $category = $this->appointmentService->getOneCalendarCategory($dataRecord['pc_catid']);
             $appointmentType = new FHIRCodeableConcept();
             $code = new FHIRCoding();
-            $code->setCode($category[ 0 ][ 'pc_constant_id' ]);
-            $code->setDisplay($category[ 0 ][ 'pc_catname' ]);
+            $code->setCode($category[0]['pc_constant_id']);
+            $code->setDisplay($category[0]['pc_catname']);
             $system = str_replace('/Appointment', '/ValueSet/appointment-type', OEGlobalsBag::getInstance()->get('site_addr_oath') . ($_SERVER['REDIRECT_URL'] ?? ''));
             $code->setSystem($system);
             $appointmentType->addCoding($code);

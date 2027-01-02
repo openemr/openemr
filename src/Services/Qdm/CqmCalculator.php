@@ -76,7 +76,7 @@ class CqmCalculator
                         }
                     }
                     foreach ($to_add as $item) {
-                        $dataElement->dataElementCodes [] = $item;
+                        $dataElement->dataElementCodes[] = $item;
                     }
                 }
 

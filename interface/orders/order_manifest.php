@@ -265,9 +265,9 @@ function generate_order_summary($orderid): void
 
         while ($row = sqlFetchArray($res)) {
             $order_seq      = empty($row['procedure_order_seq']) ? 0 : ($row['procedure_order_seq'] + 0);
-            $procedure_code = empty($row['procedure_code'  ]) ? '' : $row['procedure_code'];
-            $procedure_name = empty($row['procedure_name'  ]) ? '' : $row['procedure_name'];
-            $diagnoses      = empty($row['diagnoses'       ]) ? '' : $row['diagnoses'];
+            $procedure_code = empty($row['procedure_code']) ? '' : $row['procedure_code'];
+            $procedure_name = empty($row['procedure_name']) ? '' : $row['procedure_name'];
+            $diagnoses      = empty($row['diagnoses']) ? '' : $row['diagnoses'];
 
             // Create a string of HTML representing the procedure answers.
             // This code cloned from gen_hl7_order.inc.php.

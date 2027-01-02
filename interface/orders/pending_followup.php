@@ -54,9 +54,9 @@ function pendingFollowupLineItem(array $row, string $codetype, string $code): vo
     $code_text = $crow['code_text'];
 
     if ($_POST['form_csvexport']) {
-        echo csvEscape($row['patient_name'  ]) . ',';
-        echo csvEscape($row['pubpid'        ]) . ',';
-        echo csvEscape($row['date_ordered'  ]) . ',';
+        echo csvEscape($row['patient_name']) . ',';
+        echo csvEscape($row['pubpid']) . ',';
+        echo csvEscape($row['date_ordered']) . ',';
         echo csvEscape($row['procedure_name']) . ',';
         echo csvEscape($provname) . ',';
         echo csvEscape($code) . ',';
@@ -64,9 +64,9 @@ function pendingFollowupLineItem(array $row, string $codetype, string $code): vo
     } else {
         ?>
    <tr>
-    <td class="detail"><?php echo text($row['patient_name'  ]); ?></td>
-    <td class="detail"><?php echo text($row['pubpid'        ]); ?></td>
-    <td class="detail"><?php echo text($row['date_ordered'  ]); ?></td>
+    <td class="detail"><?php echo text($row['patient_name']); ?></td>
+    <td class="detail"><?php echo text($row['pubpid']); ?></td>
+    <td class="detail"><?php echo text($row['date_ordered']); ?></td>
     <td class="detail"><?php echo text($row['procedure_name']); ?></td>
     <td class="detail"><?php echo text($provname);              ?></td>
     <td class="detail"><?php echo text($code);                  ?></td>

@@ -122,8 +122,8 @@ if (!empty($_GET['list'])) {
     }
 } else {
   // This is the normal case of adding a single code.
-    $codetype   = $_GET['codetype'  ] ?? '';
-    $code       = $_GET['code'      ] ?? '';
-    $selector   = $_GET['selector'  ] ?? '';
+    $codetype   = $_GET['codetype'] ?? '';
+    $code       = $_GET['code'] ?? '';
+    $selector   = $_GET['selector'] ?? '';
     write_code_info($codetype, $code, $selector, $pricelevel);
 }

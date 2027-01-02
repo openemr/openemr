@@ -14,7 +14,7 @@ class RsHelper
         $formattedResults = [];
         foreach ($results as $result) {
             if ($result instanceof RsResultIF) {
-                $formattedResults [] = $result->format();
+                $formattedResults[] = $result->format();
             } else {
                 throw new Exception("Result must be an instance of RsResultIF");
             }

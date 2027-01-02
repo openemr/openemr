@@ -64,7 +64,7 @@ if (CurrentRequest::get()->isMethod('POST')) {
 }
 
 $form_step   = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
-$form_status = isset($_POST['form_status' ]) ? trim((string) $_POST['form_status' ]) : '';
+$form_status = isset($_POST['form_status']) ? trim((string) $_POST['form_status']) : '';
 
 if (!empty($_POST['form_import'])) {
     $form_step = 1;

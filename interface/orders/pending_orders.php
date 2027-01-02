@@ -40,23 +40,23 @@ function pendingOrdersLineItem(array $row): void
     }
 
     if ($_POST['form_csvexport']) {
-        echo csvEscape($row['patient_name'  ]) . ',';
-        echo csvEscape($row['pubpid'        ]) . ',';
-        echo csvEscape(oeFormatShortDate($row['date_ordered'  ])) . ',';
-        echo csvEscape($row['organization'  ]) . ',';
+        echo csvEscape($row['patient_name']) . ',';
+        echo csvEscape($row['pubpid']) . ',';
+        echo csvEscape(oeFormatShortDate($row['date_ordered'])) . ',';
+        echo csvEscape($row['organization']) . ',';
         echo csvEscape($provname) . ',';
-        echo csvEscape($row['priority_name' ]) . ',';
-        echo csvEscape($row['status_name'   ]) . "\n";
+        echo csvEscape($row['priority_name']) . ',';
+        echo csvEscape($row['status_name']) . "\n";
     } else {
         ?>
    <tr>
-    <td class="detail"><?php echo text($row['patient_name'  ]); ?></td>
-    <td class="detail"><?php echo text($row['pubpid'        ]); ?></td>
-    <td class="detail"><?php echo text(oeFormatShortDate($row['date_ordered'  ])); ?></td>
-    <td class="detail"><?php echo text($row['organization'  ]); ?></td>
+    <td class="detail"><?php echo text($row['patient_name']); ?></td>
+    <td class="detail"><?php echo text($row['pubpid']); ?></td>
+    <td class="detail"><?php echo text(oeFormatShortDate($row['date_ordered'])); ?></td>
+    <td class="detail"><?php echo text($row['organization']); ?></td>
     <td class="detail"><?php echo text($provname); ?></td>
-    <td class="detail"><?php echo text($row['priority_name' ]); ?></td>
-    <td class="detail"><?php echo text($row['status_name'   ]); ?></td>
+    <td class="detail"><?php echo text($row['priority_name']); ?></td>
+    <td class="detail"><?php echo text($row['status_name']); ?></td>
  </tr>
         <?php
     } // End not csv export

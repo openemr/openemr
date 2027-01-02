@@ -495,10 +495,10 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         for (; !empty($iter['condition_id'][$cix]); ++$cix) {
             $andor = empty($iter['condition_andor'][$cix]) ? '' : $iter['condition_andor'][$cix];
             $condarr[$cix] = [
-            'id'       => $iter['condition_id'      ][$cix],
-            'itemid'   => $iter['condition_itemid'  ][$cix],
+            'id'       => $iter['condition_id'][$cix],
+            'itemid'   => $iter['condition_itemid'][$cix],
             'operator' => $iter['condition_operator'][$cix],
-            'value'    => $iter['condition_value'   ][$cix],
+            'value'    => $iter['condition_value'][$cix],
             'andor'    => $andor,
             ];
         }

@@ -23,10 +23,10 @@ use OpenEMR\Core\Header;
 
 $educationdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/education";
 
-$codetype  = empty($_REQUEST['type'    ]) ? '' : $_REQUEST['type'    ];
-$codevalue = empty($_REQUEST['code'    ]) ? '' : $_REQUEST['code'    ];
+$codetype  = empty($_REQUEST['type']) ? '' : $_REQUEST['type'];
+$codevalue = empty($_REQUEST['code']) ? '' : $_REQUEST['code'];
 $language  = empty($_REQUEST['language']) ? '' : strtolower((string) $_REQUEST['language']);
-$source    = empty($_REQUEST['source'  ]) ? '' : $_REQUEST['source'  ];
+$source    = empty($_REQUEST['source']) ? '' : $_REQUEST['source'];
 
 $errmsg = '';
 

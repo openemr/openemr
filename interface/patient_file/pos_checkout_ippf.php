@@ -1717,7 +1717,7 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
 // Void attributes.
 $form_reason = empty($_GET['form_reason']) ? '' : $_GET['form_reason'];
-$form_notes  = empty($_GET['form_notes' ]) ? '' : $_GET['form_notes'];
+$form_notes  = empty($_GET['form_notes']) ? '' : $_GET['form_notes'];
 
 // If "regen" encounter ID was given, then we must generate a new receipt ID.
 //

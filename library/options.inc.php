@@ -175,7 +175,7 @@ function generate_select_list(
 
     if ($custom_attributes != null && is_array($custom_attributes)) {
         foreach ($custom_attributes as $attr => $val) {
-            if (isset($custom_attributes [$attr])) {
+            if (isset($custom_attributes[$attr])) {
                 $attributes[attr($attr)] = attr($val);
             }
         }
@@ -250,7 +250,7 @@ function generate_select_list(
             $selectedValues = $multiple ? explode("|", $currvalue ?? '') : [$currvalue ?? ''];
             $isSelected = false;
 
-            $optionValue = attr($lrow ['option_id']);
+            $optionValue = attr($lrow['option_id']);
 
             // If $currvalue is explicitly an empty string, it should select the empty option,
             // overriding any database default for the list (unless ignore_default is true).
@@ -271,7 +271,7 @@ function generate_select_list(
 
             // Already has been translated above (if applicable), so do not need to use
             // the xl_list_label() function here
-            $optionLabel = text($lrow ['title']);
+            $optionLabel = text($lrow['title']);
 
             $_tmp = [
                 'label' => $optionLabel,
@@ -338,7 +338,7 @@ function generate_select_list(
                 $selectedValues = explode("|", (string) $currvalue);
                 $optionValue = attr($lrow_backup['option_id']);
 
-                if (in_array($lrow_backup ['option_id'], $selectedValues)) {
+                if (in_array($lrow_backup['option_id'], $selectedValues)) {
                     $_options[] = [
                         'label' => text(xl_list_label($lrow_backup['title'])),
                         'value' => $optionValue,

@@ -112,11 +112,11 @@ function receiptArrayDetailLine(
         'tax'         => $tax,
     ];
 
-    $aReceipt['total_price']       = sprintf('%01.2f', $aReceipt['total_price'      ] + $price);
-    $aReceipt['total_quantity']    = sprintf('%01.2f', $aReceipt['total_quantity'   ] + $quantity);
-    $aReceipt['total_charges']     = sprintf('%01.2f', $aReceipt['total_charge'     ] + $charge);
+    $aReceipt['total_price']       = sprintf('%01.2f', $aReceipt['total_price'] + $price);
+    $aReceipt['total_quantity']    = sprintf('%01.2f', $aReceipt['total_quantity'] + $quantity);
+    $aReceipt['total_charges']     = sprintf('%01.2f', $aReceipt['total_charge'] + $charge);
     $aReceipt['total_adjustments'] = sprintf('%01.2f', $aReceipt['total_adjustments'] + $adjust);
-    $aReceipt['total_totals']      = sprintf('%01.2f', $aReceipt['total_totals'     ] + $total);
+    $aReceipt['total_totals']      = sprintf('%01.2f', $aReceipt['total_totals'] + $total);
 }
 
 // Store a receipt payment line.

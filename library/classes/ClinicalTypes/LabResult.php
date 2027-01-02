@@ -67,11 +67,11 @@ class LabResult extends ClinicalType
 
                 $bindings = [ $codeType . ':' . $code, $code, $beginDate, $endDate, $patient->id ];
                 if ($range->lowerBound != Range::NEG_INF) {
-                    $bindings [] = $range->lowerBound;
+                    $bindings[] = $range->lowerBound;
                 }
 
                 if ($range->upperBound != Range::POS_INF) {
-                    $bindings [] = $range->upperBound;
+                    $bindings[] = $range->upperBound;
                 }
 
                 $result = sqlStatement($sql, $bindings);

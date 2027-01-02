@@ -33,7 +33,7 @@ if (!$thisauth) {
 }
 
 $layout_id = empty($_GET['layout_id']) ? '' : $_GET['layout_id'];
-$group_id  = empty($_GET['group_id' ]) ? '' : $_GET['group_id' ];
+$group_id  = empty($_GET['group_id']) ? '' : $_GET['group_id'];
 $request = CurrentRequest::get();
 $form_form_id = $request->request->getString('form_form_id');
 $servicesCodes = '';
@@ -118,7 +118,7 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
             "grp_columns = ?";
         $sqlvars = [
             $_POST['form_subtitle'],
-            empty($_POST['form_init_open' ]) ? 0 : 1,
+            empty($_POST['form_init_open']) ? 0 : 1,
             intval($_POST['form_columns']),
         ];
     } else {
@@ -151,12 +151,12 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
             intval($_POST['form_size']),
             $_POST['form_issue'],
             $_POST['form_aco'],
-            empty($_POST['form_init_open' ]) ? 0 : 1,
+            empty($_POST['form_init_open']) ? 0 : 1,
             empty($_POST['form_referrals']) ? 0 : 1,
             empty($_POST['form_unchecked']) ? 0 : 1,
             empty($_POST['form_services']) ? '' : (empty($_POST['form_services_codes']) ? '*' : $_POST['form_services_codes']),
             empty($_POST['form_products']) ? '' : (empty($_POST['form_products_codes']) ? '*' : $_POST['form_products_codes']),
-            empty($_POST['form_diags'   ]) ? '' : (empty($_POST['form_diags_codes'   ]) ? '*' : $_POST['form_diags_codes'   ]),
+            empty($_POST['form_diags']) ? '' : (empty($_POST['form_diags_codes']) ? '*' : $_POST['form_diags_codes']),
         ];
     }
 

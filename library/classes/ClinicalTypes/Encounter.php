@@ -64,7 +64,7 @@ class Encounter extends ClinicalType
         $dates = [];
         foreach ($encounters as $encounter) {
             $dateRow = getEncounterDateByEncounter($encounter['encounter']);
-            $dates [] = $dateRow['date'];
+            $dates[] = $dateRow['date'];
         }
 
         return $dates;

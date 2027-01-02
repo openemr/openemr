@@ -116,8 +116,8 @@ if (empty($trow['refer_from'])) {
     $trow['refer_from'] = 0;
 }
 
-if (empty($trow['refer_to'  ])) {
-    $trow['refer_to'  ] = 0;
+if (empty($trow['refer_to'])) {
+    $trow['refer_to'] = 0;
 }
 
 $frrow = sqlQuery("SELECT * FROM users WHERE id = ?", [$trow['refer_from']]);

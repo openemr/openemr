@@ -1785,19 +1785,19 @@ $config = ' . $configMarker . '; /////////////
             $dumpfiles = [ $this->main_sql => 'Main' ];
             if (! empty($this->development_translations)) {
                 // Use the online development translation set
-                $dumpfiles[ $this->devel_translation_sql ] = "Online Development Language Translations (utf8)";
+                $dumpfiles[$this->devel_translation_sql] = "Online Development Language Translations (utf8)";
             } else {
                 // Use the local translation set
-                $dumpfiles[ $this->translation_sql ] = "Language Translation (utf8)";
+                $dumpfiles[$this->translation_sql] = "Language Translation (utf8)";
             }
 
             if ($this->ippf_specific) {
-                $dumpfiles[ $this->ippf_sql ] = "IPPF Layout";
+                $dumpfiles[$this->ippf_sql] = "IPPF Layout";
             }
 
             // Load CVX codes if present
             if ($this->fileExists($this->cvx)) {
-                $dumpfiles[ $this->cvx ] = "CVX Immunization Codes";
+                $dumpfiles[$this->cvx] = "CVX Immunization Codes";
             }
 
             $this->dumpfiles = $dumpfiles;

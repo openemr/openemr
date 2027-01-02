@@ -333,7 +333,7 @@ class EtherFaxClient
         ];
         // sid?
         if (!is_null($sid)) {
-            $get ['sid'] = $sid;
+            $get['sid'] = $sid;
         }
         // retrieve the specified fax
         $response = $this->clientHttpGet('/inbox', $get);
