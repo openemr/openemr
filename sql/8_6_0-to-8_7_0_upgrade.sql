@@ -671,3 +671,385 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+-- v_database 613: an appointment's reasons, and the lists they are picked from. An option a practice
+-- turned off or changed is left as it is.
+#IfMissingColumn openemr_postcalendar_events pc_reason
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_reason` varchar(255) DEFAULT NULL COMMENT 'Why the patient is coming, as chosen or typed; several are separated by a semicolon and a space';
+#EndIf
+
+#IfMissingColumn openemr_postcalendar_events pc_reason_code
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_reason_code` varchar(255) DEFAULT NULL COMMENT 'The code of each reason in pc_reason, in the same order, separated by semicolons; empty for a typed reason';
+#EndIf
+
+#IfNotRow2D list_options list_id lists option_id appt\_reasons
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_reasons', 'Appointment Reasons', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id lists option_id appt\_reason\_groups
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_reason_groups', 'Appointment Reason Groups', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id visits
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'visits', 'Visits', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id tests\_procedures
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'tests_procedures', 'Tests and procedures', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id general
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'general', 'General', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id eye\_ear\_nose\_throat
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'eye_ear_nose_throat', 'Eye, ear, nose and throat', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id heart\_lungs
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'heart_lungs', 'Heart and lungs', 50, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id digestive
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'digestive', 'Digestive', 60, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id urinary\_reproductive
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'urinary_reproductive', 'Urinary and reproductive', 70, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id skin
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'skin', 'Skin', 80, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id musculoskeletal\_injuries
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'musculoskeletal_injuries', 'Muscles, joints and injuries', 90, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reason\_groups option_id brain\_mental\_health
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_reason_groups', 'brain_mental_health', 'Brain and mental health', 100, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id new\_patient
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'new_patient', 'New patient', 10, 0, 1, 'SNOMED-CT:185387006', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id follow\_up
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'follow_up', 'Follow-up', 20, 0, 1, 'SNOMED-CT:390906007', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id adult\_physical
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'adult_physical', 'Adult physical', 30, 0, 1, 'SNOMED-CT:268565007', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id well\_child\_visit
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'well_child_visit', 'Well child visit', 40, 0, 1, 'SNOMED-CT:410620009', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id sick\_visit
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'sick_visit', 'Sick visit', 50, 0, 1, 'SNOMED-CT:185345009', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id well\_woman\_exam
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'well_woman_exam', 'Well woman exam', 60, 0, 0, 'SNOMED-CT:281031002', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id prenatal\_visit
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'prenatal_visit', 'Prenatal visit', 70, 0, 0, 'SNOMED-CT:424619006', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id postnatal\_visit
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'postnatal_visit', 'Postnatal visit', 80, 0, 0, 'SNOMED-CT:169762003', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id sports\_physical
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'sports_physical', 'Sports physical', 90, 0, 0, 'SNOMED-CT:103736005', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id surgical\_follow\_up
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'surgical_follow_up', 'Surgical follow-up', 100, 0, 0, 'SNOMED-CT:183644000', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id medication\_review
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'medication_review', 'Medication review', 110, 0, 1, 'SNOMED-CT:182836005', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id prescription\_renewal
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'prescription_renewal', 'Prescription renewal', 120, 0, 1, 'SNOMED-CT:103742009', 'visits');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id vaccination
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'vaccination', 'Vaccination', 130, 0, 1, 'SNOMED-CT:33879002', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id lab\_test
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'lab_test', 'Lab test', 140, 0, 1, 'SNOMED-CT:15220000', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id blood\_pressure\_check
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'blood_pressure_check', 'Blood pressure check', 150, 0, 0, 'SNOMED-CT:135840009', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id health\_screening
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'health_screening', 'Health screening', 160, 0, 0, 'SNOMED-CT:275926002', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id cervical\_cancer\_screening
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'cervical_cancer_screening', 'Cervical cancer screening', 170, 0, 0, 'SNOMED-CT:171149006', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id pre\_surgery\_testing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'pre_surgery_testing', 'Pre-surgery testing', 180, 0, 0, 'SNOMED-CT:110467000', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id minor\_surgery
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'minor_surgery', 'Minor surgery', 190, 0, 0, 'SNOMED-CT:711580002', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id wound\_care
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'wound_care', 'Wound care', 200, 0, 0, 'SNOMED-CT:225358003', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id suture\_removal
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'suture_removal', 'Suture removal', 210, 0, 0, 'SNOMED-CT:30549001', 'tests_procedures');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id fever
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'fever', 'Fever', 220, 0, 0, 'SNOMED-CT:386661006', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id fatigue
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'fatigue', 'Fatigue', 230, 0, 0, 'SNOMED-CT:84229001', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id flu
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'flu', 'Flu', 240, 0, 0, 'SNOMED-CT:6142004', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id swelling
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'swelling', 'Swelling', 250, 0, 0, 'SNOMED-CT:267038008', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id weight\_loss
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'weight_loss', 'Weight loss', 260, 0, 0, 'SNOMED-CT:262285001', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id weight\_gain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'weight_gain', 'Weight gain', 270, 0, 0, 'SNOMED-CT:262286000', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id chronic\_medical\_problems
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'chronic_medical_problems', 'Chronic medical problems', 280, 0, 1, 'SNOMED-CT:27624003', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id diabetes
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'diabetes', 'Diabetes', 290, 0, 0, 'SNOMED-CT:73211009', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id high\_cholesterol
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'high_cholesterol', 'High cholesterol', 300, 0, 0, 'SNOMED-CT:13644009', 'general');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id sore\_throat
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'sore_throat', 'Sore throat', 310, 0, 0, 'SNOMED-CT:267102003', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id upper\_respiratory\_infection
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'upper_respiratory_infection', 'Upper respiratory infection', 320, 0, 0, 'SNOMED-CT:54150009', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id sinusitis
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'sinusitis', 'Sinusitis', 330, 0, 0, 'SNOMED-CT:36971009', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id stuffy\_nose
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'stuffy_nose', 'Stuffy nose', 340, 0, 0, 'SNOMED-CT:68235000', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id nasal\_allergies
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'nasal_allergies', 'Nasal allergies', 350, 0, 0, 'SNOMED-CT:61582004', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id nosebleed
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'nosebleed', 'Nosebleed', 360, 0, 0, 'SNOMED-CT:249366005', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id ear\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'ear_pain', 'Ear pain', 370, 0, 0, 'SNOMED-CT:301354004', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id hearing\_loss
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'hearing_loss', 'Hearing loss', 380, 0, 0, 'SNOMED-CT:15188001', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id eye\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'eye_pain', 'Eye pain', 390, 0, 0, 'SNOMED-CT:41652007', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id pink\_eye
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'pink_eye', 'Pink eye', 400, 0, 0, 'SNOMED-CT:9826008', 'eye_ear_nose_throat');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id chest\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'chest_pain', 'Chest pain', 410, 0, 0, 'SNOMED-CT:29857009', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id palpitations
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'palpitations', 'Palpitations', 420, 0, 0, 'SNOMED-CT:80313002', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id high\_blood\_pressure
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'high_blood_pressure', 'High blood pressure', 430, 0, 0, 'SNOMED-CT:38341003', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id cough
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'cough', 'Cough', 440, 0, 0, 'SNOMED-CT:49727002', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id shortness\_of\_breath
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'shortness_of_breath', 'Shortness of breath', 450, 0, 0, 'SNOMED-CT:267036007', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id wheezing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'wheezing', 'Wheezing', 460, 0, 0, 'SNOMED-CT:56018004', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id asthma
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'asthma', 'Asthma', 470, 0, 0, 'SNOMED-CT:195967001', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id copd
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'copd', 'COPD', 480, 0, 0, 'SNOMED-CT:13645005', 'heart_lungs');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id abdominal\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'abdominal_pain', 'Abdominal pain', 490, 0, 0, 'SNOMED-CT:21522001', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id nausea
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'nausea', 'Nausea', 500, 0, 0, 'SNOMED-CT:422587007', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id vomiting
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'vomiting', 'Vomiting', 510, 0, 0, 'SNOMED-CT:422400008', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id diarrhea
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'diarrhea', 'Diarrhea', 520, 0, 0, 'SNOMED-CT:62315008', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id constipation
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'constipation', 'Constipation', 530, 0, 0, 'SNOMED-CT:14760008', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id heartburn
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'heartburn', 'Heartburn', 540, 0, 0, 'SNOMED-CT:16331000', 'digestive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id painful\_urination
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'painful_urination', 'Painful urination', 550, 0, 0, 'SNOMED-CT:49650001', 'urinary_reproductive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id urinary\_tract\_infection
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'urinary_tract_infection', 'Urinary tract infection', 560, 0, 0, 'SNOMED-CT:68566005', 'urinary_reproductive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id blood\_in\_urine
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'blood_in_urine', 'Blood in urine', 570, 0, 0, 'SNOMED-CT:34436003', 'urinary_reproductive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id vaginal\_discharge
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'vaginal_discharge', 'Vaginal discharge', 580, 0, 0, 'SNOMED-CT:271939006', 'urinary_reproductive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id irregular\_periods
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'irregular_periods', 'Irregular periods', 590, 0, 0, 'SNOMED-CT:80182007', 'urinary_reproductive');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id rash
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'rash', 'Rash', 600, 0, 0, 'SNOMED-CT:271807003', 'skin');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id itching
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'itching', 'Itching', 610, 0, 0, 'SNOMED-CT:418290006', 'skin');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id skin\_lesion
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'skin_lesion', 'Skin lesion', 620, 0, 0, 'SNOMED-CT:95324001', 'skin');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id injury
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'injury', 'Injury', 630, 0, 1, 'SNOMED-CT:417746004', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id fall
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'fall', 'Fall', 640, 0, 0, 'SNOMED-CT:1912002', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id back\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'back_pain', 'Back pain', 650, 0, 0, 'SNOMED-CT:161891005', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id neck\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'neck_pain', 'Neck pain', 660, 0, 0, 'SNOMED-CT:81680005', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id shoulder\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'shoulder_pain', 'Shoulder pain', 670, 0, 0, 'SNOMED-CT:45326000', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id hip\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'hip_pain', 'Hip pain', 680, 0, 0, 'SNOMED-CT:49218002', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id knee\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'knee_pain', 'Knee pain', 690, 0, 0, 'SNOMED-CT:1003722009', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id foot\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'foot_pain', 'Foot pain', 700, 0, 0, 'SNOMED-CT:47933007', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id joint\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'joint_pain', 'Joint pain', 710, 0, 0, 'SNOMED-CT:57676002', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id muscle\_pain
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'muscle_pain', 'Muscle pain', 720, 0, 0, 'SNOMED-CT:68962001', 'musculoskeletal_injuries');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id headache
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'headache', 'Headache', 730, 0, 0, 'SNOMED-CT:25064002', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id migraine
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'migraine', 'Migraine', 740, 0, 0, 'SNOMED-CT:37796009', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id dizziness
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'dizziness', 'Dizziness', 750, 0, 0, 'SNOMED-CT:404640003', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id numbness
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'numbness', 'Numbness', 760, 0, 0, 'SNOMED-CT:44077006', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id memory\_problems
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'memory_problems', 'Memory problems', 770, 0, 0, 'SNOMED-CT:386807006', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id insomnia
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'insomnia', 'Insomnia', 780, 0, 0, 'SNOMED-CT:193462001', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id anxiety
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'anxiety', 'Anxiety', 790, 0, 0, 'SNOMED-CT:48694002', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id depression
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'depression', 'Depression', 800, 0, 0, 'SNOMED-CT:35489007', 'brain_mental_health');
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_reasons option_id quit\_smoking
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`, `codes`, `subtype`) VALUES ('appt_reasons', 'quit_smoking', 'Quit smoking', 810, 0, 0, 'SNOMED-CT:710081004', 'brain_mental_health');
+#EndIf

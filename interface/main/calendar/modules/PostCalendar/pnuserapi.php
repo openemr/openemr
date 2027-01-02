@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Appointment\AppointmentReason;
+use OpenEMR\Appointment\AppointmentReasonList;
 use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
@@ -458,6 +460,7 @@ function postcalendar_userapi_buildView($args): string
             withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
             withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
             withBoxDetails: $hoverBox,
+            withReason: AppointmentReason::enabled(),
         ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
@@ -696,6 +699,9 @@ function postcalendar_userapi_buildView($args): string
         // The appointment dialog opens at its own height (UI/UX Enhancements > New Appointment Dialog).
         $renderData['newAppointmentDialog'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false);
         $renderData['followupChoices'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval') ? FollowupInterval::choices() : [];
+        // The Reason line's editor (library/js/appointmentReasons.js) and the script its tags are dragged with.
+        $renderData['appointmentReason'] = $hoverBox && AppointmentReason::enabled();
+        $renderData['reasonChoices'] = $renderData['appointmentReason'] ? AppointmentReasonList::choices() : [];
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the

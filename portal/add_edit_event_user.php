@@ -15,6 +15,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Appointment\AppointmentReason;
+use OpenEMR\Appointment\AppointmentReasonList;
 use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -26,6 +28,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AppointmentService;
+use Symfony\Component\HttpFoundation\Response;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -166,6 +169,27 @@ if ($form_action !== '') {
 }
 
 if ($form_action === "save") {
+    // What the patient typed in Reason: the appointment's reason while Show Appointment Reason is
+    // on, else its comment. The one that is null keeps what is stored, such as a staff comment.
+    $comment = CurrentRequest::get()->request->getString('form_comments');
+    $reason = null;
+    $storedReason = AppointmentReason::stored($eid);
+    if (AppointmentReason::enabled()) {
+        // One that is cancelled already has no Cancel button, so its text is still the reason.
+        $cancels = CurrentRequest::get()->request->getString('form_apptstatus') === 'x'
+            && QueryUtils::fetchSingleValue('SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_apptstatus', [$eid]) !== 'x';
+        if (!$cancels) {
+            $reason = AppointmentReason::fromText($comment, $storedReason, AppointmentReasonList::codes());
+            $comment = null;
+        } elseif (AppointmentReason::normalize($comment) === $storedReason->text) {
+            $comment = null;
+        }
+        // Otherwise it says why the patient cancels, not why they were coming: a comment.
+        if ($reason?->isTooLong()) {
+            (new Response(xlt('Error: The reason is too long')))->send();
+            exit();
+        }
+    }
     $formDate = is_string($_POST['form_date'] ?? null) ? $_POST['form_date'] : null;
     $formEnddate = is_string($_POST['form_enddate'] ?? null) ? $_POST['form_enddate'] : null;
     $event_date = fixDate($formDate);
@@ -232,7 +256,7 @@ if ($form_action === "save") {
     ========================================================*/
     if ($eid !== 0) {
         // what is multiple key around this $eid?
-        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        $row = sqlQuery("SELECT pc_multiple, pc_hometext FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
 
         if ($globalsBag->getBoolean('select_multi_providers') && $row['pc_multiple']) {
             /* ==========================================
@@ -267,15 +291,15 @@ if ($form_action === "save") {
                             pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
                             pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
                             pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
-                            pc_eventstatus, pc_sharing, pc_facility
-                        ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                            pc_eventstatus, pc_sharing, pc_facility, pc_reason, pc_reason_code
+                        ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, NULLIF(?, ''), NULLIF(?, ''))",
                         [
                             $_POST['form_category'],
                             $row['pc_multiple'],
                             $to_be_inserted,
                             $calendarPid,
                             $_POST['form_title'],
-                            $_POST['form_comments'],
+                            $comment ?? $row['pc_hometext'],
                             $session->get('providerId'),
                             $event_date,
                             fixDate($formEnddate, null),
@@ -289,6 +313,8 @@ if ($form_action === "save") {
                             $_POST['form_prefcat'],
                             $locationspec,
                             $facility,
+                            ($reason ?? $storedReason)->text,
+                            ($reason ?? $storedReason)->codes,
                         ]
                     );
                 } // foreach
@@ -301,16 +327,18 @@ if ($form_action === "save") {
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
                         pc_catid = ?, pc_pid = ?, pc_title = ?, pc_time = NOW(),
-                        pc_hometext = ?, pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
+                        pc_hometext = COALESCE(?, pc_hometext), pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
                         pc_duration = ?, pc_recurrtype = ?, pc_recurrspec = ?,
                         pc_startTime = ?, pc_endTime = ?, pc_alldayevent = ?,
-                        pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?
+                        pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?,
+                        pc_reason = NULLIF(COALESCE(?, pc_reason), ''),
+                        pc_reason_code = NULLIF(COALESCE(?, pc_reason_code), '')
                         WHERE pc_aid = ? AND pc_multiple = ?",
                     [
                         $_POST['form_category'],
                         $calendarPid,
                         $_POST['form_title'],
-                        $_POST['form_comments'],
+                        $comment,
                         $session->get('providerId'),
                         $event_date,
                         fixDate($formEnddate, null),
@@ -323,6 +351,8 @@ if ($form_action === "save") {
                         $_POST['form_apptstatus'],
                         $_POST['form_prefcat'],
                         $facility,
+                        $reason?->text,
+                        $reason?->codes,
                         $provider,
                         $row['pc_multiple'],
                     ]
@@ -339,17 +369,19 @@ if ($form_action === "save") {
             QueryUtils::sqlStatementThrowException(
                 "UPDATE openemr_postcalendar_events SET
                     pc_catid = ?, pc_aid = ?, pc_pid = ?, pc_title = ?, pc_time = NOW(),
-                    pc_hometext = ?, pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
+                    pc_hometext = COALESCE(?, pc_hometext), pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
                     pc_duration = ?, pc_recurrtype = ?, pc_recurrspec = ?,
                     pc_startTime = ?, pc_endTime = ?, pc_alldayevent = ?,
-                    pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?
+                    pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?,
+                    pc_reason = NULLIF(COALESCE(?, pc_reason), ''),
+                    pc_reason_code = NULLIF(COALESCE(?, pc_reason_code), '')
                     WHERE pc_eid = ?",
                 [
                     $_POST['form_category'],
                     $prov,
                     $calendarPid,
                     $_POST['form_title'],
-                    $_POST['form_comments'],
+                    $comment,
                     $session->get('providerId'),
                     $event_date,
                     fixDate($formEnddate, null),
@@ -362,6 +394,8 @@ if ($form_action === "save") {
                     $_POST['form_apptstatus'],
                     ($_POST['form_prefcat'] ?? ''),
                     $facility,
+                    $reason?->text,
+                    $reason?->codes,
                     $eid,
                 ]
             );
@@ -396,15 +430,15 @@ if ($form_action === "save") {
                         pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
                         pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
                         pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
-                        pc_eventstatus, pc_sharing, pc_facility
-                    ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                        pc_eventstatus, pc_sharing, pc_facility, pc_reason, pc_reason_code
+                    ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, NULLIF(?, ''), NULLIF(?, ''))",
                     [
                         $_POST['form_category'],
                         $new_multiple_value,
                         $provider,
                         $calendarPid,
                         $_POST['form_title'],
-                        $_POST['form_comments'],
+                        $comment,
                         $session->get('providerId'),
                         $event_date,
                         fixDate($formEnddate, null),
@@ -418,6 +452,8 @@ if ($form_action === "save") {
                         $_POST['form_prefcat'],
                         $locationspec,
                         $facility,
+                        $reason?->text,
+                        $reason?->codes,
                     ]
                 );
             } // foreach
@@ -430,14 +466,14 @@ if ($form_action === "save") {
                     pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
                     pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
                     pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
-                    pc_eventstatus, pc_sharing, pc_facility
-                ) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                    pc_eventstatus, pc_sharing, pc_facility, pc_reason, pc_reason_code
+                ) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, NULLIF(?, ''), NULLIF(?, ''))",
                 [
                     $_POST['form_category'],
                     $form_provider_ae,
                     $calendarPid,
                     $_POST['form_title'],
-                    $_POST['form_comments'],
+                    $comment,
                     $session->get('providerId'),
                     $event_date,
                     fixDate($formEnddate, null),
@@ -451,6 +487,8 @@ if ($form_action === "save") {
                     ($_POST['form_prefcat'] ?? 0),
                     $locationspec,
                     $facility,
+                    $reason?->text,
+                    $reason?->codes,
                 ]
             );
         } // INSERT single
@@ -539,6 +577,9 @@ if ($eid !== 0) {
     $hometext = $row['pc_hometext'];
     if (str_starts_with((string) $hometext, ':text:')) {
         $hometext = substr((string) $hometext, 6);
+    }
+    if (AppointmentReason::enabled()) {
+        $hometext = $row['pc_reason'] ?? '';
     }
 } else {
     $patientid = $pid;
@@ -715,7 +756,7 @@ if ($userid) {
                 <div class="row">
                     <div class="input-group col-12">
                         <label class="mr-2"><?php echo xlt('Reason'); ?>:</label>
-                        <input class="form-control" type='text' size='40' name='form_comments' value='<?php echo attr($hometext); ?>' title='<?php echo xla('Optional information about this event'); ?>' />
+                        <input class="form-control" type='text' size='40' name='form_comments' value='<?php echo attr($hometext) . (AppointmentReason::enabled() ? "' maxlength='" . attr((string) AppointmentReason::MAX_LENGTH) : ''); ?>' title='<?php echo xla('Optional information about this event'); ?>' />
                     </div>
                 </div>
                 <div class="row input-group my-1">

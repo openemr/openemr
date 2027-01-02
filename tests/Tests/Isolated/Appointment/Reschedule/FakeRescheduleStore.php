@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Appointment\Reschedule\CalendarSlot;
 use OpenEMR\Appointment\Reschedule\ChangeField;
 use OpenEMR\Appointment\Reschedule\RescheduleAppointment;
@@ -77,6 +78,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 stop: $stop,
                 followupInterval: '4 wks',
                 checkedIn: $checkedIn,
+                reason: new AppointmentReason('Fever; Cough', 'SNOMED-CT:386661006;SNOMED-CT:49727002'),
             ),
             $moveSucceeds
         );

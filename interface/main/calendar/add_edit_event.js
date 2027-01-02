@@ -24,11 +24,24 @@ const OUT_OF_OFFICE_CAT_ID = '3';
 // The patient last chosen in the Patient box. It is kept apart from form_pid because the live
 // patient search clears form_pid while a new name is typed. null until the page has loaded.
 var chosenPatientPid = null;
+// The Reason field (library/js/appointmentReasons.js); null when the dialog has none.
+var appointmentReasons = null;
 
 document.addEventListener('DOMContentLoaded', function () {
     var f = document.forms[0];
     if (chosenPatientPid === null && f && f.form_pid) {
         chosenPatientPid = f.form_pid.value;
+    }
+    const reasonRoot = document.querySelector('[data-appointment-reasons]');
+    const reasonPosted = document.getElementById('form_reason');
+    if (reasonRoot && reasonPosted) {
+        appointmentReasons = setUpAppointmentReasons(reasonRoot, {
+            ...JSON.parse(reasonRoot.dataset.appointmentReasons),
+            value: reasonPosted.value,
+            onChange: (value) => {
+                reasonPosted.value = value;
+            },
+        });
     }
 });
 
@@ -39,6 +52,10 @@ function setpatient(pid, lname, fname, dob) {
     var previousPid = chosenPatientPid === null ? f.form_pid.value : chosenPatientPid;
     if (f.form_followup_interval && !['', '0', String(pid)].includes(previousPid)) {
         f.form_followup_interval.value = '';
+    }
+    // Nor does another patient take over the reasons.
+    if (appointmentReasons && !['', '0', String(pid)].includes(previousPid)) {
+        appointmentReasons.set('');
     }
     chosenPatientPid = String(pid);
     f.form_pid.value = pid;

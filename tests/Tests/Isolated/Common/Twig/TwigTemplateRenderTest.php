@@ -511,6 +511,13 @@ final class TwigTemplateRenderTest extends TestCase
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
                     'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                    'webroot' => '',
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                    'reasonField' => $show ? [
+                        'value' => 'Fever; can\'t "sleep"',
+                        'maxLength' => 255,
+                        'choices' => [['title' => "Crohn's", 'code' => '34000006', 'group' => 'Digestive']],
+                    ] : null,
                 ],
                 $fixtureDir . "/appointment-comments-fields-$tab.html",
             ];
@@ -527,6 +534,13 @@ final class TwigTemplateRenderTest extends TestCase
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
                     'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                    'webroot' => '',
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                    'reasonField' => $show ? [
+                        'value' => 'Fever; can\'t "sleep"',
+                        'maxLength' => 255,
+                        'choices' => [['title' => "Crohn's", 'code' => '34000006', 'group' => 'Digestive']],
+                    ] : null,
                 ],
                 $fixtureDir . "/appointment-classic-comments-fields-$tab.html",
             ];
@@ -871,6 +885,8 @@ final class TwigTemplateRenderTest extends TestCase
             array_merge($screenCommon, [
                 'hoverBox'       => true,
                 'dragDrop'       => false,
+                'appointmentReason' => true,
+                'reasonChoices'  => [['title' => 'Fever', 'code' => '386661006', 'group' => 'General']],
                 'viewtype'       => 'day',
                 'Date'           => '20260315',
                 'dayHeaderLabel' => 'Sunday March 15 2026',

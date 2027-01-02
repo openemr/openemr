@@ -4,7 +4,8 @@
    except Status and Room, which are centered over their badges. The order matches the row
    cells in interface/patient_tracker/patient_tracker.php.
 
-   Input: showOrder (see appointment_when.html.twig), showPid, showReason,
+   Input: showOrder (see appointment_when.html.twig), showPid, showReason, reasonIsComment (false
+   while the site has appointment reasons, which that column then shows),
    showEncounter, showProvider (more than one provider on the board), showStaff, drugScreen
    (bool each), fromDate and toDate (formatted, for the printed title), today (Y-m-d, the
    server's date when the table was made, which the date range menu reads after a redraw)
@@ -32,7 +33,7 @@
     <td class="dehead text-ovr-dark text-center" rowspan="2">{{ 'Status'|xlt }}</td>
     <td class="dehead text-ovr-dark text-center" rowspan="2">{{ 'Room'|xlt }}</td>
     {% if showReason %}
-    <td class="dehead text-ovr-dark" rowspan="2" name="kiosk_hide">{{ 'Appt Comment'|xlt }}</td>
+    <td class="dehead text-ovr-dark" rowspan="2" name="kiosk_hide">{{ (reasonIsComment ?? true) ? 'Appt Comment'|xlt : 'Reason'|xlt }}</td>
     {% endif %}
     {% if showEncounter %}
     <td class="dehead text-ovr-dark" rowspan="2" name="kiosk_hide">{{ 'Encounter'|xlt }}</td>

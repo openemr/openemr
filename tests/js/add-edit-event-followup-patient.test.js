@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const reasonsSrc = fs.readFileSync(path.resolve(__dirname, '../../library/js/appointmentReasons.js'), 'utf8');
 const src = fs.readFileSync(
     path.resolve(__dirname, '../../interface/main/calendar/add_edit_event.js'),
     'utf8'
@@ -35,6 +36,8 @@ function renderForm(pid, followup) {
             <input type="text" name="form_patient" value="" />
             <input type="hidden" name="form_pid" value="${pid}" />
             <input type="text" name="form_followup_interval" value="${followup}" />
+            <input type="hidden" name="form_reason" id="form_reason" value="Fever; knee" />
+            <div data-appointment-reasons='{"choices":[],"maxLength":255}'></div>
         </form>
         <div id="dob_row"></div>
     `;
@@ -46,7 +49,8 @@ function renderForm(pid, followup) {
     });
 
     window.addEditEventConfig = {userId: 0, webRoot: '', eid: 0, translations: {}};
-    setpatient = new Function(`${src}\nreturn setpatient;`)();
+    setpatient = new Function(`${reasonsSrc}
+${src}\nreturn setpatient;`)();
     // The page has loaded: the editor notes the patient it opened with.
     document.dispatchEvent(new Event('DOMContentLoaded'));
 }
@@ -93,5 +97,16 @@ describe('setpatient() and the follow-up', () => {
         setpatient(11, 'Poe', 'Ann', '1990-01-01');
 
         expect(form().form_followup_interval.value).toBe('');
+    });
+
+    test('the reasons stay for the same patient and go with another', () => {
+        renderForm('7', '');
+
+        setpatient(7, 'Doe', 'Jane', '1970-01-01');
+        expect(form().form_reason.value).toBe('Fever; knee');
+
+        setpatient(9, 'Roe', 'Rick', '1980-01-01');
+        expect(form().form_reason.value).toBe('');
+        expect(document.querySelectorAll('.appt-reason').length).toBe(0);
     });
 });

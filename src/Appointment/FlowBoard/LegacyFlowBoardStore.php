@@ -36,7 +36,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `pc_eid`, `pc_pid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_recurrtype`, `pc_apptstatus`,'
-            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`, `pc_visit_list`, `pc_multiple`'
+            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_reason`, `pc_facility`, `pc_billing_location`, `pc_visit_list`, `pc_multiple`'
             . ' FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
             [$eventId]
         );
@@ -147,7 +147,8 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
             $appointment->billingFacilityId,
             $appointment->providerId,
             $appointment->categoryId,
-            false
+            false,
+            $appointment->appointmentReason
         );
         return is_numeric($encounter) ? (int) $encounter : 0;
     }

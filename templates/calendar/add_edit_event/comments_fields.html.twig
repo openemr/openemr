@@ -4,7 +4,8 @@
    Input: comments (string), showFollowupInterval (bool), followupInterval (string|null),
    followupIntervalMaxLength (int), followupChoices (list of string: the active options of the
    Appointment Follow-ups list, offered by the arrow beside the box; a choice fills the box
-   (add_edit_event.js) and any other text can still be typed)
+   (add_edit_event.js) and any other text can still be typed), and reasonField when the
+   site shows appointment reasons (see reason_field.html.twig)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -13,6 +14,14 @@
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 <section class="appointment-card" aria-labelledby="appointment_notes_title">
     <h2 class="appointment-card-title" id="appointment_notes_title"><i class="fa fa-sticky-note" aria-hidden="true"></i>{{ 'Notes'|xlt }}</h2>
+    {% if reasonField|default(null) %}
+        <div class="appointment-field">
+            <label for='form_reason_text'>{{ 'Reason'|xlt }}</label>
+            <div>
+            {% include 'calendar/add_edit_event/reason_field.html.twig' %}
+            </div>
+        </div>
+    {% endif %}
     <div class="appointment-field">
         <label for='form_comments'>{{ 'Comments'|xlt }}</label>
         <div>

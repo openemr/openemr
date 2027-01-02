@@ -53,7 +53,7 @@ class AppointmentStatusService extends BaseService
 
         $appointment = QueryUtils::querySingleRow(
             "SELECT pc_eid, pc_aid, pc_catid, pc_apptstatus, pc_eventDate, pc_startTime, " .
-            "pc_hometext, pc_facility, pc_billing_location, pc_room " .
+            "pc_hometext, pc_reason, pc_facility, pc_billing_location, pc_room " .
             "FROM openemr_postcalendar_events WHERE " .
             "pc_pid = ? AND pc_recurrtype = 0 AND pc_eventDate = ? " .
             "ORDER BY pc_startTime DESC, pc_eid DESC LIMIT 1",
@@ -117,7 +117,8 @@ class AppointmentStatusService extends BaseService
             $appointment['pc_facility'],
             $appointment['pc_billing_location'],
             $appointment['pc_aid'],
-            $appointment['pc_catid']
+            $appointment['pc_catid'],
+            $appointment['pc_reason']
         );
     }
 }

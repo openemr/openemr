@@ -22,6 +22,7 @@ const fs = require('fs');
 const path = require('path');
 
 const hoverCard = new Function(
+    fs.readFileSync(path.resolve(__dirname, '../../library/js/appointmentReasons.js'), 'utf8') +
     fs.readFileSync(path.resolve(__dirname, '../../library/js/calendarHoverCard.js'), 'utf8') +
     '\nreturn { pcHoverCardData, pcBuildHoverCard, pcBuildReschedule, pcBuildChoices, pcPlaceHoverCard, pcSetUpHoverCards };'
 )();
@@ -29,7 +30,7 @@ const hoverCard = new Function(
 const LABELS = {
     visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
-    comment: 'Comment', followup: 'Follow-up', patients: 'Patients'
+    reason: 'Reason', comment: 'Comment', followup: 'Follow-up', patients: 'Patients'
 };
 const TEXT = { edit: 'Edit Appointment', editBlock: 'Edit Block', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
 
@@ -772,6 +773,154 @@ describe('Editing the comment in place', () => {
         expect(line(card, 'comment').textContent).toBe('—');
     });
 
+    test('the box stays with what was typed until Save or Cancel, whatever is done outside it', async () => {
+        const { api, card, calls } = setUpEditing();
+        const outside = document.getElementById('outside');
+        line(card, 'comment').click();
+        const box = editor(card);
+        box.value = 'Gate code';
+
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: outside }));
+        jest.advanceTimersByTime(1000);
+        mouse('mouseover', document.getElementById('lunch'));
+        jest.advanceTimersByTime(1000);
+        mouse('mousedown', outside);
+        outside.focus();
+        key(outside, 'Escape');
+        document.querySelector('#row button').focus();
+        document.getElementById('bigCal').dispatchEvent(new Event('scroll'));
+        api.hide();
+
+        expect(card.hidden).toBe(false);
+        expect(editor(card)).toBe(box);
+        expect(box.value).toBe('Gate code');
+
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes.map((change) => change.value)).toEqual(['Gate code']);
+
+        // Saved: the box closes as it always did.
+        mouse('mousedown', outside);
+        expect(card.hidden).toBe(true);
+    });
+
+    test('Cancel ends the change, and the box then closes as usual', () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'comment').click();
+        editor(card).value = 'Gate code';
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        mouse('mousedown', button(card, 'inline-cancel'));
+        button(card, 'inline-cancel').click();
+        expect(editor(card)).toBeNull();
+        jest.advanceTimersByTime(1000);
+        expect(card.hidden).toBe(true);
+        expect(calls.changes).toEqual([]);
+    });
+
+    test('a list open in the box stays through a click or a scroll elsewhere', () => {
+        const { card } = setUpEditing();
+        line(card, 'date').click();
+        mouse('mousedown', document.getElementById('outside'));
+        document.getElementById('bigCal').dispatchEvent(new Event('scroll'));
+        expect(card.hidden).toBe(false);
+        expect(title(card)).not.toBeNull();
+        button(card, 'back').click();
+        mouse('mousedown', document.getElementById('outside'));
+        expect(card.hidden).toBe(true);
+    });
+
+    function pointer(type, target, x, y) {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+        Object.defineProperty(event, 'pointerId', { value: 1 });
+        Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+        target.dispatchEvent(event);
+    }
+
+    function dragHeader(card, x, y) {
+        const heading = card.querySelector('.pc-hover-heading');
+        card.getBoundingClientRect = () => ({ left: parseFloat(card.style.left), top: parseFloat(card.style.top) });
+        pointer('pointerdown', heading, 100, 100);
+        pointer('pointermove', document, 100 + x, 100 + y);
+        pointer('pointerup', document, 100 + x, 100 + y);
+        heading.click();
+        jest.advanceTimersByTime(0);
+    }
+
+    test('dragging the header moves the box, which then stays until a click elsewhere', () => {
+        const openPatient = jest.fn();
+        const { card } = setUpEditing(null, { openPatient });
+        const outside = document.getElementById('outside');
+        const left = parseFloat(card.style.left);
+        const top = parseFloat(card.style.top);
+        dragHeader(card, 60, 40);
+        expect(parseFloat(card.style.left)).toBe(left + 60);
+        expect(parseFloat(card.style.top)).toBe(top + 40);
+        expect(openPatient).not.toHaveBeenCalled();
+
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: outside }));
+        mouse('mouseover', document.getElementById('lunch'));
+        jest.advanceTimersByTime(1000);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Park, Sam');
+
+        mouse('mousedown', outside);
+        expect(card.hidden).toBe(true);
+    });
+
+    test('a press on the name that hardly moves is still a click', () => {
+        const { card } = setUpEditing();
+        const left = card.style.left;
+        dragHeader(card, 2, 2);
+        expect(card.style.left).toBe(left);
+        expect(card.hidden).toBe(true); // the name opened the chart, which closes the box
+    });
+
+    test('a box moved while typing keeps what was typed, and closes as usual after Cancel', () => {
+        const { card } = setUpEditing();
+        line(card, 'comment').click();
+        editor(card).value = 'Gate code';
+        dragHeader(card, 30, 30);
+        expect(editor(card).value).toBe('Gate code');
+        mouse('mousedown', button(card, 'inline-cancel'));
+        button(card, 'inline-cancel').click();
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        jest.advanceTimersByTime(1000);
+        expect(card.hidden).toBe(true);
+    });
+
+    test('while a line is changed the box scrolls with its appointment', () => {
+        const { card } = setUpEditing();
+        const appt = document.getElementById('appt');
+        const calendar = document.getElementById('bigCal');
+        line(card, 'comment').click();
+        const top = parseFloat(card.style.top);
+
+        appt.getBoundingClientRect = () => ({ left: 0, top: -120 });
+        calendar.dispatchEvent(new Event('scroll'));
+        expect(parseFloat(card.style.top)).toBe(top - 120);
+
+        // Something else scrolled: the appointment didn't move, nor does the box.
+        calendar.dispatchEvent(new Event('scroll'));
+        expect(parseFloat(card.style.top)).toBe(top - 120);
+    });
+
+    test('while a line is typed the other buttons wait, and Tab stays in the box', () => {
+        const { card } = setUpEditing();
+        line(card, 'comment').click();
+        expect(button(card, 'edit').disabled).toBe(true);
+        expect(line(card, 'date').disabled).toBe(true);
+
+        const cancel = button(card, 'inline-cancel');
+        cancel.focus();
+        key(cancel, 'Tab');
+        expect(card.hidden).toBe(false);
+        expect(document.activeElement).toBe(editor(card));
+
+        cancel.click();
+        expect(button(card, 'edit').disabled).toBe(false);
+        expect(line(card, 'date').disabled).toBe(false);
+    });
+
     test('an unchanged comment saves nothing; a refused one keeps what was typed and says why', async () => {
         const { card, calls } = setUpEditing({ change: { saved: false, reason: 'too_long' } });
         line(card, 'comment').click();
@@ -848,6 +997,87 @@ describe('Editing the follow-up interval in place', () => {
         await settle();
         expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '4 wks' }]);
         expect(line(card, 'followup').textContent).toBe('4 wks');
+    });
+
+    test('reasons are changed in the same field as the dialog has, and saved in the order given', async () => {
+        const { api, card, calls } = setUpEditing(null, { reasonChoices: [{ title: 'Fever', code: '386661006', group: 'General' }] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.fields.reason = 'Cough';
+        data.change.reason = 'Cough';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        const destroy = jest.fn();
+        window.Sortable = { create: () => ({ destroy }) };
+        line(card, 'reason').click();
+        // Tab goes around the tags, not the x in each, which the keyboard can't reach.
+        button(card, 'inline-cancel').focus();
+        key(button(card, 'inline-cancel'), 'Tab');
+        const tag = card.querySelector('.appt-reason');
+        expect(document.activeElement).toBe(tag);
+        tag.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+        expect(document.activeElement).toBe(button(card, 'inline-cancel'));
+        button(card, 'inline-cancel').click();
+        expect(destroy).toHaveBeenCalledTimes(1);
+        delete window.Sortable;
+
+        line(card, 'reason').click();
+        card.querySelector('.appt-reasons-toggle').click();
+        card.querySelector('.appt-reasons-choice').click();
+        expect(card.hidden).toBe(false);
+        key(card.querySelectorAll('.appt-reason')[1], 'ArrowLeft'); // without Alt, nothing moves
+        card.querySelectorAll('.appt-reason')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true }));
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'reason', expect: 'Cough', value: 'Fever; Cough' }]);
+        expect(line(card, 'reason').textContent).toBe('Fever; Cough');
+    });
+
+    test("the reason's list takes the box until Back or Escape, which keep what was picked and typed", async () => {
+        const choices = [{ title: 'Fever', code: '', group: '' }, { title: 'Cough', code: '', group: '' }];
+        const { api, card, calls } = setUpEditing(null, { reasonChoices: choices });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.fields.reason = 'Cold';
+        data.change.reason = 'Cold';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        const fills = () => card.classList.contains('pc-hover-choosing') && card.firstChild.classList.contains('pc-hover-panel-header');
+        const openList = () => card.querySelector('.appt-reasons-toggle').click();
+
+        Object.defineProperty(card, 'offsetHeight', { configurable: true, get: () => (card.querySelector('.pc-hover-editing') ? 400 : 300) });
+        line(card, 'reason').click();
+        expect(fills()).toBe(false);
+        expect(card.style.height).toBe('300px');
+        openList();
+        expect(card.style.height).toBe('300px');
+        expect(fills()).toBe(true);
+        card.querySelectorAll('.appt-reasons-choice')[0].click();
+        mouse('mousedown', button(card, 'inline-save')); // the list stays, so Save doesn't move away
+        mouse('mousedown', document.getElementById('outside'));
+        expect(fills()).toBe(true);
+        button(card, 'back').click();
+        expect(fills()).toBe(false);
+        expect(button(card, 'back')).toBeNull();
+        expect(card.style.height).toBe('300px');
+        const input = card.querySelector('.appt-reasons-input');
+        expect(document.activeElement).toBe(input);
+        input.value = 'typed';
+
+        openList();
+        key(button(card, 'back'), 'Escape');
+        expect(fills()).toBe(false);
+        expect(card.querySelector('.appt-reasons-input')).toBe(input);
+
+        openList();
+        button(card, 'inline-save').click();
+        expect(card.classList.contains('pc-hover-choosing')).toBe(false);
+        await settle();
+        expect(calls.changes.map((change) => change.value)).toEqual(['Cold; Fever; typed']);
+        expect(card.style.height).toBe('');
     });
 
     test('its arrow opens the Appointment Follow-ups list; a choice fills the box, which still takes any text', async () => {

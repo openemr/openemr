@@ -60,6 +60,8 @@ final readonly class RescheduleEndpoint
      *                                           (gbl_calendar_hover_box)
      * @param bool                  $dragDropOn  whether the site allows drag and drop
      *                                           (gbl_calendar_drag_drop)
+     * @param bool                  $reasonShown whether the box shows reasons (gbl_appt_reason);
+     *                                           when it doesn't, it can't change them either
      */
     public function __construct(
         private AppointmentReschedule $reschedule,
@@ -70,6 +72,7 @@ final readonly class RescheduleEndpoint
         private bool $followupIntervalShown = true,
         private bool $hoverBoxOn = true,
         private bool $dragDropOn = true,
+        private bool $reasonShown = false,
     ) {
     }
 
@@ -124,7 +127,11 @@ final readonly class RescheduleEndpoint
         $fieldName = $body['field'] ?? null;
         $field = is_string($fieldName) ? ChangeField::tryFrom($fieldName) : null;
         // A line the box doesn't show can't be changed from it either.
-        if ($field === null || ($field === ChangeField::FollowupInterval && !$this->followupIntervalShown)) {
+        if (
+            $field === null
+            || ($field === ChangeField::FollowupInterval && !$this->followupIntervalShown)
+            || ($field === ChangeField::Reason && !$this->reasonShown)
+        ) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
 

@@ -14,10 +14,17 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
 
+use OpenEMR\Appointment\AppointmentReason;
+
 interface ChangeChoices
 {
     /**
      * @return list<ChangeOption>
      */
     public function options(ChangeField $field, RescheduleAppointment $appointment): array;
+
+    /**
+     * The appointment's reasons as $text would save them, each with its code.
+     */
+    public function reason(RescheduleAppointment $appointment, string $text): AppointmentReason;
 }

@@ -42,7 +42,7 @@ final readonly class LegacyStatusTracker implements StatusTracker
     public function track(int $eventId, string $status): void
     {
         $row = QueryUtils::querySingleRow(
-            'SELECT `pc_pid`, `pc_eventDate`, `pc_startTime`, `pc_room`, `pc_catid`, `pc_hometext`, `pc_aid`,'
+            'SELECT `pc_pid`, `pc_eventDate`, `pc_startTime`, `pc_room`, `pc_catid`, `pc_hometext`, `pc_reason`, `pc_aid`,'
             . ' `pc_facility`, `pc_billing_location` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?',
             [$eventId]
         );
@@ -67,7 +67,8 @@ final readonly class LegacyStatusTracker implements StatusTracker
                 $row['pc_billing_location'] ?? '',
                 $row['pc_aid'] ?? '',
                 $row['pc_catid'] ?? '',
-                false
+                false,
+                $row['pc_reason'] ?? null
             ));
         }
         $this->tracker->manage_tracker_status(

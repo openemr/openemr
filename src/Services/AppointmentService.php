@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services;
 
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -732,6 +733,9 @@ class AppointmentService extends BaseService
         $visit_reason = $appointment['pc_hometext'] ?? xl('Please indicate visit reason');
         if (OEGlobalsBag::getInstance()->getBoolean('auto_create_prevent_reason')) {
             $visit_reason = 'Please indicate visit reason';
+        }
+        if (AppointmentReason::enabled()) {
+            $visit_reason = AppointmentReason::forEncounter(AppointmentReason::stored(is_numeric($eid) ? (int) $eid : 0)->text);
         }
         $data = [
             'pc_catid' => $appointment['pc_catid']

@@ -29,6 +29,7 @@ require_once "$srcdir/MedEx/API.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
 
 use ESign\SignatureIF;
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
 use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
@@ -258,7 +259,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
         }
         return $listTitles[$list][$option] ??= getListItemTitle($list, $option);
     };
-    $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list']))];
+    $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list'])), 'reasonIsComment' => !AppointmentReason::enabled()];
     // grouping of the count of every status
     $appointments_status = getApptStatus($appointments);
 
@@ -427,7 +428,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         $tracker_id = $appointment['id'];
                         // reason for visit
                         if (OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason')) {
-                            $reason_visit = $appointment['pc_hometext'];
+                            $reason_visit = AppointmentReason::enabled() ? ($appointment['pc_reason'] ?? '') : $appointment['pc_hometext'];
                         }
                         $newarrive = collect_checkin($tracker_id);
                         $newend = collect_checkout($tracker_id);

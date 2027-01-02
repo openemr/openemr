@@ -21,6 +21,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\EncounterService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -96,11 +97,12 @@ final class ArrivalEncounterTest extends TestCase
         $session->set('authProvider', $this->group);
 
         $globals = OEGlobalsBag::getInstance();
-        foreach (['auto_create_new_encounters', 'auto_create_prevent_reason'] as $key) {
+        foreach (['auto_create_new_encounters', 'auto_create_prevent_reason', 'gbl_appt_reason'] as $key) {
             $this->previousGlobals[$key] = $globals->get($key);
         }
         $globals->set('auto_create_new_encounters', 1);
         $globals->set('auto_create_prevent_reason', 0);
+        $globals->set('gbl_appt_reason', 0);
 
         $this->listener = function (ServiceSaveEvent $event): void {
             if ($event->getService() instanceof EncounterService) {
@@ -215,6 +217,45 @@ final class ArrivalEncounterTest extends TestCase
         $this->assertSame($this->group, $form['groupname']);
         $this->assertSame(1, self::intOf($form['authorized']), 'stored as authorized, as this path always has');
         $this->assertSame(0, self::intOf($form['deleted']));
+    }
+
+    #[Test]
+    #[DataProvider('visitReasons')]
+    public function theVisitReasonIsTheAppointmentsReasonOnlyWhileTheSettingIsOn(
+        bool $reasonOn,
+        bool $preventComment,
+        ?string $appointmentReason,
+        string $expected
+    ): void {
+        OEGlobalsBag::getInstance()->set('gbl_appt_reason', $reasonOn ? 1 : 0);
+        OEGlobalsBag::getInstance()->set('auto_create_prevent_reason', $preventComment ? 1 : 0);
+
+        $encounter = todaysEncounterCheck($this->pid, date('Y-m-d'), 'Gate code 4411', $this->facilityId, '', $this->providerId, $this->categoryId, false, $appointmentReason);
+
+        $reason = QueryUtils::fetchSingleValue(
+            "SELECT `reason` FROM `form_encounter` WHERE `pid` = ? AND `encounter` = ?",
+            'reason',
+            [$this->pid, $encounter]
+        );
+        $this->assertSame($expected, $reason);
+    }
+
+    /**
+     * @return array<string, array{bool, bool, ?string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function visitReasons(): array
+    {
+        $none = 'Please indicate visit reason';
+        return [
+            'on, with reasons' => [true, false, 'Fever; Cough', 'Fever; Cough'],
+            'on, with reasons, comment prevented' => [true, true, 'Fever; Cough', 'Fever; Cough'],
+            'on, no reason: never the comment' => [true, false, null, $none],
+            'on, blank reason, comment prevented' => [true, true, '', $none],
+            'off: the comment' => [false, false, 'Fever', 'Gate code 4411'],
+            'off, comment prevented' => [false, true, 'Fever', $none],
+        ];
     }
 
     #[Test]

@@ -3,7 +3,7 @@
 /**
  * A line of the calendar's hover box that can be changed in place, other than the date
  * (which AppointmentReschedule moves). The value is what the box posts. Each line is picked
- * from a list, except the comment and the follow-up interval, which are typed.
+ * from a list, except the comment, the follow-up interval and the reasons, which are typed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
 
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Appointment\FollowupInterval;
 
 enum ChangeField: string
@@ -50,6 +51,9 @@ enum ChangeField: string
     /** The appointment's follow-up interval (pc_followup_interval), typed in the box; it may be cleared. */
     case FollowupInterval = 'followup';
 
+    /** Why the patient is coming (pc_reason), one or more reasons separated by "; "; it may be cleared. */
+    case Reason = 'reason';
+
     /**
      * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
      */
@@ -66,6 +70,7 @@ enum ChangeField: string
         return match ($this) {
             self::Comment => AppointmentChange::MAX_COMMENT,
             self::FollowupInterval => FollowupInterval::MAX_LENGTH,
+            self::Reason => AppointmentReason::MAX_LENGTH,
             self::Order, self::Stop, self::Time, self::Provider, self::Facility, self::Category, self::Status => null,
         };
     }

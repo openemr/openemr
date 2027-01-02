@@ -16,6 +16,7 @@ namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use OpenEMR\Appointment\AppointmentReason;
 
 final readonly class RescheduleAppointment
 {
@@ -40,6 +41,7 @@ final readonly class RescheduleAppointment
      * @param string $followupInterval the follow-up interval (pc_followup_interval), '' when it has none
      * @param bool   $checkedIn a seen single appointment held by a check-in (its status, or its
      *                          Flow Board history), not only by an encounter
+     * @param AppointmentReason $reason why the patient is coming (pc_reason, pc_reason_code)
      */
     public function __construct(
         public int $eventId,
@@ -63,6 +65,7 @@ final readonly class RescheduleAppointment
         public ?int $stop = null,
         public string $followupInterval = '',
         public bool $checkedIn = false,
+        public AppointmentReason $reason = new AppointmentReason(),
     ) {
     }
 
@@ -96,6 +99,7 @@ final readonly class RescheduleAppointment
             stop: $onVisitList ? $this->stop : null,
             followupInterval: $this->followupInterval,
             checkedIn: $this->checkedIn,
+            reason: $this->reason,
         );
     }
 
@@ -138,6 +142,7 @@ final readonly class RescheduleAppointment
             ChangeField::Status => $this->status,
             ChangeField::Comment => $this->comment,
             ChangeField::FollowupInterval => $this->followupInterval,
+            ChangeField::Reason => $this->reason->text,
         };
     }
 }

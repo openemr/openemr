@@ -17,6 +17,7 @@
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
+use OpenEMR\Appointment\AppointmentReason;
 use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
 use OpenEMR\BC\ServiceContainer;
@@ -60,7 +61,7 @@ function calendar_arrived($form_pid)
     }
     // The appointment's category and provider, as the calendar and the flow board pass them.
     $appt = is_array($appts[$chosen]) ? $appts[$chosen] : [];
-    $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '');
+    $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '', true, $appt['pc_reason'] ?? null);
     if ($appt['pc_recurrtype'] == 0) {
         sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
     } else {
@@ -76,8 +77,10 @@ function calendar_arrived($form_pid)
 //
 //===============================================================================
 // Checks for the patient's encounter ID for today, creating it if there is none.
+// $reason is the appointment's comment, $apptReason its reasons (pc_reason); which of them becomes
+// the visit reason is up to ArrivalEncounterCreator.
 //
-function todaysEncounterCheck($patient_id, $enc_date = '', $reason = '', $fac_id = '', $billing_fac = '', $provider = '', $cat = '', $return_existing = true)
+function todaysEncounterCheck($patient_id, $enc_date = '', $reason = '', $fac_id = '', $billing_fac = '', $provider = '', $cat = '', $return_existing = true, mixed $apptReason = null)
 {
     global $today;
     $encounter = todaysEncounterIf($patient_id);
@@ -90,7 +93,7 @@ function todaysEncounterCheck($patient_id, $enc_date = '', $reason = '', $fac_id
     }
 
     // Insert it through EncounterService so it gets a UUID and fires the save events.
-    return (new ArrivalEncounterCreator())->create($patient_id, $enc_date ?: $today, $reason, $fac_id, $billing_fac, $provider, $cat);
+    return (new ArrivalEncounterCreator())->create($patient_id, $enc_date ?: $today, $reason, $fac_id, $billing_fac, $provider, $cat, $apptReason);
 }
 
     //===============================================================================
@@ -285,6 +288,7 @@ function update_event($eid, \DateTimeImmutable $day): void
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
         $args['followup_interval'] = is_array($origEvent) ? $origEvent['pc_followup_interval'] : null;
+        $args['appointment_reason'] = AppointmentReason::stored(is_array($origEvent) && is_numeric($origEvent['pc_eid'] ?? null) ? (int) $origEvent['pc_eid'] : 0);
         InsertEvent($args, 'payment');
 }
 //===============================================================================
@@ -336,7 +340,8 @@ function InsertEvent($args, string $from = 'general', bool $track = true): ?int
     $form_pid = empty($args['form_pid']) ? '' : (\OpenEMR\Services\AppointmentService::calendarPidOrNull($args['form_pid']) ?? '');
     $form_room = empty($args['form_room']) ? '' : $args['form_room'];
     $form_gid = empty($args['form_gid']) ? '' : $args['form_gid'];
-    ;
+    // An object, so nothing posted can stand in for it.
+    $reason = ($args['appointment_reason'] ?? null) instanceof AppointmentReason ? $args['appointment_reason'] : new AppointmentReason();
     if ($from === 'general') {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pc_eid = QueryUtils::sqlInsert(
@@ -344,13 +349,13 @@ function InsertEvent($args, string $from = 'general', bool $track = true): ?int
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, pc_time, pc_hometext, " .
             "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval " .
-            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?,NULLIF(?, ''))",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval,pc_reason,pc_reason_code " .
+            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?,NULLIF(?, ''),NULLIF(?, ''),NULLIF(?, ''))",
             [$args['form_category'],($args['new_multiple_value'] ?? ''),$args['form_provider'],$form_pid,$form_gid,
             $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? null]
+            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? null,$reason->text,$reason->codes]
         );
 
             // Manage tracker status.
@@ -368,8 +373,8 @@ function InsertEvent($args, string $from = 'general', bool $track = true): ?int
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_followup_interval " .
-            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_followup_interval,pc_reason,pc_reason_code " .
+            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULLIF(?, ''),NULLIF(?, ''))",
             [$args['form_category'],$args['new_multiple_value'],$args['form_provider'],$form_pid,$args['form_title'],
                 $args['event_date'],fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
                 $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'], $args['locationspec'],
@@ -377,7 +382,9 @@ function InsertEvent($args, string $from = 'general', bool $track = true): ?int
             1,
             (int)$args['facility'],
             (int)$args['billing_facility'],
-            $args['followup_interval'] ?? null]
+            $args['followup_interval'] ?? null,
+            $reason->text,
+            $reason->codes]
         );
     }
     return null;

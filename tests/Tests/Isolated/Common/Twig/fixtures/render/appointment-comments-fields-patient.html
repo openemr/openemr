@@ -1,6 +1,14 @@
 <section class="appointment-card" aria-labelledby="appointment_notes_title">
     <h2 class="appointment-card-title" id="appointment_notes_title"><i class="fa fa-sticky-note" aria-hidden="true"></i>Notes</h2>
-    <div class="appointment-field">
+            <div class="appointment-field">
+            <label for='form_reason_text'>Reason</label>
+            <div>
+            <script src="/library/js/appointmentReasons.js?v=82"></script>
+<input type='hidden' name='form_reason' id='form_reason' value='Fever; can&#039;t &quot;sleep&quot;' />
+<div data-appointment-reasons='{&quot;choices&quot;:[{&quot;title&quot;:&quot;Crohn&#039;s&quot;,&quot;code&quot;:&quot;34000006&quot;,&quot;group&quot;:&quot;Digestive&quot;}],&quot;maxLength&quot;:255,&quot;inputId&quot;:&quot;form_reason_text&quot;,&quot;text&quot;:{&quot;hint&quot;:&quot;Optional; why the patient is coming. Press Enter after each reason.&quot;,&quot;moveHint&quot;:&quot;Drag to change the order&quot;,&quot;remove&quot;:&quot;Remove %s&quot;,&quot;choose&quot;:&quot;Choose reasons&quot;,&quot;search&quot;:&quot;Search reasons&quot;,&quot;noMatch&quot;:&quot;No matches&quot;,&quot;tooLong&quot;:&quot;The reasons are too long.&quot;}}'></div>
+            </div>
+        </div>
+        <div class="appointment-field">
         <label for='form_comments'>Comments</label>
         <div>
             <input class='form-control' type='text' name='form_comments' id='form_comments' value='Bring &quot;all&quot; meds' title='Optional information about this event' />
