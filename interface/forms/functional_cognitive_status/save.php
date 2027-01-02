@@ -8,8 +8,10 @@
  * @author    Jacob T Paul <jacob@zhservices.com>
  * @author    Vinish K <vinish@zhservices.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,6 +24,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\EncounterFormIds;
 use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
@@ -50,9 +53,7 @@ if ($id && $id != 0) {
     sqlStatement("DELETE FROM `form_functional_cognitive_status` WHERE id=? AND pid = ? AND encounter = ?", [$id, $session->get('pid'), $session->get('encounter')]);
     $newid = $id;
 } else {
-    $res2 = sqlStatement("SELECT MAX(id) as largestId FROM `form_functional_cognitive_status`");
-    $getMaxid = sqlFetchArray($res2);
-    $newid = $getMaxid['largestId'] ? $getMaxid['largestId'] + 1 : 1;
+    $newid = EncounterFormIds::FunctionalCognitiveStatus->next();
 
     (new FormService())->addForm($encounter, "Functional and Cognitive Status Form", $newid, "functional_cognitive_status", $session->get('pid'), $userauthorized);
 }

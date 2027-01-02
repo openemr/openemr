@@ -575,6 +575,46 @@ final class ObservationControllerTest extends TestCase
     }
 
     /**
+     * An observation is changed only through the form it is in.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnObservationOfAnotherForm(): void
+    {
+        $this->mockObservationService->method('getObservationById')->with(40, 123)
+            ->willReturn(['id' => 40, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation with ID 40 is not in form 5.');
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * An observation opens with the form it is in, in that form's encounter, and with no other.
+     */
+    public function testNewActionShowsOnlyAnObservationOfTheForm(): void
+    {
+        $this->formEncounter = 789;
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->willReturnCallback(fn(int $id): array => [
+            'id' => $id,
+            'form_id' => $id === 41 ? '6' : '5',
+            'pid' => 123,
+            'encounter' => $id === 42 ? '456' : '789',
+        ]);
+        $this->mockTwig->expects($this->once())->method('render')->willReturn('<div>Observation</div>');
+
+        $statuses = array_map(
+            fn(int $id): int => $this->controller->newAction(new Request(['id' => $id, 'form_id' => 5]))->getStatusCode(),
+            ['own' => 40, 'another form' => 41, 'another encounter' => 42],
+        );
+
+        $this->assertSame([
+            'own' => Response::HTTP_OK,
+            'another form' => Response::HTTP_NOT_FOUND,
+            'another encounter' => Response::HTTP_NOT_FOUND,
+        ], $statuses);
+    }
+
+    /**
      * A form opened from another encounter (the patient's history, a report) saves in its own
      * encounter, not the one open in the session.
      */

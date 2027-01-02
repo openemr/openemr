@@ -10,10 +10,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -58,5 +60,6 @@ function care_plan_report($pid, $encounter, $cols, $id): void
         $globalsBag->getString('v_js_includes'),
     );
 
-    $controller->reportAction($toInt($pid), $toInt($encounter), $toInt($cols), $toInt($id))->send();
+    // The report is part of the encounter page. send() would end that page here under PHP-FPM.
+    $controller->reportAction($toInt($pid), $toInt($encounter), $toInt($cols), $toInt($id))->sendContent();
 }

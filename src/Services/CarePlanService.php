@@ -194,7 +194,7 @@ class CarePlanService extends BaseService
                     ,`user` AS `care_plan_user`
                 FROM form_care_plan
                 WHERE `care_plan_type` = '$carePlanType'
-             ) fcp ON fcp.id = f.form_id
+             ) fcp ON fcp.id = f.form_id AND fcp.pid = f.pid
              LEFT JOIN codes AS c ON c.code = fcp.code
              LEFT JOIN code_types AS ct ON c.code_type = ct.ct_id
              JOIN (
@@ -415,7 +415,7 @@ class CarePlanService extends BaseService
         // form_care_plan has no AUTO_INCREMENT and no unique key on `id` (legacy schema:
         // one id spans every item row of a form), so duplicate-key can never fire and the
         // retry loop below cannot be what makes allocation safe. The id therefore comes from
-        // the `sequences` table via QueryUtils::generateId() -- the allocator this schema
+        // the `sequences` table via EncounterFormIds -- the allocator this schema
         // already provides for exactly this, as its docblock says ("the counter for form_id in
         // the forms table"). Its GenID() is atomic and independent of this transaction's
         // snapshot, so concurrent CarePlan and Goal writes cannot be handed the same number.
@@ -437,7 +437,7 @@ class CarePlanService extends BaseService
                     $group,
                     $items
                 ): array {
-                    $newFormId = QueryUtils::generateId();
+                    $newFormId = EncounterFormIds::CarePlan->next();
 
                     $formService = new FormService();
                     $formService->addForm(

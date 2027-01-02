@@ -21,8 +21,8 @@ use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Documents\Document;
-use OpenEMR\Services\ClinicalNotesFormIds;
 use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\EncounterFormIds;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
@@ -239,13 +239,9 @@ class CdaTemplateImportDispose
             return;
         }
 
-        $newid = '';
         $encounter_for_forms = null;
         $forms_encounters = null;
-        $res = QueryUtils::fetchRecords("SELECT MAX(id) as largestId FROM `form_care_plan`");
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = EncounterFormIds::CarePlan->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get("authProvider", '');
@@ -279,10 +275,7 @@ class CdaTemplateImportDispose
 
             if (!empty($forms_encounters) && count($forms_encounters ?? []) > 0) {
                 if (!isset($forms_encounters[$encounter_for_forms])) {
-                    $res = QueryUtils::fetchRecords("SELECT MAX(id) as largestId FROM `form_care_plan`");
-                    foreach ($res as $val) {
-                        $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-                    }
+                    $newid = EncounterFormIds::CarePlan->next();
                 } else {
                     $newid = $forms_encounters[$encounter_for_forms]['form_id'];
                 }
@@ -310,7 +303,7 @@ class CdaTemplateImportDispose
         }
         $encounter_for_forms = null;
         $forms_encounters = null;
-        $newid = (new ClinicalNotesFormIds())->next();
+        $newid = EncounterFormIds::ClinicalNotes->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get("authProvider");
@@ -1679,11 +1672,7 @@ class CdaTemplateImportDispose
         if (empty($functional_cognitive_status_array)) {
             return;
         }
-        $newid = '';
-        $res = QueryUtils::fetchRecords("SELECT MAX(id) as largestId FROM `form_functional_cognitive_status`");
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = EncounterFormIds::FunctionalCognitiveStatus->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get('authProvider');
@@ -1727,11 +1716,7 @@ class CdaTemplateImportDispose
         if (empty($functional_cognitive_status_array)) {
             return;
         }
-        $newid = '';
-        $res = QueryUtils::fetchRecords("SELECT MAX(id) as largestId FROM `form_functional_cognitive_status`");
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = EncounterFormIds::FunctionalCognitiveStatus->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get('authProvider');
@@ -1767,10 +1752,7 @@ class CdaTemplateImportDispose
 
             if (!empty($forms_encounters) && count($forms_encounters ?? []) > 0) {
                 if (!isset($forms_encounters[$encounter_for_forms])) {
-                    $res = QueryUtils::fetchRecords("SELECT MAX(id) as largestId FROM `form_functional_cognitive_status`");
-                    foreach ($res as $val) {
-                        $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-                    }
+                    $newid = EncounterFormIds::FunctionalCognitiveStatus->next();
                 } else {
                     $newid = $forms_encounters[$encounter_for_forms]['form_id'];
                 }
