@@ -100,9 +100,9 @@ final class AppointmentReasonTest extends TestCase
     public function testTheChiefComplaintIsTheEncountersOwnReasonFirst(?string $encounter, ?string $appointment, string $expected): void
     {
         $this->assertSame($expected, AppointmentReason::chiefComplaint($encounter, [
-            ['pc_pid' => '13', 'pc_reason' => "Another patient's"],
-            ['pc_pid' => '12', 'pc_reason' => null],
-            ['pc_pid' => '12', 'pc_reason' => $appointment],
+            ['pid' => '13', 'pc_reason' => "Another patient's"],
+            ['pid' => '12', 'pc_reason' => null],
+            ['pid' => '12', 'pc_reason' => $appointment],
         ], 12));
     }
 

@@ -175,7 +175,10 @@ if ($form_action === "save") {
     $reason = null;
     $storedReason = AppointmentReason::stored($eid);
     if (AppointmentReason::enabled()) {
-        if (CurrentRequest::get()->request->getString('form_apptstatus') !== 'x') {
+        // One that is cancelled already has no Cancel button, so its text is still the reason.
+        $cancels = CurrentRequest::get()->request->getString('form_apptstatus') === 'x'
+            && QueryUtils::fetchSingleValue('SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_apptstatus', [$eid]) !== 'x';
+        if (!$cancels) {
             $reason = AppointmentReason::fromText($comment, $storedReason, AppointmentReasonList::codes());
             $comment = null;
         } elseif (AppointmentReason::normalize($comment) === $storedReason->text) {

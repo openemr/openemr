@@ -161,6 +161,15 @@ function pcBuildInlineEditor(detail, inline, label, config) {
     detail.appendChild(buttons);
 }
 
+// Empties the box, letting go of a reason editor in it first.
+function pcHoverEmpty(card) {
+    var reasons = card.querySelector('.pc-hover-reasons');
+    if (reasons) {
+        reasons.pcReasons.destroy();
+    }
+    card.textContent = '';
+}
+
 // The card data of an element, or null when it has none that can be read.
 function pcHoverCardData(element) {
     var raw = element.getAttribute('data-hover');
@@ -236,7 +245,7 @@ function pcBuildHoverCard(card, data, config, state) {
     var text = config.text || {};
     var fields = data.fields || {};
 
-    card.textContent = '';
+    pcHoverEmpty(card);
     card.setAttribute('aria-label', data.heading || text.details || '');
 
     var header = doc.createElement('div');
@@ -350,7 +359,7 @@ function pcBuildHoverCard(card, data, config, state) {
 function pcBuildHoverPanel(card, title, config) {
     var doc = card.ownerDocument;
     var text = config.text || {};
-    card.textContent = '';
+    pcHoverEmpty(card);
     card.setAttribute('aria-label', title);
 
     var header = doc.createElement('div');
@@ -1071,8 +1080,8 @@ function pcSetUpHoverCards(root, config) {
         if (e.key !== 'Tab') {
             return;
         }
-        var controls = Array.prototype.filter.call(card.querySelectorAll('button, input, textarea'), function (control) {
-            return !control.disabled && !control.hidden && control.type !== 'hidden';
+        var controls = Array.prototype.filter.call(card.querySelectorAll('button, input, textarea, .appt-reason'), function (control) {
+            return control.tabIndex >= 0 && !control.disabled && !control.hidden && control.type !== 'hidden';
         });
         if (!controls.length) {
             return;

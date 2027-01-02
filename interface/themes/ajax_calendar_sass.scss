@@ -994,9 +994,10 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
-  // A line the box can change: the whole value is a button, with a pencil on hover.
+  // A line the box can change: the whole value is a button, with a pencil on hover. The label
+  // is level with the first line of a longer value.
   .pc-hover-changeable {
-    align-items: center;
+    align-items: baseline;
   }
 
   .pc-hover-value {

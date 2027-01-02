@@ -33,7 +33,8 @@ function appointmentReasonsSplit(text) {
 }
 
 /**
- * Builds the field in root and returns {value, set, focus}.
+ * Builds the field in root and returns {value, set, focus, destroy}. Call destroy before taking the
+ * field off a page that stays open: Sortable keeps what it isn't told to let go of.
  *
  * @param {HTMLElement} root    an empty element
  * @param {Object}      options value: the reasons, as saved; choices: the list's active options,
@@ -157,7 +158,8 @@ function setUpAppointmentReasons(root, options) {
             return choice ? choice.title : title;
         });
         var next = reasons.concat(added);
-        if (options.maxLength && next.join('; ').length > options.maxLength) {
+        // Counted in characters, as the server does, not in UTF-16 units.
+        if (options.maxLength && Array.from(next.join('; ')).length > options.maxLength) {
             showError(text.tooLong || 'The reasons are too long.');
             return false;
         }
@@ -166,13 +168,15 @@ function setUpAppointmentReasons(root, options) {
         draw();
         return true;
     };
-    // The typed text becomes tags.
+    // The typed text becomes tags; false when it is too long. It then stays in the box and is still
+    // part of the value, so a save is refused rather than made without it.
     var take = function () {
-        var typed = appointmentReasonsSplit(input.value);
-        if (add(typed)) {
+        var taken = add(appointmentReasonsSplit(input.value));
+        if (taken) {
             input.value = '';
-            changed();
         }
+        changed();
+        return taken;
     };
     var removeAt = function (index) {
         reasons.splice(index, 1);
@@ -290,12 +294,12 @@ function setUpAppointmentReasons(root, options) {
         }
     };
     var pick = function (choice) {
-        if (input.value.trim() !== '') {
-            take(); // typed first, so it comes first
+        var picked = indexOf(choice.title) !== -1;
+        if (input.value.trim() !== '' && !take()) { // typed first, so it comes first
+            return;
         }
-        var index = indexOf(choice.title);
-        if (index !== -1) {
-            removeAt(index);
+        if (picked) {
+            removeAt(indexOf(choice.title));
         } else if (add([choice.title])) {
             changed();
         }
@@ -390,8 +394,9 @@ function setUpAppointmentReasons(root, options) {
 
     draw();
     var Sortable = doc.defaultView.Sortable;
+    var sortable = null;
     if (Sortable && !options.disabled) {
-        Sortable.create(tags, {
+        sortable = Sortable.create(tags, {
             animation: 150,
             draggable: '.appt-reason',
             filter: '.appt-reason-remove',
@@ -417,6 +422,12 @@ function setUpAppointmentReasons(root, options) {
         },
         focus: function () {
             input.focus();
+        },
+        destroy: function () {
+            if (sortable) {
+                sortable.destroy();
+                sortable = null;
+            }
         }
     };
 }

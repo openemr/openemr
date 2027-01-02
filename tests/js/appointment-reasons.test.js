@@ -115,6 +115,20 @@ describe('tags', () => {
         expect(root.querySelector('[role="alert"]').textContent).toBe('Too long.');
     });
 
+    test('a pasted list too long to save is in the value, so the save is refused, not made without it', () => {
+        const field = setUp({ maxLength: 20, value: 'Fever' });
+        type(input(), 'much too long for it;b');
+        expect(tags()).toEqual(['Fever']);
+        expect(field.value()).toBe('Fever; much too long for it; b');
+        expect(values.pop()).toBe(field.value());
+    });
+
+    test('length is counted in characters, as the server counts it', () => {
+        setUp({ maxLength: 5, choices: [{ title: 'abcd\u{1F600}', code: '', group: '' }] });
+        choice('abcd\u{1F600}').click();
+        expect(tags()).toEqual(['abcd\u{1F600}']);
+    });
+
     test('the x and Delete remove a tag', () => {
         setUp({ value: 'a; b; c', text: { remove: 'Remove %s' } });
         expect(root.querySelector('.appt-reason-remove').getAttribute('aria-label')).toBe('Remove a');
@@ -144,6 +158,15 @@ describe('tags', () => {
         options.onEnd({ oldDraggableIndex: 2, newDraggableIndex: 0 });
         expect(tags()).toEqual(['c', 'a', 'b']);
         expect(field.value()).toBe('c; a; b');
+    });
+
+    test('destroy lets go of the drag and drop, once', () => {
+        const destroy = jest.fn();
+        window.Sortable = { create: () => ({ destroy }) };
+        const field = setUp({ value: 'a' });
+        field.destroy();
+        field.destroy();
+        expect(destroy).toHaveBeenCalledTimes(1);
     });
 
     test('set replaces the reasons and drops typed text', () => {
@@ -191,6 +214,19 @@ describe('menu', () => {
         choice('Lab test').click();
         expect(tags()).toEqual(['Fever']);
         expect(choice('Lab test').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    test('picking the reason that is typed in the box adds it; text too long stops the pick', () => {
+        setUp({ maxLength: 20, text: { tooLong: 'Too long.' } });
+        type(input(), 'fever');
+        choice('Fever').click();
+        expect(tags()).toEqual(['Fever']);
+        expect(input().value).toBe('');
+        type(input(), 'much too long for it');
+        choice('Lab test').click();
+        expect(tags()).toEqual(['Fever']);
+        expect(input().value).toBe('much too long for it');
+        expect(root.querySelector('[role="alert"]').textContent).toBe('Too long.');
     });
 
     test('search finds a title, a code or a group and hides empty groups', () => {

@@ -847,14 +847,15 @@ describe('Editing the comment in place', () => {
     }
 
     test('dragging the header moves the box, which then stays until a click elsewhere', () => {
-        const { card, calls } = setUpEditing();
+        const openPatient = jest.fn();
+        const { card } = setUpEditing(null, { openPatient });
         const outside = document.getElementById('outside');
         const left = parseFloat(card.style.left);
         const top = parseFloat(card.style.top);
         dragHeader(card, 60, 40);
         expect(parseFloat(card.style.left)).toBe(left + 60);
         expect(parseFloat(card.style.top)).toBe(top + 40);
-        expect(calls.patients || []).toEqual([]);
+        expect(openPatient).not.toHaveBeenCalled();
 
         card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: outside }));
         mouse('mouseover', document.getElementById('lunch'));
@@ -1007,6 +1008,20 @@ describe('Editing the follow-up interval in place', () => {
         element.setAttribute('data-hover', JSON.stringify(data));
         api.hide();
         api.show(element, { x: 10, y: 10 });
+
+        const destroy = jest.fn();
+        window.Sortable = { create: () => ({ destroy }) };
+        line(card, 'reason').click();
+        // Tab goes around the tags, not the x in each, which the keyboard can't reach.
+        button(card, 'inline-cancel').focus();
+        key(button(card, 'inline-cancel'), 'Tab');
+        const tag = card.querySelector('.appt-reason');
+        expect(document.activeElement).toBe(tag);
+        tag.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+        expect(document.activeElement).toBe(button(card, 'inline-cancel'));
+        button(card, 'inline-cancel').click();
+        expect(destroy).toHaveBeenCalledTimes(1);
+        delete window.Sortable;
 
         line(card, 'reason').click();
         card.querySelector('.appt-reasons-toggle').click();

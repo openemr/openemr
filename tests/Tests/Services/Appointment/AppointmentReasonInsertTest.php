@@ -31,6 +31,7 @@ final class AppointmentReasonInsertTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
+        require_once OEGlobalsBag::getInstance()->getSrcDir() . '/appointments.inc.php';
     }
 
     protected function setUp(): void
@@ -51,6 +52,7 @@ final class AppointmentReasonInsertTest extends TestCase
     protected function tearDown(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::TITLE]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE lname = ?', [self::TITLE]);
         QueryUtils::sqlStatementThrowException(
             "DELETE FROM list_options WHERE list_id IN ('appt_reasons', 'appt_reason_groups') AND option_id LIKE ?",
             ['%' . $this->tag]
@@ -136,6 +138,20 @@ final class AppointmentReasonInsertTest extends TestCase
                 [self::TITLE, $series]
             )
         );
+    }
+
+    public function testADocumentGetsTheReasonFromTheAppointmentsOfTheDay(): void
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT MAX(pid) + 1 AS pid FROM patient_data', 'pid') ?? 1;
+        $this->assertIsNumeric($pid);
+        QueryUtils::sqlStatementThrowException('INSERT INTO patient_data (pid, lname) VALUES (?, ?)', [$pid, self::TITLE]);
+        $eventId = self::insert(new AppointmentReason('Fever'));
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = ? WHERE pc_eid = ?', [$pid, $eventId]);
+
+        $events = fetchEvents('2026-12-14', '2026-12-14', ' AND pc_pid = ? ', null, false, 0, [$pid]);
+
+        $this->assertSame('Fever', AppointmentReason::chiefComplaint('', $events, $pid));
+        $this->assertSame('', AppointmentReason::chiefComplaint('', $events, (int) $pid + 1));
     }
 
     private function option(string $list, string $id, string $title, int $seq, int $active, string $codes = '', string $group = ''): void

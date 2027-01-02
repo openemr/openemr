@@ -174,7 +174,7 @@ final readonly class AppointmentReason
         }
         foreach ($events as $event) {
             $reason = is_array($event) ? $event['pc_reason'] ?? null : null;
-            if (is_string($reason) && trim($reason) !== '' && is_numeric($event['pc_pid'] ?? null) && (int) $event['pc_pid'] === (int) $patientId) {
+            if (is_string($reason) && trim($reason) !== '' && is_numeric($event['pid'] ?? null) && (int) $event['pid'] === (int) $patientId) {
                 $encounter = $reason; // the day's last, as with comments
             }
         }
