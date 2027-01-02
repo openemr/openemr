@@ -18,7 +18,7 @@ The account is granted:
 - `SELECT` on `log_chain_epoch` (when present);
 - `SELECT` on `gacl_aro`, `gacl_groups_aro_map`, and `gacl_aro_groups`.
 
-It is not granted `DELETE`, `DROP`, `ALTER`, or `TRIGGER`.
+It is not granted `DELETE` (except on `log_chain_pending` when present), `DROP`, `ALTER`, or `TRIGGER`.
 
 The password is written to
 `sites/<site>/documents/logs_and_misc/audit-db.php`. The file returns
