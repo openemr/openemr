@@ -49,6 +49,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
 use ReflectionProperty;
+use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\Http\MultipartBuilder;
 use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
@@ -369,6 +370,48 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         ]);
 
         $this->assertSame('Fax Successfully Sent', $vendor->sendFax());
+    }
+
+    /**
+     * A fax RingCentral rejects shows its message as plain HTML-escaped text:
+     * the dialog inserts the response as HTML, so a JSON-escaped message
+     * would show quotes and \uXXXX sequences for translated text.
+     */
+    public function testRingCentralRejectionShowsTheMessageAsText(): void
+    {
+        $vendor = $this->getMockBuilder(RCFaxClient::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['authenticate', 'readAuthorizedFaxDocument'])
+            ->getMock();
+        $vendor->method('authenticate')->willReturn(1);
+        $vendor->method('readAuthorizedFaxDocument')
+            ->willReturn(['content' => self::CONTENT, 'name' => 'letter.pdf']);
+
+        $builder = $this->createStub(MultipartBuilder::class);
+        $builder->method('setBody')->willReturnSelf();
+        $builder->method('add')->willReturnSelf();
+        $builder->method('request')->willReturn($this->createStub(RequestInterface::class));
+        $sdk = $this->createStub(RingCentralSdk::class);
+        $sdk->method('createMultipartBuilder')->willReturn($builder);
+        $platform = $this->createStub(Platform::class);
+        $platform->method('sendRequest')
+            ->willThrowException(new ApiException(null, new \RuntimeException('rejected', 500)));
+        $this->initialize($vendor, RCFaxClient::class, 'rcsdk', $sdk);
+        $this->initialize($vendor, RCFaxClient::class, 'platform', $platform);
+        $this->initialize($vendor, RCFaxClient::class, 'crypto', ServiceContainer::getCrypto());
+        $this->initialize($vendor, RCFaxClient::class, 'uploadStaging', FaxUploadStaging::create());
+        $this->initialize($vendor, RCFaxClient::class, 'logger', new NullLogger());
+        $this->setRequest($vendor, [
+            'isDocuments' => '1',
+            'docid' => '84259',
+            'phone' => '5551234567',
+            'email' => '',
+        ]);
+
+        $this->assertSame(
+            'Error: The fax service did not accept the fax. See the system log for details.',
+            $vendor->sendFax()
+        );
     }
 
     /**

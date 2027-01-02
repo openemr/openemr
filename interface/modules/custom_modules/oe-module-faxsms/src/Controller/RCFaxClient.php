@@ -477,7 +477,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
                 return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (FaxException $e) {
-                return 'Error: ' . text(js_escape($e->getMessage())) . $emailCopyNote;
+                return 'Error: ' . text($e->getMessage()) . $emailCopyNote;
             } catch (\Throwable $e) {
                 $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
                 return 'Error: ' . xlt('The fax could not be sent. See the system log for details.') . $emailCopyNote;
