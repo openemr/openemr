@@ -46,6 +46,7 @@ RUN apk --no-cache upgrade
 # dcron (scheduled tasks), git (version control), imagemagick (image processing),
 # mariadb-client (database client), mariadb-connector-c (DB connector), ncurses (terminal),
 # nodejs/npm (JavaScript runtime), openssl/openssl-dev (cryptography), perl (interpreter),
+# Node.js 24.22.1 includes the fix for CVE-2026-111497; keep this minimum in the asset stage too.
 # rsync (file sync), shadow (user management), su-exec (lightweight privilege-drop
 # tool used by run_php_as_apache to invoke OpenEMR CLI scripts as the apache user
 # without an intermediate shell — busybox `su` rescans options across the whole
@@ -64,7 +65,7 @@ RUN apk add --no-cache \
     mariadb-client \
     mariadb-connector-c \
     ncurses \
-    nodejs \
+    'nodejs>=24.22.1' \
     npm \
     openssl \
     openssl-dev \
@@ -177,7 +178,7 @@ RUN --mount=type=cache,target=/root/.composer/cache \
 FROM base AS openemr-assets
 COPY --from=openemr-source /openemr /openemr
 WORKDIR /openemr
-RUN apk add --no-cache build-base nodejs npm
+RUN apk add --no-cache build-base 'nodejs>=24.22.1' npm
 # Use Docker buildkit cache mount for npm cache (requires DOCKER_BUILDKIT=1)
 RUN --mount=type=cache,target=/root/.npm \
     npm install --unsafe-perm \
