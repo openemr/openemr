@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\EdiHistory\Edih271Codes;
+
 /*
  * HTML display of x12 278 file
  *  SV3 and TOO segments (Dental) are ignored

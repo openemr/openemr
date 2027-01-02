@@ -9,7 +9,7 @@
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013-2015 Sam Likins <sam.likins@wsi-services.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -29,17 +29,15 @@ class ERxStore implements ErxStoreInterface
     /**
      * Strip away any non numerical characters
      *
-     * @param  string $value Value to sanitize
-     * @return string        Value sanitized of all non numerical characters
+     * @param  ?string $value Value to sanitize
+     * @return ?string        Value sanitized of all non numerical characters, or null if the regular expression fails
      */
-    public static function sanitizeNumber($value)
+    public static function sanitizeNumber($value): ?string
     {
-        $sanitized = '';
         if ($value !== null) {
-            $sanitized = preg_replace('/[^-0-9.]/', '', $value);
+            return preg_replace('/[^-0-9.]/', '', $value);
         }
-
-        return $sanitized;
+        return '';
     }
 
     /**

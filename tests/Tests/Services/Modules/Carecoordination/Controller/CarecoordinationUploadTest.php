@@ -16,7 +16,6 @@ namespace OpenEMR\Tests\Services\Modules\CareCoordination\Controller;
 
 use Carecoordination\Controller\CarecoordinationController;
 use Carecoordination\Model\CarecoordinationTable;
-use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
 use Laminas\Stdlib\Parameters;
@@ -24,6 +23,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

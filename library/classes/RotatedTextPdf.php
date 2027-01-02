@@ -11,6 +11,10 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Pdf;
+
+use FPDF;
+
 class RotatedTextPdf extends FPDF
 {
     public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)

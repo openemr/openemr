@@ -10,6 +10,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Hl7;
+
 use Aranyasen\HL7\Message;
 use Aranyasen\HL7\Segment;
 

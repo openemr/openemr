@@ -17,9 +17,8 @@ trait Cat3View
         $type = $context->find('type');
         if ($type == 'IPP') {
             return 'IPOP';
-        } else {
-            return $type;
         }
+        return $type;
         /**
          * def population_type
          * self['type'] == 'IPP' ? 'IPOP' : self['type']
@@ -121,9 +120,8 @@ trait Cat3View
         $code = $context->find('code');
         if ($code[0] && isset(Cat3View::$PAYER_MAP[$code[0]])) {
             return Cat3View::$PAYER_MAP[$code[0]];
-        } else {
-            return 'D';
         }
+        return 'D';
         /**
          * def cms_payer_code
          * PAYER_MAP[self['code'][0]] || 'D'

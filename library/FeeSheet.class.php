@@ -14,6 +14,8 @@
  * @link    https://www.open-emr.org
  */
 
+namespace OpenEMR\Billing;
+
 require_once(__DIR__ . "/../interface/globals.php");
 require_once(__DIR__ . "/../interface/drugs/drugs.inc.php");
 require_once(__DIR__ . "/options.inc.php");
@@ -34,6 +36,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Rx\Prescription;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\FormService;
 
@@ -1552,3 +1555,6 @@ class FeeSheet
         return AclMain::aclCheckCore('acct', 'disc') || AclMain::aclCheckCore('acct', 'bill');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FeeSheet::class, 'FeeSheet');

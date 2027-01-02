@@ -27,11 +27,7 @@ class Amc302mNumerator implements AmcFilterIF
                          "AND enc.date >= ? " .
                          "AND enc.date <= ?", [$patient->id,$beginDate,$endDate]);
 
-        if (!(empty($item))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($item));
     }
 }
 

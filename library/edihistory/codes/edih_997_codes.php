@@ -145,7 +145,6 @@ function edih_997_ta1_code($code): string
         ];
     if (array_key_exists($code, $ta1code)) {
         return  $ta1code[$code];
-    } else {
-        return "Code $code not found in TA1 codes table. <br />";
     }
+    return "Code $code not found in TA1 codes table. <br />";
 }

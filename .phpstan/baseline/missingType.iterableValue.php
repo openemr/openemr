@@ -2382,147 +2382,107 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/ClinicalTypes/Encounter.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:getDocumentsForPatient\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:getDocumentsForPatient\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:extractFileName\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:extractFileName\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:globPattern\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:globPattern\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:initialize_dumpfile_list\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:initialize_dumpfile_list\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:listThemes\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:listThemes\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:mysqliFetchArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliFetchArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:scanDir\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:scanDir\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Installer\\:\\:upsertCustomGlobals\\(\\) has parameter \\$new_globals with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Installer\\\\Installer\\:\\:upsertCustomGlobals\\(\\) has parameter \\$new_globals with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Installer\\:\\:\\$custom_globals type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Property OpenEMR\\\\Installer\\\\Installer\\:\\:\\$custom_globals type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Installer\\:\\:\\$dumpfiles type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Property OpenEMR\\\\Installer\\\\Installer\\:\\:\\$dumpfiles type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceCompany\\:\\:\\$cqm_sop_array type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:\\$cqm_sop_array type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method POSRef\\:\\:get_pos_ref\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\POSRef\\:\\:get_pos_ref\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method POSRef\\:\\:init_pos\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\POSRef\\:\\:init_pos\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu\\:\\:createFromStructure\\(\\) has parameter \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_DHTML\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_Listbox\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_Presentation\\:\\:printMenu\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeNode\\:\\:__construct\\(\\) has parameter \\$events with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeNode\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property HTML_TreeMenu\\:\\:\\$items type has no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property HTML_TreeNode\\:\\:\\$items type has no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:get_idqual_array\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:get_idqual_array\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:get_x12_dtp03_type_array\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:get_x12_dtp03_type_array\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:get_x12_isa14_array\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:get_x12_isa14_array\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:get_x12_isa15_array\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:get_x12_isa15_array\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:get_x12_version_array\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:get_x12_version_array\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ParserHl7V2\\:\\:implode_recursive\\(\\) has parameter \\$array with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Hl7\\\\ParserHl7V2\\:\\:implode_recursive\\(\\) has parameter \\$array with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ParserHl7V2\\:\\:parse\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Hl7\\\\ParserHl7V2\\:\\:parse\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method MyMailer\\:\\:emailServiceQueueTemplatedEmail\\(\\) has parameter \\$templateData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Services\\\\Email\\\\MyMailer\\:\\:emailServiceQueueTemplatedEmail\\(\\) has parameter \\$templateData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/postmaster.php',
 ];
@@ -2667,12 +2627,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/library/RsPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ThumbnailGenerator\\:\\:generate_all\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Thumbnail\\\\ThumbnailGenerator\\:\\:generate_all\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ThumbnailGenerator\\:\\:get_types_support\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Thumbnail\\\\ThumbnailGenerator\\:\\:get_types_support\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
@@ -3582,17 +3542,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/validation/validate_core.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:createArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:createArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) has parameter \\$values with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) has parameter \\$values with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];

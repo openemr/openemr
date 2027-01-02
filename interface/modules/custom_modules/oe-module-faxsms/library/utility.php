@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -131,7 +133,8 @@ if ($_POST['form_create'] ?? null) {
     }
     echo "<script>parent.dlgclose();</script>";
     exit;
-} elseif ($_POST['form_save_pid'] ?? null) {
+}
+if ($_POST['form_save_pid'] ?? null) {
     $clientApp = AppDispatch::getApiService('fax');
 
     if (!empty($_POST['copy_job_id'] ?? null)) {

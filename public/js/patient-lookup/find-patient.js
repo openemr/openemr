@@ -10,7 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-import { attachPatientLookup, lookupSettings } from './patient-lookup.js';
+// Loaded with this script's own ?v=, so a browser never pairs it with an older cached copy.
+const { attachPatientLookup, lookupSettings } = await import(`./patient-lookup.js${new URL(import.meta.url).search}`);
 
 /**
  * Hand a patient to the page that opened the popup.

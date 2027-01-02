@@ -8,6 +8,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Rx;
+
+use OpenEMR\Billing\Provider;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
 class PrescriptionPatient extends ORDataObject
@@ -81,3 +84,6 @@ class PrescriptionPatient extends ORDataObject
         return $this->date_of_birth;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PrescriptionPatient::class, 'PrescriptionPatient');

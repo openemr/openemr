@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Documents;
 
-use Document;
 use OpenEMR\Common\Documents\UploadedDocumentStore;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

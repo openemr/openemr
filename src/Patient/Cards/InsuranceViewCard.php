@@ -14,8 +14,8 @@
 
 namespace OpenEMR\Patient\Cards;
 
-use InsuranceCompany;
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Billing\InsuranceCompany;
 use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;

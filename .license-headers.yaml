@@ -18,6 +18,13 @@ licenses:
   paths:
   - gacl/*
   - src/Gacl/*
+- value: https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
+  reason: Port of PEAR HTML_TreeMenu, which is BSD-3-Clause.
+  paths:
+  - library/classes/TreeMenu.php
+  - library/js/CategoryTreeMenu.js
+  - library/js/DocumentTreeMenu.js
+  - src/Common/TreeMenu/*
 - value: https://opensource.org/licenses/MIT MIT
   reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
   paths:
@@ -27,6 +34,10 @@ licenses:
   - src/Common/Auth/OpenIDConnect/Entities/ClaimSetInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/ClaimSetRepositoryInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/IdentityProviderInterface.php
+- value: https://opensource.org/licenses/MIT MIT
+  reason: Port of validate.js, which is MIT.
+  paths:
+  - library/js/vendors/validate/validate_modified.js
 - value: http://www.fpdf.org/en/FAQ.php FPDF License
   reason: PDF_Label script from fpdf.org (script 29), released under the FPDF license.
   paths:
@@ -36,6 +47,7 @@ licenses:
   reason: Files that grant GPL version 3 or later.
   paths:
   - library/checkout_receipt_array.inc.php
+  - library/js/vendors/validate/validate_extend.js
   - library/validation/*
 - value: https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
@@ -107,7 +119,6 @@ exempt:
   paths:
   - public/assets/*
   - swagger/*
-  - library/js/vendors/*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
@@ -122,11 +133,6 @@ exempt:
 - reason: phpGACL settings. An INI file behind a PHP guard line, which leaves no place for a PHP file header.
   paths:
   - gacl/gacl.ini.php
-- reason: PEAR HTML_TreeMenu, bundled third-party code.
-  paths:
-  - library/classes/TreeMenu.php
-  - library/js/CategoryTreeMenu.js
-  - library/js/DocumentTreeMenu.js
 - reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
   paths:
   - library/classes/smtp/*

@@ -15,6 +15,8 @@
  */
 
 use OpenEMR\Billing\EdiHistory\EdiFormat;
+use OpenEMR\Billing\EdiHistory\Edih271Codes;
+use OpenEMR\Billing\EdiHistory\Edih835Codes;
 
 /**
  * Create summary html string for an x12 835 claim payment

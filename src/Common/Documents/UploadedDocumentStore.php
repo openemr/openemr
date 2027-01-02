@@ -15,9 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Documents;
 
 use Composer\Pcre\Preg;
-use Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use Psr\Log\LoggerInterface;
 
 final class UploadedDocumentStore

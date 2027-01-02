@@ -16,7 +16,7 @@
 #     - interface/modules/zend_modules/public/xsd/ (HL7 CDA schemas)
 #     - interface/modules/zend_modules/public/xsl/ (XSL transformations)
 #     - library/fonts/ (Adobe font metrics files)
-#     - library/js/{Category,Document}TreeMenu.js, SearchHighlight.js (vendored plugins)
+#     - library/js/SearchHighlight.js (vendored plugin)
 #     - library/smarty_legacy/ (Smarty template engine)
 #     - public/assets/{bootstrap-rtl,jquery-creditcardvalidator,jquery-ui-themes,literallycanvas}/ (third-party libs not on npm)
 #     - public/assets/modified/ (modified third-party libs)
@@ -48,7 +48,7 @@ exclude: |
     interface/modules/zend_modules/public/xsd/|
     interface/modules/zend_modules/public/xsl/|
     library/fonts/|
-    library/js/(CategoryTreeMenu|DocumentTreeMenu|SearchHighlight)\.js$|
+    library/js/SearchHighlight\.js$|
     library/smarty_legacy/|
     public/assets/(bootstrap-rtl|jquery-creditcardvalidator|jquery-ui-themes|literallycanvas)/|
     public/assets/modified/|

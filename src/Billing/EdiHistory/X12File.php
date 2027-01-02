@@ -601,6 +601,8 @@ class X12File
                 $env_ar['ISA'][$icn]['version'] = trim($seg_ar[12]);
                 $isa_segs_ct = 1;
                 $isa_ct++;
+                // a TA1 value never carries over to another interchange
+                $ta1_icn = '';
                 continue;
             }
 
@@ -766,7 +768,6 @@ class X12File
                 if ($st_type == '999' || $st_type == '997') {
                     if (strlen($ta1_icn)) {
                         $env_ar['ST'][$st_ct]['trace'] = $ta1_icn;
-                        $ta1_icn = '';
                     }
                 }
 
@@ -1320,7 +1321,8 @@ class X12File
                     // $icn not found
                     $this->message[] = 'edih_x12_slice() did not find ISA13 ' . \text($icn);
                     return $ret_ar;
-                } elseif ($icnpos < 106) {
+                }
+                if ($icnpos < 106) {
                     $isapos = 0;
                 } else {
                     $isapos = strrpos((string) $f_str, $dt . 'ISA' . $de, ($icnpos - strlen((string) $f_str))) + 1;

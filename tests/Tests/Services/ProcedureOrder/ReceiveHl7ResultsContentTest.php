@@ -16,9 +16,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
-use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

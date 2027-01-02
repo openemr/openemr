@@ -21,11 +21,7 @@ class Amc302f4Stg1Denominator implements AmcFilterIF
     {
         //Number of unique patients seen by the EP during the EHR reporting period(Optional effective 2013 for providers who claim a scope of practice exclusion, Required effective 2014)
         $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        if (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) {
-            return true;
-        } else {
-            return false;
-        }
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
     }
 }
 

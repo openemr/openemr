@@ -506,9 +506,15 @@ var WEB_ROOT = "<?php echo $GLOBALS['webroot']; ?>";
         }, 2000);
     }
 
+    // Select Download once sendTo.js has bound its click handlers. It binds them in a
+    // jQuery ready callback, which jQuery 3 runs after the DOMContentLoaded listeners.
+    // This callback is registered after sendTo.js's, so it runs after it.
+    $(function () {
+        $("#download_all").click();
+    });
+
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', function () {
-        $("#download_all").click()
         // Set initial state
         const periodSelect = document.getElementById('ecqm_reporting_period');
         if (periodSelect && periodSelect.value) {

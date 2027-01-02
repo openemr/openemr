@@ -372,7 +372,8 @@ if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
         echo "Code 400";
         // or return a JSON encoded string with current LOCK ID?
         exit;
-    } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
+    }
+    if ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
         // then they are taking ownership - all others get locked...
         // new LOCKEDBY becomes our uniqueID LOCKEDBY
         $_REQUEST['LOCKED'] = '1';
@@ -630,14 +631,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             send_json_values($PMSFH);
             exit;
         }
-
-        if ($form_type === 'ROS') { // ROS
+        if ($form_type === 'ROS') {
+            // ROS
             $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
             sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'SOCH') { // SocHx
+        }
+        if ($form_type === 'SOCH') {
+            // SocHx
             $newdata = [];
             $fres = sqlStatement("SELECT * FROM layout_options " .
                 "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
@@ -663,16 +666,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     }
                 }
             }
-
             if ($_REQUEST['occupation'] > '') {
                 $query = "UPDATE patient_data set occupation=? where pid=?";
                 sqlStatement($query, [$_REQUEST['occupation'], $pid]);
             }
-
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type === 'FH') {
+        }
+
+        if ($form_type === 'FH') {
             // Write only the family history columns the panel posted; the
             // ones it has no field for (mental illness, suicide) keep
             // whatever the History screen holds.
@@ -952,27 +955,16 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // Scope the tracker lookup to the session pid; the previous
             // $_POST['pid'] read is redundant with the patient context that
             // already drives every other query in this file.
-            // QueryUtils calls throw SqlQueryException on error; funnel them
-            // through HelpfulDie so this block matches the surrounding
-            // sqlStatement()/HelpfulDie() behavior in the rest of the file.
-            try {
-                $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
-                if ($tracker !== false) {
-                    QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
-                    # Add a tracker item.
-                    $sql = "INSERT INTO `patient_tracker_element` " .
-                        "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
-                        "VALUES (?,NOW(),?,?,?,?)";
-                    QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
-                    $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
-                    QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
-                }
-            } catch (\OpenEMR\Common\Database\SqlQueryException $e) {
-                ServiceContainer::getLogger()->error(
-                    'eye_mag save: patient_tracker update failed',
-                    ['exception' => $e]
-                );
-                HelpfulDie("Failed to update patient tracker");
+            $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
+            if ($tracker !== false) {
+                QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
+                # Add a tracker item.
+                $sql = "INSERT INTO `patient_tracker_element` " .
+                    "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
+                    "VALUES (?,NOW(),?,?,?,?)";
+                QueryUtils::sqlStatementThrowException($sql, [$tracker['id'], $userauthorized, $_POST['new_status'], ' ', ($tracker['lastseq'] + 1)]);
+                $sql = "UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ?, pc_room='' WHERE `pc_eid` = ?";
+                QueryUtils::sqlStatementThrowException($sql, [$_POST['new_status'], $tracker['eid']]);
             }
             echo "saved";
             exit;

@@ -10,7 +10,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jim McDonald
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2001 by the Post-Nuke Development Team <http://www.postnuke.com/>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
  */
 
@@ -462,8 +464,7 @@ function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = 
 /**
  * see if a module is available
  *
- * @returns bool
- * @return true if the module is available, false if not
+ * @return bool true if the module is available, false if not
  */
 function pnModAvailable($modname)
 {
@@ -473,11 +474,7 @@ function pnModAvailable($modname)
 
     static $modstate = [];
     if (isset($modstate[$modname])) {
-        if ($modstate[$modname] == _PNMODULE_STATE_ACTIVE) {
-            return true;
-        } else {
-            return false;
-        }
+        return $modstate[$modname] == _PNMODULE_STATE_ACTIVE;
     }
 
     $conn = pnDBGetConn();
@@ -500,9 +497,5 @@ function pnModAvailable($modname)
     }
 
     $modstate[$modname] = $state;
-    if ($state == _PNMODULE_STATE_ACTIVE) {
-        return true;
-    } else {
-        return false;
-    }
+    return $state == _PNMODULE_STATE_ACTIVE;
 }

@@ -60,7 +60,7 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
  * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -359,7 +359,7 @@ function csv_edih_tmpdir()
  * @param string &$out_str  referenced, should be created in calling function
  * @return bool
  */
-function csv_setup()
+function csv_setup(): bool
 {
     //
     $isOK = false;
@@ -489,13 +489,8 @@ function csv_setup()
     } else {
         $out_str .= 'Setup failed: Can not create directories <br />' . PHP_EOL;
     }
-
-    if ($isOK) {
-        csv_edihist_log($out_str);
-        return true;
-    } else {
-        return $out_str;
-    }
+    csv_edihist_log($out_str);
+    return true;
 }
 
 
@@ -519,14 +514,16 @@ function csv_clear_tmpdir(): bool
             if ($tmpf === "." || $tmpf === "..") {
                 // can't delete . and ..
                 continue;
-            } elseif (is_file($tmpdir . DS . $tmpf)) {
+            }
+            if (is_file($tmpdir . DS . $tmpf)) {
                 unlink($tmpdir . DS . $tmpf);
             } elseif (is_dir($tmpdir . DS . $tmpf)) {
                 $tdir_ar = scandir($tmpdir . DS . $tmpf);
                 foreach ($tdir_ar as $tfn) {
                     if ($tfn === "." || $tfn === "..") {
                         continue;
-                    } elseif (is_file($tmpdir . DS . $tmpf . DS . $tfn)) {
+                    }
+                    if (is_file($tmpdir . DS . $tmpf . DS . $tfn)) {
                         unlink($tmpdir . DS . $tmpf . DS . $tfn);
                     }
                 }
@@ -806,7 +803,8 @@ function csv_archive_select_list($outtp = 'json')
         foreach ($scan as $s) {
             if ($s === '.' || $s === '..') {
                 continue;
-            } elseif (strpos($s, 'note')) {
+            }
+            if (strpos($s, 'note')) {
                 continue;
             }
 
@@ -855,9 +853,11 @@ function csv_dirfile_list($type)
             while (($file = readdir($dh)) !== false) {
                 if (in_array($file, ['.', '..', "process_bills.log"], true)) {
                     continue;
-                } elseif ($tp === 'f837' && ($file === 'history' || $file === 'README.txt')) {
+                }
+                if ($tp === 'f837' && ($file === 'history' || $file === 'README.txt')) {
                     continue;
-                } elseif (is_file($search_dir . DS . $file)) {
+                }
+                if (is_file($search_dir . DS . $file)) {
                     $dirfiles[] = $file;
                 } else {
                     if ($tp === 'f837' && $file === 'history') {

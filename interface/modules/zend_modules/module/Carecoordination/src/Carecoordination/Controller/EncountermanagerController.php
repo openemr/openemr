@@ -38,6 +38,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Qrda\QrdaReportService;
@@ -249,7 +250,7 @@ class EncountermanagerController extends AbstractActionController
         $request = $this->getRequest();
         $docId = $request->getQuery("docId");
 
-        $document = new \Document($docId);
+        $document = new Document($docId);
         try {
             $twig = ServiceContainer::getTwig();
             // can_access will check session if no params are passed.
@@ -322,7 +323,7 @@ class EncountermanagerController extends AbstractActionController
         }
         $id = (int)$id;
 
-        $ccdaDocument = new \Document($id);
+        $ccdaDocument = new Document($id);
         if (!$this->isDocumentAuthorized($ccdaDocument)) {
             AccessDeniedHelper::deny('EncountermanagerController::downloadAction: document ownership denied');
         }
@@ -399,7 +400,7 @@ class EncountermanagerController extends AbstractActionController
                 foreach ($ids as $row_inner) {
                     $id = $row_inner['id'];
                     // xml version for parsing or transfer.
-                    $ccdaDocuments = \Document::getDocumentsForForeignReferenceId('ccda', $id);
+                    $ccdaDocuments = Document::getDocumentsForForeignReferenceId('ccda', $id);
                     $content = !empty($ccdaDocuments) ? $ccdaDocuments[0]->get_data() : ""; // nothing here to export
                     if ($content === false) {
                         throw new \RuntimeException('The C-CDA document could not be read');

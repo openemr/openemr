@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
 class InsuranceNumbers extends ORDataObject
@@ -194,3 +196,6 @@ class InsuranceNumbers extends ORDataObject
             $this->rendering_provider_number_type = $string;
         }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceNumbers::class, 'InsuranceNumbers');

@@ -24,11 +24,7 @@ class Amc302dNumerator implements AmcFilterIF
         //   token.)
         $firstCheck = sqlQuery("SELECT * FROM `lists_touch` WHERE `pid`=? AND (`type`=? OR type=?)", [$patient->id,'medication','prescription_erx']);
         $secondCheck = sqlQuery("SELECT * FROM `lists` WHERE `activity`='1' AND `pid`=? AND `type`=?", [$patient->id,'medication']);
-        if (!(empty($firstCheck)) || !(empty($secondCheck))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($firstCheck)) || !(empty($secondCheck));
     }
 }
 

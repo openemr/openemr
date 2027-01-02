@@ -287,7 +287,9 @@ $(function () {
 });
 
 // AI-generated code start (GitHub Copilot) - Refactored to use URLSearchParams
-// Open the add-event dialog.
+// Open the add-event dialog. The page that loads this file defines this constant by rendering
+// calendar/add_edit_event/opener_js.html.twig.
+/* global newAppointmentDialog */
 function newEvt(pid, pc_eid) {
     var f = document.forms[0];
     const params = new URLSearchParams({
@@ -296,7 +298,8 @@ function newEvt(pid, pc_eid) {
     });
     const url = '../../main/calendar/add_edit_event.php?' + params.toString();
     top.restoreSession();
-    dlgopen(url, '_blank', 800, 480);
+    const newDialogHeight = pc_eid ? 561 : 553;
+    dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 800, newAppointmentDialog ? newDialogHeight : 480);
     return false;
 }
 

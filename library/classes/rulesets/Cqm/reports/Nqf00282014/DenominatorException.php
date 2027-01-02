@@ -47,11 +47,7 @@ class Nqf00282014DenominatorException implements CqmFilterIF
                             "AND prc.procedure_order_title = 'Risk Category Assessment'";
 
         $check = sqlQuery($riskCatAssessQry, [$beginDate, $endDate, $patient->id]);
-        if ($check['cnt'] > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return $check['cnt'] > 0;
     }
 }
 

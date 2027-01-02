@@ -39,7 +39,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 
 // Set up autoloader as early as possible
-require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 // Refuse to run as root from the CLI. No OpenEMR CLI script needs root,
 // and a root-owned write here would brick the web server later. See

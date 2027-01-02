@@ -107,10 +107,11 @@ function recursive_remove_directory($directory, $empty = false): bool
     if (str_ends_with((string) $directory, '/')) {
         $directory = substr((string) $directory, 0, -1);
     }
-
     if (!file_exists($directory) || !is_dir($directory)) {
         return false;
-    } elseif (is_readable($directory)) {
+    }
+
+    if (is_readable($directory)) {
         $handle = opendir($directory);
         while (false !== ($item = readdir($handle))) {
             if ($item !== '.' && $item !== '..') {
@@ -122,7 +123,6 @@ function recursive_remove_directory($directory, $empty = false): bool
                 }
             }
         }
-
         closedir($handle);
         if ($empty == false) {
             if (!rmdir($directory)) {

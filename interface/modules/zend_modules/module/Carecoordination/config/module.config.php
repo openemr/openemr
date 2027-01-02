@@ -113,7 +113,6 @@ return [
         ],
         'template_map' => [
             'carecoordination/layout/layout' => __DIR__ . '/../view/layout/layout.phtml',
-            'carecoordination/layout/mapper' => __DIR__ . '/../view/layout/mapper.phtml',
             'carecoordination/layout/encountermanager' => __DIR__ . '/../view/layout/encountermanager.phtml',
             'carecoordination/layout/setup' => __DIR__ . '/../view/layout/setup.phtml',
         ],

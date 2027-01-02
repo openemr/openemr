@@ -83,6 +83,7 @@ if (!getenv('OPENEMR_ENABLE_INSTALLER_AUTO')) {
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Installer\Installer;
 
 // Set up default configuration settings
 $installSettings = [];

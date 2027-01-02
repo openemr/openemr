@@ -6,6 +6,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
@@ -137,3 +139,6 @@ class OFX
         return $string;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(OFX::class, 'OFX');

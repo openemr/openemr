@@ -7,12 +7,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PrescriptionController\\:\\:\\$prescriptions \\(array\\<Prescription\\>\\) does not accept array\\.$#',
+    'message' => '#^Property PrescriptionController\\:\\:\\$prescriptions \\(array\\<OpenEMR\\\\Rx\\\\Prescription\\>\\) does not accept array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property X12PartnerController\\:\\:\\$x12_partners \\(array\\<X12Partner\\>\\) does not accept array\\.$#',
+    'message' => '#^Property X12PartnerController\\:\\:\\$x12_partners \\(array\\<OpenEMR\\\\Billing\\\\X12Partner\\>\\) does not accept array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -207,57 +207,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CcdaUserPreferencesTransformer.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Document\\:\\:\\$id \\(int\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Document\\:\\:\\$id \\(int\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Document\\:\\:\\$uuid \\(string\\) does not accept string\\|null\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Document\\:\\:\\$uuid \\(string\\) does not accept string\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Installer\\:\\:\\$custom_globals \\(array\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Installer\\\\Installer\\:\\:\\$custom_globals \\(array\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Installer\\:\\:\\$ippf_specific \\(string\\) does not accept false\\.$#',
+    'message' => '#^Property OpenEMR\\\\Installer\\\\Installer\\:\\:\\$ippf_specific \\(string\\) does not accept false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceCompany\\:\\:\\$cqm_sop \\(int\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:\\$cqm_sop \\(int\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property InsuranceCompany\\:\\:\\$cqm_sop_array \\(array\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:\\$cqm_sop_array \\(array\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Note\\:\\:\\$id \\(int\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Documents\\\\Note\\:\\:\\$id \\(int\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property HTML_TreeMenu_Listbox\\:\\:\\$promoText \\(string\\) does not accept null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property HTML_TreeNode\\:\\:\\$linkTarget \\(string\\) does not accept null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property HTML_TreeNode\\:\\:\\$parent \\(object\\) does not accept null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property MyMailer\\:\\:\\$SMTPAuth \\(bool\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Services\\\\Email\\\\MyMailer\\:\\:\\$SMTPAuth \\(bool\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/postmaster.php',
 ];

@@ -235,7 +235,7 @@ class EtherFaxClient
             $this->httpCode = $response->getStatusCode();
             $result = $response->getBody();
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-            throw new \Exception($e->getMessage());
+            throw new \Exception($e->getMessage(), $e->getCode(), $e);
         }
 
         return $result;

@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\PatientDocuments\PatientDocumentViewCCDAEvent;
 use Symfony\Component\HttpFoundation\Response;
 

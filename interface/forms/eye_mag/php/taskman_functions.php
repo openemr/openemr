@@ -19,6 +19,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\VisitDocumentTask;
 use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -66,7 +67,8 @@ function make_task($ajax_req): void
                             xlt('Filename') . ": " . text($filename);
         echo json_encode($send);
         exit;
-    } elseif (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
+    }
+    if (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
                                     onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
@@ -83,15 +85,14 @@ function make_task($ajax_req): void
                 : xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
-        } elseif ($task['DOC_TYPE'] == "Fax-resend") {
+        }
+        if ($task['DOC_TYPE'] == "Fax-resend") {
             // we need to resend this fax????  Remake it with latest data and send ot out.
             VisitDocumentTask::delete($from_id, $to_id, $patient_id, $enc, $doc_type);
-
             $sql = "INSERT into form_taskman
 				(REQ_DATE, FROM_ID,  TO_ID,  PATIENT_ID,  DOC_TYPE,  DOC_ID,  ENC_ID) VALUES
 				(NOW(), ?, ?, ?, ?, ?, ?)";
             sqlQuery($sql, [$from_id, $to_id, $patient_id, $doc_type, $doc_id, $enc]);
-
             $send['comments'] = xlt('Resending this report.');
             echo json_encode($send);
         } else { // DOC_TYPE is a Report

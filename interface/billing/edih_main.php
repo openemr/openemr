@@ -100,7 +100,7 @@ if (OEGlobalsBag::getInstance()->has('OE_SITE_DIR')) {
 // if we are not set up, create directories and csv files
 $html_str = '';
 if (!is_dir($edih_tmp_dir)) {
-    if (csv_setup() == true) {
+    if (csv_setup()) {
         $html_str = '';
         if (is_dir($edih_tmp_dir)) {
             csv_clear_tmpdir();

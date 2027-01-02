@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,8 +23,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 
@@ -64,17 +66,17 @@ class FormRosController extends Controller
             return;
         }
 
-        // Empty-string POST id is the new-form case; missing/invalid → 0.
-        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
-        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
-        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
+        // An empty or missing id adds a form.
+        $formId = EncounterFormAccess::requireRequestId(CurrentRequest::get()->request, 'id', 'ros');
         EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ros');
 
-        $this->form = $formId > 0 ? new FormROS($formId) : new FormROS();
+        $form = $formId > 0 ? new FormROS($formId) : new FormROS();
+        $this->form = $form;
 
         parent::populate_object($this->form);
-        EncounterFormAccess::applySessionPidToForm($this->form);
-        $this->form->persist();
+        EncounterFormAccess::requireUnchangedFormId($form->get_id(), $formId, 'ros');
+        EncounterFormAccess::applySessionPidToForm($form);
+        $form->persist();
 
         if (OEGlobalsBag::getInstance()->get('encounter') == "") {
             OEGlobalsBag::getInstance()->set('encounter', date("Ymd"));
@@ -82,7 +84,7 @@ class FormRosController extends Controller
 
         if ($formId === 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            (new FormService())->addForm(OEGlobalsBag::getInstance()->get('encounter'), "Review Of Systems", $this->form->id, "ros", OEGlobalsBag::getInstance()->get('pid'), $session->get('userauthorized'));
+            (new FormService())->addForm(OEGlobalsBag::getInstance()->get('encounter'), "Review Of Systems", $form->id, "ros", OEGlobalsBag::getInstance()->get('pid'), $session->get('userauthorized'));
             $_POST['process'] = "";
         }
 

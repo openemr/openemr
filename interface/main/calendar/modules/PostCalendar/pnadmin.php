@@ -813,7 +813,6 @@ function postcalendar_admin_testSystem(): string
         $output .= postcalendar_admin_modifyconfig('', false);
         $output .= "</body></html>";
         return $output;
-    } else {
-        die(xlt("Not Authorized"));
     }
+    die(xlt("Not Authorized"));
 }

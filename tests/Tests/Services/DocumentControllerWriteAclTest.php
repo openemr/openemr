@@ -16,9 +16,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use Document;
 use DocumentController;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;

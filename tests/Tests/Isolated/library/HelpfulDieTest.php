@@ -52,6 +52,14 @@ final class HelpfulDieTest extends TestCase
         $this->assertStringNotContainsString('helpful-die.php', $output);
     }
 
+    public function testEmitsADeprecationNotice(): void
+    {
+        $this->assertStringContainsString(
+            'Notices: Deprecated: HelpfulDie() is deprecated; throw an exception instead.' . PHP_EOL,
+            $this->runFixture(null)->getOutput(),
+        );
+    }
+
     private function runFixture(?string $setting): Process
     {
         $process = new Process([

@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\CdaValidateDocumentObject;
 use Symfony\Component\HttpFoundation\Response;
 

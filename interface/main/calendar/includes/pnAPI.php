@@ -262,9 +262,8 @@ function pnVarPrepForDisplay()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -332,9 +331,8 @@ function pnVarPrepHTMLDisplay()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -361,9 +359,8 @@ function pnVarPrepForStore()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 /**
@@ -405,9 +402,8 @@ function pnVarPrepForOS()
     // Return vars
     if (func_num_args() === 1) {
         return $resarray[0];
-    } else {
-        return $resarray;
     }
+    return $resarray;
 }
 
 

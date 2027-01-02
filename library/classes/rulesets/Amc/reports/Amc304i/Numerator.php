@@ -19,11 +19,7 @@ class Amc304iNumerator implements AmcFilterIF
         // Needs a summary send to place of referral.
         //  (so basically an amc element needs to exist)
         $amcElement = amcCollect('send_sum_amc', $patient->id, 'transactions', $patient->object['id']);
-        if (!(empty($amcElement))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($amcElement));
     }
 }
 

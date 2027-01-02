@@ -33,14 +33,8 @@ class Amc304aDenominator implements AmcFilterIF
                        "AND l.date >= ? and l.date <= ? ";
         $check = sqlQuery($sql, [$patient->id,$beginDate,$endDate,$patient->id,$beginDate,$endDate]);
         $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        if (
-            (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) &&
-            !(empty($check))
-        ) {
-            return true;
-        } else {
-            return false;
-        }
+        return (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) &&
+            !(empty($check));
     }
 }
 

@@ -85,12 +85,14 @@ class RouteController
         ['mainAction' => $mainAction
         ,'mainActionChild' => $mainActionChild
         ,'subAction' => $subAction] = $this->parseRequest($request);
-
         if ($mainActionChild == 'edit') {
             return $this->editAction($request);
-        } elseif ($mainActionChild == 'save') {
+        }
+        if ($mainActionChild == 'save') {
             return $this->saveAction($request);
-        } elseif ($mainActionChild == 'cdr-info') {
+        }
+
+        if ($mainActionChild == 'cdr-info') {
             return $this->cdrInfoAction($request);
         }
 

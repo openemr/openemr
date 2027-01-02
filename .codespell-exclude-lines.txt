@@ -5,7 +5,7 @@
 - "Retrieve" is sometimes misspelled "retrive" ([#8595](https://github.com/openemr/openemr/issues/8595))
 
 # Company name in copyright notice (Wrapp was a Swedish mobile commerce company)
- * (c) 2013-2016 Nicklas Ansman, 2013 Wrapp
+ * @copyright Copyright (c) 2013 Wrapp
 
 # Layout-field snapshot fixture renders the literal "WIT" option_id from
 # the relationship-types list (short for "Witness"). The fixture is

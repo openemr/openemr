@@ -26,12 +26,9 @@ interface/themes/navigation-slide/_future-bootstrap.scss
 interface/themes/oe-bootstrap.scss
 
 # jQuery
-interface/modules/zend_modules/public/css/jquery.contextMenu.css
 interface/modules/zend_modules/public/css/jquery.custom-scrollbar.css
 interface/modules/zend_modules/public/css/jquery.treeview-1.4.1/jquery.treeview.css
 interface/modules/zend_modules/public/css/jquery.treeview-1.4.1/rtl-treeview/jquery.treeview.rtl.css
-interface/modules/zend_modules/public/css/jquery.treeview.css
-interface/modules/zend_modules/public/css/jquery-ui.css
 interface/themes/jquery.autocomplete.css
 
 # TODO: fix and remove from this list
@@ -53,14 +50,10 @@ interface/modules/zend_modules/public/css/demo.css
 interface/modules/zend_modules/public/css/drag_and_drop_uploader.css
 interface/modules/zend_modules/public/css/easyui.css
 interface/modules/zend_modules/public/css/emr.css
-interface/modules/zend_modules/public/css/encounter.css
 interface/modules/zend_modules/public/css/icon.css
 interface/modules/zend_modules/public/css/immunization.css
-interface/modules/zend_modules/public/css/mockjax.css
-interface/modules/zend_modules/public/css/multipledb/multipledb.css
 interface/modules/zend_modules/public/css/responsive-tables.css
 interface/modules/zend_modules/public/css/sendTo.css
-interface/modules/zend_modules/public/css/slider/css/slide.css
 interface/modules/zend_modules/public/css/style.css
 interface/modules/zend_modules/public/css/suggestion.css
 interface/themes/ajax_calendar_ie.css

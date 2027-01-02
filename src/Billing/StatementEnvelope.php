@@ -915,7 +915,7 @@ body { margin: 0; padding: 0; }
         $width = 0;
         foreach (mb_str_split($text, 1, 'UTF-8') as $ch) {
             $w = mb_strwidth($ch, 'UTF-8');
-            $width += $w < 1 ? 1 : $w;
+            $width += max(1, $w);
         }
 
         return $width;

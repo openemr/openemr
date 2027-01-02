@@ -17,11 +17,7 @@ class Amc302gNumerator implements AmcFilterIF
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
         // Is smoking status recorded as structured data before the end date of the report
-        if (exist_lifestyle_item($patient->id, 'tobacco', '', $endDate)) {
-            return true;
-        } else {
-            return false;
-        }
+        return exist_lifestyle_item($patient->id, 'tobacco', '', $endDate);
     }
 }
 

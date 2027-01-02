@@ -21,6 +21,7 @@ use OpenEMR\Common\Utils\FileUtils;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\Modules\EhiExporter\Bootstrap;
 use OpenEMR\Modules\EhiExporter\Models;
@@ -514,7 +515,7 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, ExportResult $exportedResult, ExportState $exportState): \Document
+    private function generateZipfile(EhiExportJobTask $jobTask, ExportResult $exportedResult, ExportState $exportState): Document
     {
         $zip = new \ZipArchive();
 
@@ -559,7 +560,7 @@ class EhiExporter
         return "";
     }
 
-    private function createDatabaseDocumentFromZip(EhiExportJobTask $jobTask, string $zipLocation, string $zipName): \Document
+    private function createDatabaseDocumentFromZip(EhiExportJobTask $jobTask, string $zipLocation, string $zipName): Document
     {
         $folder = self::EHI_DOCUMENT_FOLDER;
         $categoryId = QueryUtils::fetchSingleValue('Select `id` FROM categories WHERE name=?', 'id', [self::EHI_DOCUMENT_CATEGORY]);
@@ -574,7 +575,7 @@ class EhiExporter
         $thumbnailTmpLocation = null;
         $dateExpires = null;
         $data = file_get_contents($zipLocation);
-        $document = new \Document();
+        $document = new Document();
         // I don't like how we use the $patient_id for the folder... but it is what it is
         $result = $document->createDocument(
             $folder,
@@ -741,7 +742,7 @@ class EhiExporter
         $docFolder = "documents/";
         foreach ($documentRecords as $documentRecord) {
             $documentId = $documentRecord['id'];
-            $documentObj = new \Document($documentId);
+            $documentObj = new Document($documentId);
             // we don't export document files that are deleted or expired documents
             if ($documentObj->is_deleted() || $documentObj->has_expired()) {
                 continue;

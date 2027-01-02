@@ -31,14 +31,9 @@ class Nqf0002InitialPatientPopulation implements CqmFilterIF
 
             $check = sqlQuery($query, [$patient->id, $beginDate, $endDate]);
             if (!empty($check['drug'])) {
-                if (Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::ACUTE_PHARYNGITIS, $patient, $beginDate, $endDate) || Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::ACUTE_TONSILLITIS, $patient, $beginDate, $endDate)) {
-                    return true;
-                } else {
-                    return false;
-                }
-            } else {
-                return false;
+                return Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::ACUTE_PHARYNGITIS, $patient, $beginDate, $endDate) || Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::ACUTE_TONSILLITIS, $patient, $beginDate, $endDate);
             }
+            return false;
         }
 
         return false;
