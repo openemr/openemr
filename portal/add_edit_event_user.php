@@ -85,15 +85,18 @@ if (!empty($_POST['form_pid'])) {
         exit();
     }
     $event_date = fixDate(is_string($_POST['form_date'] ?? null) ? $_POST['form_date'] : null);
-    if (! getAvailableSlots($event_date, date('Y-m-d', strtotime("+1 year " . $event_date)), $form_provider_ae)) {
-        echo xlt("Error: No available slots for selected provider(s)");
-        exit();
-    }
+    $skipBookingValidation = $eid !== 0 && $form_action === 'cancel';
+    if (!$skipBookingValidation) {
+        if (! getAvailableSlots($event_date, date('Y-m-d', strtotime("+1 year " . $event_date)), $form_provider_ae)) {
+            echo xlt("Error: No available slots for selected provider(s)");
+            exit();
+        }
 
-    $appointment_service = (new AppointmentService())->getOneCalendarCategory($_POST['form_category']);
-    if (($_POST['form_duration'] * 60) != ($appointment_service[0]['pc_duration'])) {
-        echo xlt("Error: Invalid appointment duration for selected category");
-        exit();
+        $appointment_service = (new AppointmentService())->getOneCalendarCategory($_POST['form_category']);
+        if (($_POST['form_duration'] * 60) != ($appointment_service[0]['pc_duration'])) {
+            echo xlt("Error: Invalid appointment duration for selected category");
+            exit();
+        }
     }
 }
 
@@ -455,6 +458,30 @@ if ($form_action === "save") {
             );
         } // INSERT single
     } // else - insert
+} elseif ($form_action === "cancel" && $eid !== 0) {
+    $existing = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
+        "SELECT pc_multiple, pc_eventDate, pc_startTime, pc_aid FROM openemr_postcalendar_events WHERE pc_eid = ? AND pc_pid = ?",
+        [$eid, $calendarPid]
+    );
+    if (!is_array($existing)) {
+        exit();
+    }
+    $insert = false;
+    $event_date = is_string($existing['pc_eventDate'] ?? null) ? $existing['pc_eventDate'] : '';
+    $starttime = is_string($existing['pc_startTime'] ?? null) ? $existing['pc_startTime'] : '';
+    $form_provider_ae = is_numeric($existing['pc_aid'] ?? null) ? (int) $existing['pc_aid'] : $form_provider_ae;
+    $cancelComments = \OpenEMR\Common\Http\InputString::of(\OpenEMR\Common\Http\CurrentRequest::get()->request, 'form_comments') ?? '';
+    if ($globalsBag->getBoolean('select_multi_providers') && is_numeric($existing['pc_multiple'] ?? null) && (int) $existing['pc_multiple'] !== 0) {
+        \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'x', pc_hometext = ?, pc_time = NOW() WHERE pc_multiple = ? AND pc_pid = ?",
+            [$cancelComments, $existing['pc_multiple'], $calendarPid]
+        );
+    } else {
+        \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'x', pc_hometext = ?, pc_time = NOW() WHERE pc_eid = ? AND pc_pid = ?",
+            [$cancelComments, $eid, $calendarPid]
+        );
+    }
 } elseif ($form_action === "delete") {
 // =======================================
 //  multi providers case
@@ -761,8 +788,8 @@ if ($userid) {
                 if (!yn) {
                     return false;
                 }
-                document.getElementById('form_apptstatus').value = "x";
-                validate();
+                document.getElementById('form_apptstatus').value = "x"; document.getElementById('form_action').value = "cancel"; f.submit();
+                return false;
             }
 
             // Do whatever is needed when a new event category is selected.
