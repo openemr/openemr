@@ -552,14 +552,28 @@ class LbfSavePathTest extends TestCase
         $this->ruledField('Count', 'ZZ count', '');
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
-            INSERT INTO layout_group_properties (grp_form_id, grp_group_id, grp_title, grp_services)
+            INSERT INTO layout_group_properties (
+                grp_form_id, grp_group_id, grp_title, grp_services
+            )
             VALUES (?, '', 'ZZ save', '*'), (?, '1', 'ZZ group', '')
             SQL,
             [self::FORM, self::FORM]
         );
         $billingId = QueryUtils::sqlInsert(
             <<<'SQL'
-            INSERT INTO billing (date, code_type, code, pid, encounter, code_text, activity, billed, units, fee, modifier)
+            INSERT INTO billing (
+                date,
+                code_type,
+                code,
+                pid,
+                encounter,
+                code_text,
+                activity,
+                billed,
+                units,
+                fee,
+                modifier
+            )
             VALUES (NOW(), 'CPT4', '99213', ?, ?, 'ZZ visit', 1, 0, 3, 100.00, '')
             SQL,
             [self::PID, self::ENCOUNTER]
