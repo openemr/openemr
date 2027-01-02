@@ -20,12 +20,15 @@ namespace OpenEMR\Common\Hl7;
 final class Hl7Field
 {
     /**
-     * The first component of a field, trimmed. An empty field yields ''.
+     * The first component of a field, trimmed. An empty field and the HL7
+     * explicit null ('""') both yield ''.
      *
      * @param non-empty-string $componentSeparator
      */
     public static function firstComponent(string $field, string $componentSeparator): string
     {
-        return trim(explode($componentSeparator, $field)[0]);
+        $component = trim(explode($componentSeparator, $field)[0]);
+
+        return $component === '""' ? '' : $component;
     }
 }

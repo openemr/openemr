@@ -4,9 +4,10 @@
  * The parent report and result a child OBR references.
  *
  * OBR-29 names the parent report by its filler identifier and OBR-26 the parent
- * result. A child whose parent is not in the current patient group is refused
- * unless the OBR has an order number of its own, because otherwise it would
- * fall back to the preceding OBR's order.
+ * result. A bidirectional child whose parent is not in the current patient group
+ * is refused unless the OBR has an order number of its own, because otherwise it
+ * would fall back to the preceding OBR's order. A results-only report resolves
+ * its own order from OBR-3 instead.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -73,8 +74,8 @@ final readonly class LabOrderParentReference
     }
 
     /**
-     * Returns the error to log when the child cannot resolve its parent and has
-     * no order number of its own.
+     * Returns the error to log when a bidirectional child cannot resolve its
+     * parent and has no order number of its own.
      */
     public function unresolvedParentError(bool $parentFound, bool $hasOwnOrderNumber): ?string
     {

@@ -379,6 +379,15 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function explicitNullPv119IsNotStoredAsPatientAccount(): void
+    {
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-ACCOUNT-NULL-VISIT', null, '""'));
+
+        $row = $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-ACCOUNT-NULL-VISIT'));
+        $this->assertNull($row['patient_account_number'], 'An explicit null PV1-19 is not an account number');
+    }
+
+    #[Test]
     public function patientAccountFromPid18WinsWhenPv119ArrivesFirst(): void
     {
         $this->receive($this->message(
@@ -742,6 +751,31 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertSame('FILL-SECOND-OBR', $this->orderRow($orderId)['filler_order_number']);
         $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
+    public function bidirectionalExplicitNullPv119IsNotAnInvalidEncounter(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: 345678);
+
+        $this->receive(
+            $this->message(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                (string) $orderId,
+                'FILL-NULL-VISIT-B',
+                null,
+                '""',
+                $orderId
+            ),
+            false,
+            'B'
+        );
+
+        $this->assertSame('FILL-NULL-VISIT-B', $this->orderRow($orderId)['filler_order_number']);
+        $this->assertSame(['110'], $this->resultsOnOrder($orderId));
     }
 
     #[Test]
@@ -1140,6 +1174,47 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The second OBR must not create an order');
         $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The second OBR must not file on the first OBR order');
         $this->assertSame(['300'], $this->resultsOnOrder($secondOrderId), 'The second OBR must file on its own OBR-2 order');
+    }
+
+    #[Test]
+    public function resultsOnlySoleChildObrWithMissingParentCreatesItsOwnOrder(): void
+    {
+        $hl7 = self::messageHeader()
+            . self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^Firstaccession', 7 => '19700101', 8 => 'M', 18 => ''], 20) . chr(13)
+            . self::childObrSegment(1, '', 'FILL-CHILD-ONLY-R', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'R');
+
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'The sole child OBR must create its own order');
+        $childOrderId = $this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-CHILD-ONLY-R');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId));
+        $this->assertSame([], $this->resultsOnOrder($this->existingOrderId));
+    }
+
+    #[Test]
+    public function resultsOnlyChildObrAfterAnotherObrWithMissingParentFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '111', null, '111');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '', null, null, 'FILL-CHILD-AFTER-R');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: '111',
+                filler: 'FILL-PRECEDING-R'
+            )
+            . self::childObrSegment(2, '', 'FILL-CHILD-AFTER-R', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'R');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The child must not file on the preceding order');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId), 'The child must file on its OBR-3 order');
     }
 
     #[Test]

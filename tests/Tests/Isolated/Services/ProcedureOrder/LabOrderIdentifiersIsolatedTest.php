@@ -33,6 +33,8 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
             'assigning authority is dropped' => ['4410023^LAB', 'FILL-0001^LAB', '4410023', 'FILL-0001'],
             'spaces are trimmed' => [' 4410023 ', ' FILL-0001 ', '4410023', 'FILL-0001'],
             'empty placer and filler' => ['', '', null, null],
+            'explicit null placer and filler' => ['""', '""', null, null],
+            'explicit null placer with assigning authority' => ['""^LAB', 'FILL-0001', null, 'FILL-0001'],
             'all-zero placer' => ['0', 'FILL-0001', null, 'FILL-0001'],
             'all-zero placer with padding' => ['0000', 'FILL-0001', null, 'FILL-0001'],
             'a placer with a non-zero character' => ['000A', 'FILL-0001', '000A', 'FILL-0001'],

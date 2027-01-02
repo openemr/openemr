@@ -1100,7 +1100,13 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 hasOwnOrderNumber: $hasOwnOrderNumber
             );
             if ($parentError !== null) {
-                return rhl7LogMsg($parentError, true);
+                if ($direction !== 'R') {
+                    return rhl7LogMsg($parentError, true);
+                }
+                // A results-only report resolves its own order from OBR-3.
+                // Clear any order cached from the preceding OBR instead of
+                // refusing the child.
+                $in_orderid = 0;
             }
 
             if ($parent_arep) {
