@@ -99,16 +99,19 @@ left_nav.setEncounter=function(edate, eid, frname)
     app_view_model.application_data[attendant_type]().selectedEncounterID(eid);
 };
 
-left_nav.loadFrame=function(id,name,url)
+// Loads a frame and activates it, unless showTab is false (a background load).
+left_nav.loadFrame=function(id,name,url,showTab=true)
 {
     if(name==="")
     {
         name='enc';
     }
     navigateTab(webroot_url+"/interface/"+url,name, function () {
-        activateTabByName(name,true);
+        if (showTab) {
+            activateTabByName(name,true);
+        }
         closeVisitHistoryTabFor(name);
-    });
+    }, '', showTab);
 };
 
 // Promise-based loadFrame function
