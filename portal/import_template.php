@@ -49,8 +49,10 @@ $terminator = new RequestTerminator();
 
 // Refuse a malformed list. Reading it as an empty one would clear the saved profiles.
 $postedList = static function (string $field) use ($terminator): array {
+    $json = CurrentRequest::get()->request->getString($field);
     try {
-        $list = Json::decode(CurrentRequest::get()->request->getString($field));
+        // Json::decode() reads {} as an empty list, so check for a list first.
+        $list = is_array(Json::decodeObjects($json)) ? Json::decode($json) : null;
     } catch (\JsonException) {
         $list = null;
     }
@@ -614,12 +616,11 @@ function renderProfileHtml(): void
             data.append('profiles', JSON.stringify(profileArray));
             data.append('mode', 'save_profiles');
             data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-profiles')); ?>);
-            const { sendTemplateRequest } = await import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>);
-            const saved = await sendTemplateRequest('./import_template.php', data, {
-                showAlert: asyncAlertMsg,
-                duration: 1000,
-                errorMessage: <?php echo xlj('The request failed. Please try again.'); ?>,
-            });
+            const errorMessage = xl('The request failed. Please try again.');
+            const saved = await import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>).then(
+                ({ sendTemplateRequest }) => sendTemplateRequest('./import_template.php', data, { showAlert: asyncAlertMsg, duration: 1000, errorMessage }),
+                () => asyncAlertMsg(errorMessage, 5000, 'danger', 'lg').then(() => false)
+            );
             if (saved) {
                 opener.document.edit_form.submit();
                 dlgclose();

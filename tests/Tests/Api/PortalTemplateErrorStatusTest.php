@@ -23,6 +23,7 @@ use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
@@ -128,6 +129,7 @@ final class PortalTemplateErrorStatusTest extends TestCase
             ],
             'activating no list of profiles' => [['mode' => 'send_profiles'], 'Invalid Request'],
             'activating a malformed list of profiles' => [['mode' => 'send_profiles', 'checked' => '["'], 'Invalid Request'],
+            'activating an object instead of a list' => [['mode' => 'send_profiles', 'checked' => '{}'], 'Invalid Request'],
             'moving no template' => [['mode' => 'update_category', 'docid' => ''], 'Invalid Request Parameters'],
             'deleting no template' => [['mode' => 'delete', 'docid' => ''], 'Invalid File'],
         ];
@@ -150,9 +152,12 @@ final class PortalTemplateErrorStatusTest extends TestCase
     }
 
     #[Test]
-    public function aMalformedProfileListLeavesTheSavedProfiles(): void
+    #[TestWith(['[{'], 'not JSON')]
+    #[TestWith(['{}'], 'an object')]
+    #[TestWith([''], 'nothing')]
+    public function aMalformedProfileListLeavesTheSavedProfiles(string $profiles): void
     {
-        $response = $this->post(['mode' => 'save_profiles', 'profiles' => '[{', 'csrf_token_form' => $this->profileToken()]);
+        $response = $this->post(['mode' => 'save_profiles', 'profiles' => $profiles, 'csrf_token_form' => $this->profileToken()]);
 
         $this->assertSame(400, $response->getStatusCode());
         $this->assertSame(1, $this->countProfileRows('`template_id` > 0'), 'the saved profile is still there');

@@ -379,12 +379,11 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
         // Post to the template script and show its answer. Resolves to whether the request worked.
         async function postTemplateRequest(data, duration) {
             data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
-            const { sendTemplateRequest } = await import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>);
-            return sendTemplateRequest('import_template.php', data, {
-                showAlert: asyncAlertMsg,
-                duration,
-                errorMessage: xl('The request failed. Please try again.'),
-            });
+            const errorMessage = xl('The request failed. Please try again.');
+            return import(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/public/js/portal/template-request.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>).then(
+                ({ sendTemplateRequest }) => sendTemplateRequest('import_template.php', data, { showAlert: asyncAlertMsg, duration, errorMessage }),
+                () => asyncAlertMsg(errorMessage, 5000, 'danger', 'lg').then(() => false)
+            );
         }
 
         // Move a template to the category chosen in its row's list.
