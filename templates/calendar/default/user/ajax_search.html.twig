@@ -65,14 +65,14 @@
                 </div>
                 {% endif %}
                 <br />
-                <!-- Between -->
+                <!-- Date range -->
                 <div class="form-row">
                     <div class="col">
-                        <label for="start">{{ 'Between'|xlt }}:</label>
+                        <label for="start">{{ 'Start Date'|xlt }}:</label>
                         <input type="text" class="form-control datepicker" name="start" id="start" value="{{ DATE_START|attr }}" size="10"/>
                     </div>
                     <div class="col">
-                        <label for="end">&nbsp;</label>
+                        <label for="end">{{ 'End Date'|xlt }}:</label>
                         <input type="text" class="form-control datepicker" name="end" id="end" value="{{ DATE_END|attr }}" size="10"/>
                     </div>
                 </div>
