@@ -3,15 +3,13 @@
 /**
  * OneTimeAuthPolicyTest.
  *
- * Covers the token-consumption policy controls added to OneTimeAuth:
+ * Covers one-time portal authentication in OneTimeAuth:
  *   - usageLimitReached(): enforces enforce_onetime_use, max_access_count, and a
  *     hard PIN-attempt cap against the token's access_count (token replay and PIN
  *     brute-force throttling).
  *   - pinMatches(): strict, constant-time PIN comparison that rejects
  *     type-juggling numeric equivalents accepted by a loose (!=) compare.
- *
- * These are pure functions of their arguments, so they run in the isolated suite
- * without a database.
+ *   - generatePortalPin(): six-digit PINs independent of the Mersenne Twister seed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -25,6 +23,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth;
 use OpenEMR\Common\Auth\OneTimeAuth;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 final class OneTimeAuthPolicyTest extends TestCase
 {
@@ -182,5 +181,28 @@ final class OneTimeAuthPolicyTest extends TestCase
     public function testPinMatchesRejectsEmptyString(): void
     {
         $this->assertFalse(OneTimeAuth::pinMatches('123456', ''));
+    }
+
+    public function testPortalPinsAreIndependentOfMersenneTwisterSeed(): void
+    {
+        $generatePin = new ReflectionMethod(OneTimeAuth::class, 'generatePortalPin');
+        $generateSequence = static function () use ($generatePin): array {
+            mt_srand(1);
+            $pins = [];
+            for ($i = 0; $i < 4; ++$i) {
+                $pin = $generatePin->invoke(null);
+                self::assertIsString($pin);
+                self::assertMatchesRegularExpression('/^[0-9]{6}\\z/', $pin);
+                $pins[] = $pin;
+            }
+            return $pins;
+        };
+
+        try {
+            // Two independent sequences match with probability 10^-24.
+            self::assertNotSame($generateSequence(), $generateSequence(), 'Use a secure generator independent of mt_srand().');
+        } finally {
+            mt_srand();
+        }
     }
 }
