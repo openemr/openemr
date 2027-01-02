@@ -161,4 +161,80 @@ class PracticeSyncStatusUpdateTest extends TestCase
             }
         }
     }
+
+    public function testCollectPendingWithdrawalsKeepsRowsRetryableUntilApplied(): void
+    {
+        $testPid = 9983;
+        $cancelledEid = null;
+        $futureEid = null;
+        $cancelledMsgUid = null;
+        $recallMsgUid = null;
+
+        try {
+            $cancelledEid = QueryUtils::sqlInsert(
+                "INSERT INTO openemr_postcalendar_events (pc_pid, pc_eventDate, pc_apptstatus, pc_title, pc_multiple) VALUES (?, CURDATE(), '*', 'MedEx #16522 retryable cancelled', 0)",
+                [$testPid]
+            );
+            $futureEid = QueryUtils::sqlInsert(
+                "INSERT INTO openemr_postcalendar_events (pc_pid, pc_eventDate, pc_apptstatus, pc_title, pc_multiple) VALUES (?, DATE_ADD(CURDATE(), INTERVAL 7 DAY), '-', 'MedEx #16522 retryable future', 0)",
+                [$testPid]
+            );
+            $cancelledMsgUid = QueryUtils::sqlInsert(
+                "INSERT INTO medex_outgoing (msg_pc_eid, msg_pid, msg_type, msg_reply, msg_extra_text) VALUES (?, ?, 'SMS', 'To Send', '')",
+                [(string) $cancelledEid, $testPid]
+            );
+            $recallMsgUid = QueryUtils::sqlInsert(
+                "INSERT INTO medex_outgoing (msg_pc_eid, msg_pid, msg_type, msg_reply, msg_extra_text) VALUES (?, ?, 'SMS', 'To Send', '')",
+                ['recall_' . $testPid, $testPid]
+            );
+
+            $practice = (new \ReflectionClass(Practice::class))->newInstanceWithoutConstructor();
+            $pending = $practice->collectPendingOutgoingWithdrawals();
+
+            $this->assertContains((string) $cancelledEid, $pending['DELETE_MSG']);
+            $this->assertContains('recall_' . $testPid, $pending['DELETE_MSG']);
+
+            // Before remote withdrawal succeeds, rows stay queued so a later sync retries them.
+            $beforeCancelled = QueryUtils::querySingleRow(
+                "SELECT msg_reply FROM medex_outgoing WHERE msg_uid = ?",
+                [$cancelledMsgUid]
+            );
+            $beforeRecall = QueryUtils::querySingleRow(
+                "SELECT msg_reply FROM medex_outgoing WHERE msg_uid = ?",
+                [$recallMsgUid]
+            );
+            $this->assertIsArray($beforeCancelled);
+            $this->assertSame('To Send', $beforeCancelled['msg_reply']);
+            $this->assertIsArray($beforeRecall);
+            $this->assertSame('To Send', $beforeRecall['msg_reply']);
+
+            $practice->applyPendingOutgoingWithdrawals($pending);
+
+            $afterCancelled = QueryUtils::querySingleRow(
+                "SELECT msg_reply, msg_extra_text FROM medex_outgoing WHERE msg_uid = ?",
+                [$cancelledMsgUid]
+            );
+            $afterRecall = QueryUtils::querySingleRow(
+                "SELECT msg_reply, msg_extra_text FROM medex_outgoing WHERE msg_uid = ?",
+                [$recallMsgUid]
+            );
+            $this->assertIsArray($afterCancelled);
+            $this->assertSame('DONE', $afterCancelled['msg_reply']);
+            $this->assertSame('*', $afterCancelled['msg_extra_text']);
+            $this->assertIsArray($afterRecall);
+            $this->assertSame('SCHEDULED', $afterRecall['msg_reply']);
+            $this->assertSame((string) $futureEid, $afterRecall['msg_extra_text']);
+        } finally {
+            foreach ([$cancelledMsgUid, $recallMsgUid] as $uid) {
+                if ($uid !== null) {
+                    QueryUtils::sqlStatementThrowException("DELETE FROM medex_outgoing WHERE msg_uid = ?", [$uid]);
+                }
+            }
+            foreach ([$cancelledEid, $futureEid] as $eid) {
+                if ($eid !== null) {
+                    QueryUtils::sqlStatementThrowException("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+                }
+            }
+        }
+    }
 }
