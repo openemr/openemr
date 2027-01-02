@@ -5,6 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Micky Tomar <53561753+shwetanktomar@users.noreply.github.com>
+ * @copyright Copyright (c) 2026-2027 Micky Tomar
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,6 +18,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
 use OpenEMR\Common\Utils\HttpUtils;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class ServerSigningKeyIdIsolatedTest extends TestCase
 {
@@ -61,12 +64,11 @@ final class ServerSigningKeyIdIsolatedTest extends TestCase
 
     public function testPrivateAndPublicKeyParametersProduceTheSameId(): void
     {
-        $privateKeyContents = file_get_contents(self::PRIVATE_KEY_PATH);
-        self::assertIsString($privateKeyContents);
+        $filesystem = new Filesystem();
+        $privateKeyContents = $filesystem->readFile(self::PRIVATE_KEY_PATH);
         $privateKeyId = ServerSigningKeyId::fromPrivateKeyContents($privateKeyContents);
 
-        $publicKeyContents = file_get_contents(self::PUBLIC_KEY_PATH);
-        self::assertIsString($publicKeyContents);
+        $publicKeyContents = $filesystem->readFile(self::PUBLIC_KEY_PATH);
         $publicKey = openssl_pkey_get_public($publicKeyContents);
         self::assertNotFalse($publicKey);
         $details = openssl_pkey_get_details($publicKey);
