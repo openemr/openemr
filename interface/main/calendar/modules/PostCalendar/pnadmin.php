@@ -634,6 +634,8 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('InputDurationMin', "durationm");
     $tpl->assign('ActiveTitleYes', xl('Yes'));
     $tpl->assign('ActiveTitleNo', xl('No'));
+    $tpl->assign('AddCategoryTitle', xl('Add category'));
+    $tpl->assign('CloseTitle', xl('Close'));
 
     // Added ACO for each category
     $tpl->assign('InputACO', 'aco');
