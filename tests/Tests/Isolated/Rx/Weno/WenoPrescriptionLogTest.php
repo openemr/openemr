@@ -103,8 +103,12 @@ class WenoPrescriptionLogTest extends TestCase
         $this->assertCount(1, $calls);
         $this->assertStringStartsWith('UPDATE prescriptions', $calls[0][0]);
         $this->assertStringEndsWith('WHERE indication = ?', $calls[0][0]);
-        $this->assertCount(12, $calls[0][1]);
-        $this->assertSame('message-guid', $calls[0][1][11]);
+        $this->assertStringNotContainsString('active', $calls[0][0]);
+        $this->assertSame(
+            ['2026-01-02 03:04:05', 7, 3, 'Amoxicillin 250 MG', '30', '1', 2, 'Take with food', '308182',
+                'P1:L2', 'message-guid'],
+            $calls[0][1]
+        );
     }
 
     #[Test]

@@ -25,8 +25,9 @@ use Psr\Log\LoggerInterface;
 
 final readonly class WenoPrescriptionLog
 {
+    /** The columns that insert() and update() both write. */
     private const COLUMNS = [
-        'active', 'date_added', 'patient_id', 'user_id', 'drug', 'quantity', 'refills',
+        'date_added', 'patient_id', 'user_id', 'drug', 'quantity', 'refills',
         'substitute', 'note', 'rxnorm_drugcode', 'provider_id',
     ];
 
@@ -85,7 +86,7 @@ final readonly class WenoPrescriptionLog
                 'INSERT INTO prescriptions SET active = ?, date_added = ?, datetime = NOW(), patient_id = ?,'
                 . ' provider_id = ?, drug = ?, quantity = ?, refills = ?, substitute = ?, note = ?,'
                 . ' rxnorm_drugcode = ?, external_id = ?, indication = ?',
-                [...self::values($row), $row['prescriptionguid'] ?? null]
+                [$row['active'] ?? null, ...self::values($row), $row['prescriptionguid'] ?? null]
             );
         } catch (SqlQueryException $e) {
             $this->logFailure($row, $e);
@@ -97,6 +98,8 @@ final readonly class WenoPrescriptionLog
     /**
      * Updates the prescription saved for this WENO message (matched by indication).
      *
+     * Leaves `active` alone, so a prescription that someone deactivated in the chart stays inactive.
+     *
      * @param array<string, mixed> $row
      * @return bool true when the statement ran, false when the database rejected it
      */
@@ -104,7 +107,7 @@ final readonly class WenoPrescriptionLog
     {
         try {
             ($this->statementQuery)(
-                'UPDATE prescriptions SET active = ?, date_added = ?, datetime = NOW(), patient_id = ?,'
+                'UPDATE prescriptions SET date_added = ?, datetime = NOW(), patient_id = ?,'
                 . ' provider_id = ?, drug = ?, quantity = ?, refills = ?, substitute = ?, note = ?,'
                 . ' rxnorm_drugcode = ?, external_id = ? WHERE indication = ?',
                 [...self::values($row), $row['prescriptionguid'] ?? null]

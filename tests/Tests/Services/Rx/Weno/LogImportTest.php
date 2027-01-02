@@ -2,7 +2,7 @@
 
 /**
  * The WENO log import saves a prescription whose substitution wording it doesn't recognize
- * as "not stated," and the Sync Report says so.
+ * as "not stated," and the Sync Report says so. It keeps a deactivated prescription inactive.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -21,9 +21,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
-final class LogImportSubstitutionTest extends TestCase
+final class LogImportTest extends TestCase
 {
-    private const MESSAGE_ID = 'log-import-substitution-test-';
+    private const MESSAGE_ID = 'log-import-test-';
 
     private string $csv = '';
 
@@ -40,8 +40,17 @@ final class LogImportSubstitutionTest extends TestCase
 
     protected function setUp(): void
     {
-        // A temporary table stands in for the module's log table, which only exists where the module is
-        // installed. WenoLogService adds data_in_context itself when the installed schema lacks it.
+        $this->csv = (new Filesystem())->tempnam(sys_get_temp_dir(), 'weno');
+    }
+
+    /**
+     * A temporary table stands in for the module's log table, which only exists where the module is
+     * installed. WenoLogService adds data_in_context itself when the installed schema lacks it. It never
+     * sees a temporary table there, so each import needs a new one.
+     */
+    private function createLogTable(): void
+    {
+        QueryUtils::sqlStatementThrowException('DROP TEMPORARY TABLE IF EXISTS weno_download_log');
         $installed = QueryUtils::fetchRecords(
             "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'weno_download_log' AND COLUMN_NAME = 'data_in_context'"
         ) !== [];
@@ -50,7 +59,6 @@ final class LogImportSubstitutionTest extends TestCase
             . ' status VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP'
             . ($installed ? ', data_in_context TEXT' : '') . ')'
         );
-        $this->csv = (new Filesystem())->tempnam(sys_get_temp_dir(), 'weno');
     }
 
     protected function tearDown(): void
@@ -68,7 +76,7 @@ final class LogImportSubstitutionTest extends TestCase
     {
         $this->assertTrue($this->import(['Allowed', 'Not Allowed', '', 'Permitted']));
 
-        $this->assertSame(['1', '2', '0', '0'], $this->savedSubstitutes());
+        $this->assertSame(['1', '2', '0', '0'], $this->saved('substitute'));
         $this->assertSame(
             'Synced 4 new 0 updated prescriptions. Prescriptions with an unrecognized substitution value: 1.',
             $this->syncReport()
@@ -81,6 +89,22 @@ final class LogImportSubstitutionTest extends TestCase
         $this->assertTrue($this->import(['Allowed', 'Not Allowed', '']));
 
         $this->assertSame('Synced 3 new 0 updated prescriptions.', $this->syncReport());
+    }
+
+    #[Test]
+    public function aDeactivatedPrescriptionStaysInactiveWhenItIsSyncedAgain(): void
+    {
+        $this->assertTrue($this->import(['Allowed', 'Allowed']));
+        $this->assertSame(['1', '1'], $this->saved('active'), 'a new prescription is active');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE prescriptions SET active = 0 WHERE indication = ?',
+            [self::MESSAGE_ID . '0']
+        );
+
+        $this->assertTrue($this->import(['Not Allowed', 'Not Allowed', 'Not Allowed']));
+
+        $this->assertSame(['0', '1', '1'], $this->saved('active'));
+        $this->assertSame(['2', '2', '2'], $this->saved('substitute'), 'the sync still updates the rest');
     }
 
     /**
@@ -103,6 +127,7 @@ final class LogImportSubstitutionTest extends TestCase
             $lines .= implode(',', $row) . "\n";
         }
         (new Filesystem())->dumpFile($this->csv, $lines);
+        $this->createLogTable();
 
         $import = new LogImportBuild();
         $import->rxsynclog = $this->csv;
@@ -110,18 +135,19 @@ final class LogImportSubstitutionTest extends TestCase
     }
 
     /**
+     * @param 'active'|'substitute' $column
      * @return list<string>
      */
-    private function savedSubstitutes(): array
+    private function saved(string $column): array
     {
         $saved = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT substitute FROM prescriptions WHERE indication LIKE ? ORDER BY indication',
+                'SELECT active, substitute FROM prescriptions WHERE indication LIKE ? ORDER BY indication',
                 [self::MESSAGE_ID . '%']
             ) as $row
         ) {
-            $value = $row['substitute'] ?? null;
+            $value = $row[$column] ?? null;
             $saved[] = is_scalar($value) ? (string) $value : 'null';
         }
         return $saved;
