@@ -987,6 +987,68 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertNotContains('1 tablet daily 2 mg', array_slice($doses, 1), 'the 2 mg row appears once');
     }
 
+    public function testExcludesInactiveIssueLinkedToActivePrescriptionWithMatchingDose(): void
+    {
+        $activePrescriptions = [[
+            'prescription_id' => 42,
+            'drug' => 'Lisinopril',
+            'dosage' => '1',
+            'form_title' => 'tablet',
+            'interval_title' => 'BID',
+            'size' => '10',
+            'unit_title' => 'mg',
+        ]];
+        $inactiveIssues = [
+            [
+                'title' => 'Lisinopril',
+                'drug_dosage_instructions' => "10mg\t\t1 in tablet BID",
+                'prescription_id' => 42,
+            ],
+            [
+                'title' => 'Lisinopril',
+                'drug_dosage_instructions' => "20mg\t\t1 in tablet daily",
+                'prescription_id' => 42,
+            ],
+        ];
+
+        $remaining = ActiveMedicationListService::excludeLinkedIssues($inactiveIssues, $activePrescriptions);
+        $this->assertCount(1, $remaining);
+        $this->assertSame("20mg\t\t1 in tablet daily", $remaining[0]['drug_dosage_instructions']);
+    }
+
+    public function testExcludesInactivePrescriptionLinkedToActiveIssueWithMatchingDose(): void
+    {
+        $activeIssues = [[
+            'title' => 'Lisinopril',
+            'drug_dosage_instructions' => "10mg\t\t1 in tablet BID",
+            'prescription_id' => 42,
+        ]];
+        $inactivePrescriptions = [
+            [
+                'prescription_id' => 42,
+                'drug' => 'Lisinopril',
+                'dosage' => '1',
+                'form_title' => 'tablet',
+                'interval_title' => 'BID',
+                'size' => '10',
+                'unit_title' => 'mg',
+            ],
+            [
+                'prescription_id' => 43,
+                'drug' => 'Lisinopril',
+                'dosage' => '1',
+                'form_title' => 'tablet',
+                'interval_title' => 'daily',
+                'size' => '20',
+                'unit_title' => 'mg',
+            ],
+        ];
+
+        $remaining = ActiveMedicationListService::excludeLinkedPrescriptions($inactivePrescriptions, $activeIssues);
+        $this->assertCount(1, $remaining);
+        $this->assertSame(43, $remaining[0]['prescription_id']);
+    }
+
     public function testKeepsUnlinkedDifferentDosesSeparate(): void
     {
         $issues = [[

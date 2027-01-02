@@ -183,6 +183,94 @@ class ActiveMedicationListService extends BaseService
     }
 
     /**
+     * Drop inactive issues whose linked prescription is already active with the same dose.
+     *
+     * Clearing "Add to Medication List" on a prescription marks its generated issue
+     * inactive while the prescription itself stays active. Because the generated issue
+     * formats its dose differently from the prescription, name-and-dose string matching
+     * alone would leave the same regimen on both the active and inactive lists.
+     *
+     * @param list<array<mixed>> $inactiveIssues
+     * @param list<array<mixed>> $activePrescriptions
+     * @return list<array<mixed>>
+     */
+    public static function excludeLinkedIssues(array $inactiveIssues, array $activePrescriptions): array
+    {
+        if ($inactiveIssues === [] || $activePrescriptions === []) {
+            return $inactiveIssues;
+        }
+        $activeById = [];
+        foreach ($activePrescriptions as $rx) {
+            $rxId = ValidationUtils::validateInt($rx['prescription_id'] ?? $rx['id'] ?? null, min: 1);
+            if ($rxId !== false) {
+                $activeById[$rxId] = $rx;
+            }
+        }
+        if ($activeById === []) {
+            return $inactiveIssues;
+        }
+        $out = [];
+        foreach ($inactiveIssues as $issue) {
+            $rxId = ValidationUtils::validateInt($issue['prescription_id'] ?? null, min: 1);
+            if (
+                $rxId !== false
+                && isset($activeById[$rxId])
+                && self::nameKey(self::cell($issue['title'] ?? null)) === self::nameKey(self::cell($activeById[$rxId]['drug'] ?? null))
+                && self::linkedDoseMatches(self::cell($issue['drug_dosage_instructions'] ?? null), $activeById[$rxId])
+            ) {
+                continue;
+            }
+            $out[] = $issue;
+        }
+        return $out;
+    }
+
+    /**
+     * Drop inactive prescriptions whose linked issue is already active with the same dose.
+     *
+     * @param list<array<mixed>> $inactivePrescriptions
+     * @param list<array<mixed>> $activeIssues
+     * @return list<array<mixed>>
+     */
+    public static function excludeLinkedPrescriptions(array $inactivePrescriptions, array $activeIssues): array
+    {
+        if ($inactivePrescriptions === [] || $activeIssues === []) {
+            return $inactivePrescriptions;
+        }
+        $activeById = [];
+        foreach ($activeIssues as $issue) {
+            $rxId = ValidationUtils::validateInt($issue['prescription_id'] ?? null, min: 1);
+            if ($rxId !== false) {
+                $activeById[$rxId][] = $issue;
+            }
+        }
+        if ($activeById === []) {
+            return $inactivePrescriptions;
+        }
+        $out = [];
+        foreach ($inactivePrescriptions as $rx) {
+            $rxId = ValidationUtils::validateInt($rx['prescription_id'] ?? $rx['id'] ?? null, min: 1);
+            $matched = false;
+            if ($rxId !== false && isset($activeById[$rxId])) {
+                $rxTitle = self::nameKey(self::cell($rx['drug'] ?? null));
+                foreach ($activeById[$rxId] as $issue) {
+                    if (
+                        self::nameKey(self::cell($issue['title'] ?? null)) === $rxTitle
+                        && self::linkedDoseMatches(self::cell($issue['drug_dosage_instructions'] ?? null), $rx)
+                    ) {
+                        $matched = true;
+                        break;
+                    }
+                }
+            }
+            if (!$matched) {
+                $out[] = $rx;
+            }
+        }
+        return $out;
+    }
+
+    /**
      * @param list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}> $rows
      * @param list<array{title: string}> $already
      * @return list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}>
@@ -241,12 +329,20 @@ ORDER BY l.begdate, l.id
 SQL,
             [$pid, $hide]
         );
-        $prescriptions = [];
-        if ($includePrescriptions) {
-            // A zero id is unset; require > 0 and cast to text so non-numeric option_ids do not match.
-            // Inactive list_options rows stay joined so stored values keep their titles.
-            $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
-                <<<'SQL'
+        $prescriptions = $includePrescriptions ? $this->fetchActivePrescriptions($pid, $hide) : [];
+
+        return self::merge($issues, $prescriptions);
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function fetchActivePrescriptions(int $pid, int $hide): array
+    {
+        // A zero id is unset; require > 0 and cast to text so non-numeric option_ids do not match.
+        // Inactive list_options rows stay joined so stored values keep their titles.
+        return self::translateListTitles(QueryUtils::fetchRecords(
+            <<<'SQL'
 SELECT
     p.id AS prescription_id,
     p.drug,
@@ -287,11 +383,8 @@ WHERE
     )
 ORDER BY p.start_date, p.id
 SQL,
-                [$pid, $hide]
-            ));
-        }
-
-        return self::merge($issues, $prescriptions);
+            [$pid, $hide]
+        ));
     }
 
     /**
@@ -380,6 +473,12 @@ ORDER BY p.start_date, p.id
 SQL,
                 [$pid, $hide]
             ));
+            foreach ($issues as $issue) {
+                if (ValidationUtils::validateInt($issue['prescription_id'] ?? null, min: 1) !== false) {
+                    $issues = self::excludeLinkedIssues($issues, $this->fetchActivePrescriptions($pid, $hide));
+                    break;
+                }
+            }
         }
         $merged = self::merge($issues, $prescriptions);
 
@@ -691,8 +790,10 @@ SQL,
         }
 
         $active = self::merge($partitionedIssues['active'], $activePrescriptions);
+        $inactiveIssues = self::excludeLinkedIssues($partitionedIssues['inactive'], $activePrescriptions);
+        $inactivePrescriptions = self::excludeLinkedPrescriptions($inactivePrescriptions, $partitionedIssues['active']);
         $inactive = self::excludeListedNames(
-            self::merge($partitionedIssues['inactive'], $inactivePrescriptions),
+            self::merge($inactiveIssues, $inactivePrescriptions),
             $active
         );
 
