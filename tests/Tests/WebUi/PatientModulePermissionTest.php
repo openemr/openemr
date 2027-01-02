@@ -16,26 +16,17 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
-use GuzzleHttp\Client;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DomCrawler\Crawler;
 
 final class PatientModulePermissionTest extends TestCase
 {
+    use ModuleFixtureTrait;
     use PermissionGroupFixtureTrait;
     use SensitiveEncounterFixtureTrait;
 
-    private const MODULES = '/interface/modules/zend_modules/public';
     private const FAX_TO_PATIENT = '/interface/modules/custom_modules/oe-module-faxsms/library/utility.php';
     private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
-
-    /**
-     * IDs of the modules this test enabled.
-     *
-     * @var list<string>
-     */
-    private array $enabledModules = [];
 
     protected function setUp(): void
     {
@@ -45,43 +36,10 @@ final class PatientModulePermissionTest extends TestCase
     protected function tearDown(): void
     {
         try {
-            if ($this->enabledModules !== []) {
-                [$admin] = $this->signIn('admin', 'pass');
-                foreach ($this->enabledModules as $module) {
-                    $this->manageModule($admin, $module, 'disable');
-                }
-            }
+            $this->disableEnabledModules();
         } finally {
             $this->removePermissionGroups();
         }
-    }
-
-    private function manageModule(Client $admin, string $module, string $action): void
-    {
-        $response = $admin->post($this->baseUrl . self::MODULES . '/Installer/manage', ['form_params' => [
-            'modId' => $module, 'modAction' => $action, 'mod_enc_menu' => '', 'mod_nick_name' => '',
-        ]]);
-        $this->assertStringContainsStringIgnoringCase('success', (string)$response->getBody(), $action . ' module');
-    }
-
-    /**
-     * Turns a module on, unless this page of it already answers.
-     */
-    private function enableModule(Client $admin, string $name, string $page): void
-    {
-        if ($admin->get($this->baseUrl . $page)->getStatusCode() === 200) {
-            // @codeCoverageIgnoreStart
-            // Defensive — only a site that already has the module on gets here.
-            return;
-            // @codeCoverageIgnoreEnd
-        }
-        $manager = new Crawler((string)$admin->get($this->baseUrl . self::MODULES . '/Installer/index')->getBody());
-        $row = $manager->filterXPath(sprintf('//tr[@id and .//*[contains(normalize-space(text()), "%s")]]', $name));
-        $this->assertGreaterThan(0, $row->count(), 'module listed');
-        $module = (string)$row->first()->attr('id');
-        $this->manageModule($admin, $module, 'install');
-        $this->manageModule($admin, $module, 'enable');
-        $this->enabledModules[] = $module;
     }
 
     #[Test]
