@@ -95,4 +95,70 @@ class PracticeSyncStatusUpdateTest extends TestCase
             }
         }
     }
+
+    public function testRecallScheduledUpdatePreservesNotesAndUpdatesAllQueuedRows(): void
+    {
+        $testPid = 9982;
+        $futureEid = null;
+        $noteMsgUid = null;
+        $queuedUid1 = null;
+        $queuedUid2 = null;
+
+        try {
+            $futureEid = QueryUtils::sqlInsert(
+                "INSERT INTO openemr_postcalendar_events (pc_pid, pc_eventDate, pc_apptstatus, pc_title, pc_multiple) VALUES (?, DATE_ADD(CURDATE(), INTERVAL 10 DAY), '-', 'MedEx #16522 recall note', 0)",
+                [$testPid]
+            );
+            $recallKey = 'recall_' . $testPid;
+            $noteMsgUid = QueryUtils::sqlInsert(
+                "INSERT INTO medex_outgoing (msg_pc_eid, msg_pid, msg_type, msg_reply, msg_extra_text) VALUES (?, ?, 'NOTES', '1', 'Patient called to reschedule')",
+                [$recallKey, $testPid]
+            );
+            $queuedUid1 = QueryUtils::sqlInsert(
+                "INSERT INTO medex_outgoing (msg_pc_eid, msg_pid, msg_type, msg_reply, msg_extra_text) VALUES (?, ?, 'SMS', 'To Send', '')",
+                [$recallKey, $testPid]
+            );
+            $queuedUid2 = QueryUtils::sqlInsert(
+                "INSERT INTO medex_outgoing (msg_pc_eid, msg_pid, msg_type, msg_reply, msg_extra_text) VALUES (?, ?, 'EMAIL', 'To Send', '')",
+                [$recallKey, $testPid]
+            );
+
+            $practice = (new \ReflectionClass(Practice::class))->newInstanceWithoutConstructor();
+            $tellMedEx = $practice->reconcileOutgoingStatusUpdates();
+
+            $noteRow = QueryUtils::querySingleRow(
+                "SELECT msg_reply, msg_extra_text FROM medex_outgoing WHERE msg_uid = ?",
+                [$noteMsgUid]
+            );
+            $this->assertIsArray($noteRow);
+            $this->assertSame('1', $noteRow['msg_reply']);
+            $this->assertSame('Patient called to reschedule', $noteRow['msg_extra_text']);
+
+            foreach ([$queuedUid1, $queuedUid2] as $uid) {
+                $queuedRow = QueryUtils::querySingleRow(
+                    "SELECT msg_reply, msg_extra_text FROM medex_outgoing WHERE msg_uid = ?",
+                    [$uid]
+                );
+                $this->assertIsArray($queuedRow);
+                $this->assertSame('SCHEDULED', $queuedRow['msg_reply']);
+                $this->assertSame((string) $futureEid, $queuedRow['msg_extra_text']);
+            }
+
+            $this->assertArrayHasKey('DELETE_MSG', $tellMedEx);
+            $matches = array_filter(
+                $tellMedEx['DELETE_MSG'],
+                static fn (mixed $v): bool => $v === $recallKey
+            );
+            $this->assertCount(1, $matches);
+        } finally {
+            foreach ([$noteMsgUid, $queuedUid1, $queuedUid2] as $uid) {
+                if ($uid !== null) {
+                    QueryUtils::sqlStatementThrowException("DELETE FROM medex_outgoing WHERE msg_uid = ?", [$uid]);
+                }
+            }
+            if ($futureEid !== null) {
+                QueryUtils::sqlStatementThrowException("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", [$futureEid]);
+            }
+        }
+    }
 }

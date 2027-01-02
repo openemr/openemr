@@ -318,7 +318,7 @@ class Practice extends Base
             }
         }
 
-        $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid LIKE 'recall_%' GROUP BY msg_pc_eid";
+        $sql = "SELECT DISTINCT msg_pc_eid FROM medex_outgoing WHERE msg_pc_eid LIKE 'recall_%'";
         $result = sqlStatement($sql);
         while ($row = sqlFetchArray($result)) {
             $pid = trim((string) $row['msg_pc_eid'], "recall_");
@@ -326,8 +326,8 @@ class Practice extends Base
             $test3 = sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid)]);
             $result3 = sqlFetchArray($test3);
             if ($result3) {
-                $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'SCHEDULED', msg_extra_text=? WHERE msg_uid = ?";
-                sqlQuery($sqlUPDATE, [$result3['pc_eid'], $row['msg_uid']]);
+                $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'SCHEDULED', msg_extra_text=? WHERE msg_pc_eid = ? AND msg_reply = 'To Send'";
+                sqlQuery($sqlUPDATE, [$result3['pc_eid'], $row['msg_pc_eid']]);
                 $tell_MedEx['DELETE_MSG'][] = $row['msg_pc_eid'];
             }
         }
