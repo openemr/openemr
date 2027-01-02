@@ -90,8 +90,22 @@ final class FrontPaymentZeroExcessTest extends TestCase
     private function addLine(string $code, string $fee): void
     {
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO billing (date, code_type, code, pid, encounter, code_text, activity, fee, modifier, billed) " .
-            "VALUES (NOW(), 'CPT4', ?, ?, ?, 'Test line', 1, ?, '', 1)",
+            <<<'SQL'
+            INSERT INTO billing (
+                date,
+                code_type,
+                code,
+                pid,
+                encounter,
+                code_text,
+                activity,
+                fee,
+                modifier,
+                billed
+            ) VALUES (
+                NOW(), 'CPT4', ?, ?, ?, 'Test line', 1, ?, '', 1
+            )
+            SQL,
             [$code, self::PID, self::ENC, $fee]
         );
     }

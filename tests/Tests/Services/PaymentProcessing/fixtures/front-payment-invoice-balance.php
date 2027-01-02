@@ -56,12 +56,7 @@ $_REQUEST = array_merge($_REQUEST, $_POST);
 $_SERVER['REQUEST_METHOD'] = 'POST';
 
 // globals.php built the current request before the POST body was set, so rebuild it.
-$currentRequest = new ReflectionClass(OpenEMR\Common\Http\CurrentRequest::class);
-foreach ($currentRequest->getProperties() as $property) {
-    if ($property->isStatic()) {
-        $property->setValue(null, null);
-    }
-}
+OpenEMR\Common\Http\CurrentRequest::reset();
 
 chdir($projectDir . '/interface/patient_file');
 ob_start();
