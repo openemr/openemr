@@ -1047,7 +1047,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $user_notes = '',
         $api = null,
         ?string $recordedAt = null,
-    ) {
+    ): void {
         // Reads buffered earlier in this request are written first.
         // The summary consume empties that buffer before it records, so this does not loop.
         $this->flushPendingQuerySummary();

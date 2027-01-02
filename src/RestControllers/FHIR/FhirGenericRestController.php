@@ -576,11 +576,10 @@ class FhirGenericRestController implements IGlobalsAware
         mixed $result,
         FHIRDomainResource $submittedResource,
         ?string $fallbackUuid = null
-    ): string
-    {
+    ): string {
         if ($result instanceof FHIRDomainResource) {
             $resourceUuid = $result->getId()->getValue();
-            if (is_string($resourceUuid) && $resourceUuid !== '') {
+            if ($resourceUuid !== '') {
                 return $resourceUuid;
             }
         }
@@ -594,7 +593,7 @@ class FhirGenericRestController implements IGlobalsAware
         if (!is_string($resourceUuid) || $resourceUuid === '') {
             $resourceUuid = $submittedResource->getId()->getValue();
         }
-        if (!is_string($resourceUuid) || $resourceUuid === '') {
+        if ($resourceUuid === '') {
             throw new \LogicException('Successful FHIR write did not return a resource UUID for auditing');
         }
 

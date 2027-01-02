@@ -254,11 +254,15 @@ $check_sum = isset($_GET['check_sum']);
             $checkSumNewApi = '';
             if (!empty($checkSumOldApi)) {
                 $apiClientId = $iter['client_id'] ?? null;
+                $apiWriteAuditId = $iter['api_write_audit_id'] ?? null;
+                if (!is_string($apiWriteAuditId) && !is_int($apiWriteAuditId)) {
+                    $apiWriteAuditId = '';
+                }
                 $checkSumNewApi = hash(
                     'sha3-512',
                     $iter['log_id_api'] . $iter['user_id'] . (is_string($apiClientId) ? $apiClientId : '') . $iter['patient_id_api']
                     . $iter['ip_address'] . $iter['method'] . $iter['request'] . $iter['request_url'] . $iter['request_body']
-                    . $iter['response'] . $iter['created_time'] . ($iter['api_write_audit_id'] ?? '')
+                    . $iter['response'] . $iter['created_time'] . $apiWriteAuditId
                 );
             }
 

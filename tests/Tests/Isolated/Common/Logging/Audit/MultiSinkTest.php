@@ -129,5 +129,4 @@ final class MultiSinkTest extends TestCase
         $multiSink = new MultiSink([$sink1, $sink2]);
         $multiSink->record($event);
     }
-
 }
