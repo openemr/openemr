@@ -41,7 +41,7 @@ final class MeasureResultsTest extends TestCase
                     strlen($data[1]) > 1
                 ) {
                     $column = array_combine($head, $data);
-                    $this->measure_result_map [] = $column;
+                    $this->measure_result_map[] = $column;
                 }
             }
 

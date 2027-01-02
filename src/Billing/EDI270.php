@@ -72,7 +72,7 @@ class EDI270
         $ISA[15] = str_pad((string) $X12info['x12_isa15'], 1, " ");                 // Usage Indicator [ P = Production Data, T = Test Data ]
         $ISA['Created'] = implode('*', $ISA);       // Data Element Separator
         $ISA['Created'] .= "*";
-        $ISA['Created'] = $ISA ['Created'] . $compEleSep . $segTer;
+        $ISA['Created'] = $ISA['Created'] . $compEleSep . $segTer;
 
         return trim($ISA['Created']);
     }

@@ -116,9 +116,8 @@ final class ControllerActionArguments
             return array_map(self::normalize(...), array_values($params));
         }
 
-        $aliases = self::LEGACY_PARAMETER_ALIASES[
-            $reflection->getDeclaringClass()->getName() . '::' . $reflection->getName()
-        ] ?? [];
+        $aliasKey = $reflection->getDeclaringClass()->getName() . '::' . $reflection->getName();
+        $aliases = self::LEGACY_PARAMETER_ALIASES[$aliasKey] ?? [];
 
         $arguments = [];
         $consumed = [];

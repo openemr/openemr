@@ -154,12 +154,12 @@ function feSearchSort($search = '', $column = 0, $reverse = false): array
         ) {
             continue;
         }
-        $feitem['fld_length' ] = 20;
-        $feitem['max_length' ] = 0;
-        $feitem['titlecols'  ] = 1;
-        $feitem['datacols'   ] = 3;
+        $feitem['fld_length'] = 20;
+        $feitem['max_length'] = 0;
+        $feitem['titlecols'] = 1;
+        $feitem['datacols'] = 3;
         $feitem['description'] = '';
-        $feitem['fld_rows'   ] = 0;
+        $feitem['fld_rows'] = 0;
         $key = $column ? 'title' : 'field_id';
         $arr[$feitem[$key]] = $feitem;
     }

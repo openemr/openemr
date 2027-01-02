@@ -83,6 +83,11 @@
     <type>error</type>
   </rule>
 
+  <!-- No space before or inside an array access bracket: `$a['key']`,
+      not `$a ['key']` or `$a['key'  ]`. PSR-12 leaves this open.
+  -->
+  <rule ref="Squiz.Arrays.ArrayBracketSpacing" />
+
   <!-- Use statement rules -->
   <rule ref="SlevomatCodingStandard.Namespaces.AlphabeticallySortedUses" />
   <rule ref="SlevomatCodingStandard.Namespaces.UselessAlias" />

@@ -32,7 +32,7 @@ class ReportManager
         $ruleId = $rowRule['id'];
         $patientData = [];
         foreach ($patients as $patient) {
-            $patientData [] = $patient['pid'];
+            $patientData[] = $patient['pid'];
         }
 
         $reportFactory = null;

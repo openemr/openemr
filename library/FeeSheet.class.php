@@ -503,8 +503,8 @@ class FeeSheet
             );
             $this->checkRelatedForContraception($codesrow['related_code'], $codesrow['cyp_factor']);
             if ($this->line_contra_code) {
-                  $li['hidden']['method'  ] = $this->line_contra_code;
-                  $li['hidden']['cyp'     ] = $this->line_contra_cyp;
+                  $li['hidden']['method'] = $this->line_contra_code;
+                  $li['hidden']['cyp'] = $this->line_contra_cyp;
                   $li['hidden']['methtype'] = $this->line_contra_methtype;
                   // contraception_code is only concerned with initial consults.
                 if ($this->line_contra_cyp > $this->contraception_cyp && $this->line_contra_methtype == 2) {
@@ -524,19 +524,19 @@ class FeeSheet
             $li['codetype'] = $codetype;
         }
 
-        $li['code'     ] = $codetype == 'COPAY' ? '' : $code;
-        $li['revenue_code'      ] = $revenue_code;
-        $li['mod'      ] = $modifier;
-        $li['fee'      ] = $fee;
-        $li['price'    ] = $fee / $units;
+        $li['code'] = $codetype == 'COPAY' ? '' : $code;
+        $li['revenue_code'] = $revenue_code;
+        $li['mod'] = $modifier;
+        $li['fee'] = $fee;
+        $li['price'] = $fee / $units;
         $li['pricelevel'] = $pricelevel;
-        $li['units'    ] = $units;
-        $li['provid'   ] = $provider_id;
-        $li['justify'  ] = $justify;
+        $li['units'] = $units;
+        $li['provid'] = $provider_id;
+        $li['justify'] = $justify;
         $li['notecodes'] = $notecodes;
-        $li['del'      ] = $id && $del;
+        $li['del'] = $id && $del;
         $li['code_text'] = $code_text;
-        $li['auth'     ] = $auth;
+        $li['auth'] = $auth;
 
         $li['hidden']['price'] = $li['price'];
 
@@ -555,11 +555,11 @@ class FeeSheet
                 $ndcqty = "1";
             }
 
-            $li['ndcnum'  ] = $ndcnum;
-            $li['ndcuom'  ] = $ndcuom;
-            $li['ndcqty'  ] = $ndcqty;
+            $li['ndcnum'] = $ndcnum;
+            $li['ndcuom'] = $ndcuom;
+            $li['ndcqty'] = $ndcqty;
         } elseif ($ndc_info) {
-            $li['ndc_info'  ] = $ndc_info;
+            $li['ndc_info'] = $ndc_info;
         }
 
         // For Family Planning.
@@ -638,20 +638,20 @@ class FeeSheet
 
         $fee = sprintf('%01.2f', $fee);
 
-        $li['fee'      ] = $fee;
-        $li['price'    ] = $fee / $units;
+        $li['fee'] = $fee;
+        $li['price'] = $fee / $units;
         $li['pricelevel'] = $pricelevel;
-        $li['units'    ] = $units;
-        $li['del'      ] = $sale_id && $del;
+        $li['units'] = $units;
+        $li['del'] = $sale_id && $del;
         $li['code_text'] = $code_text;
         $li['warehouse'] = $warehouse_id;
-        $li['rx'       ] = $rx;
+        $li['rx'] = $rx;
 
         $li['hidden']['drug_id'] = $drug_id;
         $li['hidden']['selector'] = $selector;
         $li['hidden']['sale_id'] = $sale_id;
-        $li['hidden']['billed' ] = $billed;
-        $li['hidden']['price'  ] = $li['price'];
+        $li['hidden']['billed'] = $billed;
+        $li['hidden']['price'] = $li['price'];
 
         // This logic is only used for family planning clinics, and then only when
         // the option is chosen to use or auto-generate Contraception forms.
@@ -659,7 +659,7 @@ class FeeSheet
         if (OEGlobalsBag::getInstance()->get('ippf_specific') && OEGlobalsBag::getInstance()->get('gbl_new_acceptor_policy')) {
             $this->checkRelatedForContraception($drow['related_code']);
             if ($this->line_contra_code) {
-                $li['hidden']['method'  ] = $this->line_contra_code;
+                $li['hidden']['method'] = $this->line_contra_code;
                 $li['hidden']['methtype'] = $this->line_contra_methtype;
             }
         }
@@ -872,9 +872,9 @@ class FeeSheet
                 $pricelevel = $iter['pricelevel'] ?? '';
                 $revenue_code  = empty($iter['revenue_code']) ? '' : trim((string) $iter['revenue_code']);
                 $modifier  = empty($iter['mod']) ? '' : trim((string) $iter['mod']);
-                $justify   = empty($iter['justify'  ]) ? '' : trim((string) $iter['justify']);
+                $justify   = empty($iter['justify']) ? '' : trim((string) $iter['justify']);
                 $notecodes = empty($iter['notecodes']) ? '' : trim((string) $iter['notecodes']);
-                $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
+                $provid    = empty($iter['provid']) ? 0 : intval($iter['provid']);
 
                 $price = 0;
                 if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
@@ -999,36 +999,36 @@ class FeeSheet
                     } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
-                            if (isset($iter['units'    ])) {
-                                $tmparr['units'      ] = $units;
+                            if (isset($iter['units'])) {
+                                $tmparr['units'] = $units;
                             }
 
-                            if (isset($iter['price'    ])) {
-                                $tmparr['fee'        ] = $fee;
+                            if (isset($iter['price'])) {
+                                $tmparr['fee'] = $fee;
                             }
 
                             if (isset($iter['pricelevel'])) {
                                 $tmparr['pricelevel'] = $pricelevel;
                             }
 
-                            if (isset($iter['mod'      ])) {
-                                $tmparr['modifier'   ] = $modifier;
+                            if (isset($iter['mod'])) {
+                                $tmparr['modifier'] = $modifier;
                             }
 
-                            if (isset($iter['provid'   ])) {
+                            if (isset($iter['provid'])) {
                                 $tmparr['provider_id'] = $provid;
                             }
 
-                            if (isset($iter['ndcnum'   ])) {
-                                $tmparr['ndc_info'   ] = $ndc_info;
+                            if (isset($iter['ndcnum'])) {
+                                $tmparr['ndc_info'] = $ndc_info;
                             }
 
-                            if (isset($iter['justify'  ])) {
-                                $tmparr['justify'    ] = $justify;
+                            if (isset($iter['justify'])) {
+                                $tmparr['justify'] = $justify;
                             }
 
                             if (isset($iter['notecodes'])) {
-                                $tmparr['notecodes'  ] = $notecodes;
+                                $tmparr['notecodes'] = $notecodes;
                             }
 
                             if (isset($iter['revenue_code'])) {

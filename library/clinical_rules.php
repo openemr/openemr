@@ -1646,7 +1646,7 @@ function test_filter($patient_id, $rule, $dateTarget)
     if (!empty($filter)) {
         $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
         $row = $filter[0];
-        if ($row ['method_detail'] == "year") {
+        if ($row['method_detail'] == "year") {
             if ($row['value']) {
                 if ($row['value'] > $patientAgeYears) {
                     if ($row['required_flag']) {
@@ -1658,7 +1658,7 @@ function test_filter($patient_id, $rule, $dateTarget)
             }
         }
 
-        if ($row ['method_detail'] == "month") {
+        if ($row['method_detail'] == "month") {
             if ($row['value']) {
                 if ($row['value'] > $patientAgeMonths) {
                     if ($row['required_flag']) {
@@ -1678,7 +1678,7 @@ function test_filter($patient_id, $rule, $dateTarget)
             $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
         }
         $row = $filter[0];
-        if ($row ['method_detail'] == "year") {
+        if ($row['method_detail'] == "year") {
             if ($row['value']) {
                 if ($row['value'] < $patientAgeYears) {
                     if ($row['required_flag']) {
@@ -1690,7 +1690,7 @@ function test_filter($patient_id, $rule, $dateTarget)
             }
         }
 
-        if ($row ['method_detail'] == "month") {
+        if ($row['method_detail'] == "month") {
             if ($row['value']) {
                 if ($row['value'] < $patientAgeMonths) {
                     if ($row['required_flag']) {
@@ -3233,7 +3233,7 @@ function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = nul
     $res = resolve_reminder_sql($rule, $type . '_current');
     if (!empty($res)) {
         $row = $res[0];
-        if ($row ['method_detail'] == "SKIP") {
+        if ($row['method_detail'] == "SKIP") {
             $dateTarget = "SKIP";
         }
     }
@@ -3243,19 +3243,19 @@ function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = nul
     $res = resolve_reminder_sql($rule, $type . '_post');
     if (!empty($res)) {
         $row = $res[0];
-        if ($row ['method_detail'] == "week") {
-            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row ['value'] . " week"));
+        if ($row['method_detail'] == "week") {
+            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row['value'] . " week"));
         }
 
-        if ($row ['method_detail'] == "month") {
-            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row ['value'] . " month"));
+        if ($row['method_detail'] == "month") {
+            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row['value'] . " month"));
         }
 
-        if ($row ['method_detail'] == "hour") {
-            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row ['value'] . " hour"));
+        if ($row['method_detail'] == "hour") {
+            $past_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row['value'] . " hour"));
         }
 
-        if ($row ['method_detail'] == "SKIP") {
+        if ($row['method_detail'] == "SKIP") {
             $past_due_date = "SKIP";
         }
     } else {
@@ -3268,19 +3268,19 @@ function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = nul
     $res = resolve_reminder_sql($rule, $type . '_pre');
     if (!empty($res)) {
         $row = $res[0];
-        if ($row ['method_detail'] == "week") {
-            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " +" . $row ['value'] . " week"));
+        if ($row['method_detail'] == "week") {
+            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " +" . $row['value'] . " week"));
         }
 
-        if ($row ['method_detail'] == "month") {
-            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " +" . $row ['value'] . " month"));
+        if ($row['method_detail'] == "month") {
+            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " +" . $row['value'] . " month"));
         }
 
-        if ($row ['method_detail'] == "hour") {
-            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row ['value'] . " hour"));
+        if ($row['method_detail'] == "hour") {
+            $soon_due_date = date("Y-m-d H:i:s", strtotime($dateTarget . " -" . $row['value'] . " hour"));
         }
 
-        if ($row ['method_detail'] == "SKIP") {
+        if ($row['method_detail'] == "SKIP") {
             $soon_due_date = "SKIP";
         }
     } else {

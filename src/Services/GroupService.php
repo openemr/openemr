@@ -114,7 +114,7 @@ class GroupService extends BaseService
             if (!isset($recordsByUuid[$recordUuid])) {
                 $providerName = $dbRecord['provider_fname'] ?? "";
                 $providerName .= !empty($dbRecord['provider_mname']) ? " " . $dbRecord['provider_mname'] : "";
-                $providerName .= !empty($dbRecord['provider_lname']) ? " " . $dbRecord['provider_lname' ] : "";
+                $providerName .= !empty($dbRecord['provider_lname']) ? " " . $dbRecord['provider_lname'] : "";
 
                 if (empty($providerName)) {
                     $providerName = "(Provider Name Unknown)";

@@ -595,7 +595,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
                     $appointments[$i]['ulname'],
                     $appointments[$i]['umname']
                 );
-                $availableSlots [] = $available_slot;
+                $availableSlots[] = $available_slot;
                 $curr_time += getSlotSize(); // add a 15-minute slot
             }
         }

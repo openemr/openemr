@@ -88,9 +88,9 @@ if (sqlNumRows($rs)) {
             continue;
         }
 
-        $emr_app [trim((string) $app ['option_id'])] = trim((string) $app ['title']);
-        if ($app ['is_default']) {
-            $emr_app_def = $app ['option_id'];
+        $emr_app[trim((string) $app['option_id'])] = trim((string) $app['title']);
+        if ($app['is_default']) {
+            $emr_app_def = $app['option_id'];
         }
     }
 }
