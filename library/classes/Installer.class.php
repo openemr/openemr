@@ -1512,40 +1512,54 @@ $config = ' . $configMarker . '; /////////////
         }
         $existingCredential = AuditDatabaseCredential::read($siteDir);
         if ($existingCredential instanceof AuditDatabaseCredential) {
-            $reapplied = true;
-            if (
-                !$this->no_root_db_access
-                && AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)
-                && AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)
-            ) {
-                $this->disconnect();
-                if ($this->root_database_connection()) {
-                    $tables = $this->applicationTableNames();
-                    $existingPlan = new AuditLogGrantPlan(
-                        database: $this->dbname,
-                        applicationUser: $this->login,
-                        applicationHost: $this->loginhost,
-                        auditUser: $existingCredential->user,
-                        auditHost: $this->loginhost,
-                    );
-                    foreach (
-                        $existingPlan->grantStatements(
-                            in_array('log_chain_anchor', $tables, true),
-                            in_array('log_chain_link', $tables, true),
-                            in_array('log_chain_epoch', $tables, true),
-                            in_array('log_chain_pending', $tables, true),
-                        ) as $statement
-                    ) {
-                        if ($this->execute_sql($statement, false) === false) {
-                            $this->logger->warning('Unable to reapply grants for the existing audit database account');
-                            $reapplied = false;
-                            break;
-                        }
-                    }
-                    $this->disconnect();
-                }
-                $this->user_database_connection();
+            if ($this->no_root_db_access) {
+                return true;
             }
+            if (
+                !AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)
+                || !AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)
+            ) {
+                $this->logger->warning('Unable to reapply grants for the existing audit database account: unsupported account or database name');
+
+                return false;
+            }
+            $reapplied = false;
+            $this->disconnect();
+            if (!$this->root_database_connection()) {
+                $this->logger->warning('Unable to reapply grants for the existing audit database account: the root login failed');
+            } elseif ($this->auditAccountAlreadyExists($existingCredential->user, $this->loginhost) !== true) {
+                // With sql_mode cleared, MariaDB lets GRANT create a missing
+                // account with no password. Never grant to an account that
+                // this method cannot see.
+                $this->logger->warning('Unable to reapply grants: the stored audit database account does not exist on the database server');
+                $this->disconnect();
+            } else {
+                $reapplied = true;
+                $tables = $this->applicationTableNames();
+                $existingPlan = new AuditLogGrantPlan(
+                    database: $this->dbname,
+                    applicationUser: $this->login,
+                    applicationHost: $this->loginhost,
+                    auditUser: $existingCredential->user,
+                    auditHost: $this->loginhost,
+                );
+                foreach (
+                    $existingPlan->grantStatements(
+                        in_array('log_chain_anchor', $tables, true),
+                        in_array('log_chain_link', $tables, true),
+                        in_array('log_chain_epoch', $tables, true),
+                        in_array('log_chain_pending', $tables, true),
+                    ) as $statement
+                ) {
+                    if ($this->execute_sql($statement, false) === false) {
+                        $this->logger->warning('Unable to reapply grants for the existing audit database account');
+                        $reapplied = false;
+                        break;
+                    }
+                }
+                $this->disconnect();
+            }
+            $this->user_database_connection();
 
             return $reapplied;
         }

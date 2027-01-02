@@ -4124,7 +4124,47 @@ final class InstallerTest extends TestCase
         }
     }
 
-    public function testInstallAuditAccountReturnsTrueWhenTheCredentialIsAlreadyStored(): void
+    public function testInstallAuditAccountReappliesGrantsWhenTheCredentialIsAlreadyStored(): void
+    {
+        [$result, $sql, $decoded] = $this->installAuditAccountWithStoredCredential(rootConnects: true, accountExists: true);
+        if ($result === null) {
+            return;
+        }
+        $this->assertTrue($result);
+        $grants = array_values(array_filter($sql, static fn (string $statement): bool => str_starts_with($statement, 'GRANT ')));
+        $this->assertNotSame([], $grants);
+        foreach ($grants as $grant) {
+            $this->assertStringContainsString("'oe_audit_existing'", $grant);
+        }
+        $this->assertSame('oe_audit_existing', $decoded['user'] ?? null);
+    }
+
+    public function testInstallAuditAccountReturnsFalseWhenTheRootLoginFailsForAStoredCredential(): void
+    {
+        [$result, $sql] = $this->installAuditAccountWithStoredCredential(rootConnects: false, accountExists: true);
+        if ($result === null) {
+            return;
+        }
+        $this->assertFalse($result);
+        $this->assertSame([], $sql);
+    }
+
+    public function testInstallAuditAccountDoesNotGrantToAMissingStoredAccount(): void
+    {
+        // On MariaDB with sql_mode cleared, GRANT would create the missing
+        // account with no password.
+        [$result, $sql] = $this->installAuditAccountWithStoredCredential(rootConnects: true, accountExists: false);
+        if ($result === null) {
+            return;
+        }
+        $this->assertFalse($result);
+        $this->assertSame([], array_values(array_filter($sql, static fn (string $statement): bool => str_starts_with($statement, 'GRANT '))));
+    }
+
+    /**
+     * @return array{0: ?bool, 1: list<string>, 2: array<mixed>}
+     */
+    private function installAuditAccountWithStoredCredential(bool $rootConnects, bool $accountExists): array
     {
         /** @var Installer&MockObject $installer */
         $installer = $this->createMockInstaller([
@@ -4138,6 +4178,10 @@ final class InstallerTest extends TestCase
             'root_database_connection',
             'user_database_connection',
         ]);
+        $installer->method('root_database_connection')->willReturn($rootConnects);
+        $installer->method('auditAccountAlreadyExists')->willReturnCallback(
+            static fn (string $user, string $host): bool => $accountExists && $user === 'oe_audit_existing' && $host === 'localhost'
+        );
         $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
         $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
         $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
@@ -4148,6 +4192,7 @@ final class InstallerTest extends TestCase
         file_put_contents($path, "<?php\n\nreturn ['user' => 'oe_audit_existing', 'password' => 'secret'];\n");
         chmod($path, 0600);
         try {
+            /** @var list<string> $sql */
             $sql = [];
             $installer->method('execute_sql')->willReturnCallback(
                 static function (string $statement, bool $showError = true) use (&$sql): bool {
@@ -4158,13 +4203,14 @@ final class InstallerTest extends TestCase
             );
             if (!function_exists('posix_geteuid') && !is_readable('/proc/self/status')) {
                 $this->assertFalse($installer->installAuditAccount());
-                return;
+
+                return [null, [], []];
             }
-            $this->assertTrue($installer->installAuditAccount());
-            $this->assertSame([], $sql);
+            $result = $installer->installAuditAccount();
             $decoded = include $path;
             $this->assertIsArray($decoded);
-            $this->assertSame('oe_audit_existing', $decoded['user']);
+
+            return [$result, $sql, $decoded];
         } finally {
             (new Filesystem())->remove($tmpSitesBase);
             if ($previousBase === null) {
