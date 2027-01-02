@@ -74,12 +74,6 @@ final class LegacyClassNames
         \OpenEMR\Rx\Prescription::class => 'Prescription',
         \OpenEMR\Rx\PrescriptionPatient::class => 'PrescriptionPatient',
         \OpenEMR\Services\Email\MyMailer::class => 'MyMailer',
-        'OpenEMR\TherapyGroups\Models\GroupStatuses' => 'Group_Statuses',
-        'OpenEMR\TherapyGroups\Models\TherapyGroups' => 'Therapy_Groups',
-        'OpenEMR\TherapyGroups\Models\TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',
-        'OpenEMR\TherapyGroups\Models\TherapyGroupsEncounters' => 'Therapy_Groups_Encounters',
-        'OpenEMR\TherapyGroups\Models\TherapyGroupsEvents' => 'Therapy_Groups_Events',
-        'OpenEMR\TherapyGroups\Models\TherapyGroupsParticipants' => 'Therapy_groups_participants',
     ];
 
     /**
