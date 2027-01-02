@@ -1304,18 +1304,14 @@ STP2TBLBOT;
                         break;
                     }
 
-                    echo "Setting database character set...\n";
-                    flush();
-                    if (!$installer->set_database_character_set()) {
-                        echo "$error when setting the database character set.\n";
-                        echo text($installer->error_message);
-                        break;
+                    if ($installer->set_database_character_set()) {
+                        echo "$ok.<br />\n";
+                        flush();
+                        $dump_results = $installer->load_dumpfiles();
+                    } else {
+                        $dump_results = false;
                     }
-                    echo "$ok.<br />\n";
-                    flush();
 
-                    // Load the database files
-                    $dump_results = $installer->load_dumpfiles();
                     if (! $dump_results) {
                         echo "$error.\n";
                         $errorMsg = $installer->error_message;

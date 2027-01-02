@@ -34,6 +34,7 @@ final class InstallerTest extends TestCase
 {
     private Installer $installer;
 
+    /** @return Installer&MockObject */
     private function createMockInstaller(array $config = [], array $mockMethods = []): MockObject
     {
         $defaultConfig = [
