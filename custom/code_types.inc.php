@@ -409,7 +409,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
             // Ensure the external table exists
             $check_table = sqlQuery("SHOW TABLES LIKE '" . $table . "'");
             if ((empty($check_table))) {
-                HelpfulDie("Missing table in code set search:" . $table);
+                throw new RuntimeException('Missing table in code set search: ' . var_export($table, true));
             }
 
             $sql_bind_array = [];
@@ -443,7 +443,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
                 $join_table = $join_info[JOIN_TABLE];
                 $check_table = sqlQuery("SHOW TABLES LIKE '" . $join_table . "'");
                 if ((empty($check_table))) {
-                    HelpfulDie("Missing join table in code set search:" . $join_table);
+                    throw new RuntimeException('Missing join table in code set search: ' . var_export($join_table, true));
                 }
 
                 $query .= " INNER JOIN " . $join_table;
@@ -545,7 +545,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
 
             $res = sqlStatement($query, $sql_bind_array);
         } else {
-            HelpfulDie("Code type not active or not defined:" . $form_code_type);
+            throw new RuntimeException('Code type not active or not defined: ' . $form_code_type);
         }
     } // End specific code type search
 
@@ -616,7 +616,7 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
                 $join_table = $join_info[JOIN_TABLE];
                 $check_table = sqlQuery("SHOW TABLES LIKE '" . $join_table . "'");
                 if ((empty($check_table))) {
-                    HelpfulDie("Missing join table in code set search:" . $join_table);
+                    throw new RuntimeException('Missing join table in code set search: ' . var_export($join_table, true));
                 }
 
                 $sql .= " INNER JOIN " . $join_table;

@@ -20,6 +20,7 @@
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
+    Deprecation,
 };
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -52,16 +53,6 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
     $GLOBALS['adodb']['db'] = $database;
     $GLOBALS['dbh'] = $database->_connectionID;
-
-// This makes the login screen informative when no connection can be made
-    if (!$GLOBALS['dbh']) {
-        if ($connectionOptions->host === null || $connectionOptions->host === "localhost") {
-            echo "Check that mysqld is running.<p>";
-        } else {
-            echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
-        }
-        HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
-    }
 
 // set up associations in adodb calls (not sure why above define
 //  command does not work)
@@ -332,6 +323,9 @@ function sqlNumRows($r)
  *
  * Responds with HTTP 500, unless output has already been sent.
  *
+ * @deprecated since 8.7.0; throw an exception instead. The error handler logs it and
+ *             responds. Scheduled for removal no earlier than 8.8.0.
+ *
  * @param string $statement
  * @param string $sqlerr
  */
@@ -365,6 +359,8 @@ function HelpfulDie($statement, $sqlerr = ''): never
     }
     $logMsg .= "==>" . $backtrace[1]["file"] . " at " . $backtrace[1]["line"] . ":" . $backtrace[1]["function"];
     error_log(errorLogEscape($logMsg));
+    // Emit after logging: in error mode this throws, and the details above would be lost.
+    Deprecation::emit('HelpfulDie() is deprecated; throw an exception instead.');
     (new RequestTerminator())->error(Response::HTTP_INTERNAL_SERVER_ERROR, $body);
 }
 
