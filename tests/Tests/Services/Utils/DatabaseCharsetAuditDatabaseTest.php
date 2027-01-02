@@ -27,7 +27,7 @@ final class DatabaseCharsetAuditDatabaseTest extends TestCase
         $this->tableName = 'charset_audit_test_' . bin2hex(random_bytes(6));
         $createTableSql = str_replace(
             '__TABLE_NAME__',
-            QueryUtils::escapeTableName($this->tableName),
+            $this->quotedTableName(),
             <<<'MYSQL'
                 CREATE TABLE __TABLE_NAME__ (
                     `id` int NOT NULL AUTO_INCREMENT,
@@ -44,7 +44,7 @@ final class DatabaseCharsetAuditDatabaseTest extends TestCase
         try {
             if (isset($this->tableName)) {
                 QueryUtils::sqlStatementThrowException(
-                    'DROP TABLE IF EXISTS ' . QueryUtils::escapeTableName($this->tableName)
+                    'DROP TABLE IF EXISTS ' . $this->quotedTableName()
                 );
             }
         } finally {
@@ -58,5 +58,10 @@ final class DatabaseCharsetAuditDatabaseTest extends TestCase
 
         self::assertArrayHasKey('latin1', $tablesByCharacterSet);
         self::assertContains($this->tableName, $tablesByCharacterSet['latin1']);
+    }
+
+    private function quotedTableName(): string
+    {
+        return '`' . $this->tableName . '`';
     }
 }

@@ -31,13 +31,21 @@ final class DatabaseCharsetAudit
                 c.CHARACTER_SET_NAME
             FROM information_schema.TABLES AS t
             LEFT JOIN information_schema.COLUMNS AS c
-                ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
-                AND c.TABLE_NAME = t.TABLE_NAME
-            WHERE t.TABLE_SCHEMA = DATABASE()
+                ON
+                    c.TABLE_SCHEMA = t.TABLE_SCHEMA
+                    AND c.TABLE_NAME = t.TABLE_NAME
+            WHERE
+                t.TABLE_SCHEMA = DATABASE()
                 AND t.TABLE_TYPE = 'BASE TABLE'
                 AND (
-                    (t.TABLE_COLLATION IS NOT NULL AND LEFT(t.TABLE_COLLATION, 7) <> 'utf8mb4')
-                    OR (c.CHARACTER_SET_NAME IS NOT NULL AND c.CHARACTER_SET_NAME <> 'utf8mb4')
+                    (
+                        t.TABLE_COLLATION IS NOT NULL
+                        AND LEFT(t.TABLE_COLLATION, 7) <> 'utf8mb4'
+                    )
+                    OR (
+                        c.CHARACTER_SET_NAME IS NOT NULL
+                        AND c.CHARACTER_SET_NAME <> 'utf8mb4'
+                    )
                 )
             ORDER BY t.TABLE_NAME, c.CHARACTER_SET_NAME
             SQL);
