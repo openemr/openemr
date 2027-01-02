@@ -33,10 +33,12 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Procedure\PatientMatchFormKey;
+use OpenEMR\Services\Procedure\PatientMatchTokenStore;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -77,6 +79,46 @@ if (!empty($_POST['form_xmit'])) {
 
         sqlStatement("UPDATE procedure_order SET date_transmitted = NOW() WHERE procedure_order_id = ?", [$formid]);
     }
+}
+
+// Process incoming results and register the patient match tokens before any
+// output: registering reopens the read-and-close session, which PHP refuses once
+// headers have been sent.
+$pollErrmsg = null;
+$info = ['select' => []];
+// We skip match/delete processing if this is just a refresh, because that
+// might be a nasty surprise.
+if (empty($_POST['form_external_refresh'])) {
+    // Get patient matching selections from this form if there are any.
+    if (!empty($_POST['select']) && is_array($_POST['select'])) {
+        foreach ($_POST['select'] as $selkey => $selval) {
+            $matchkey = PatientMatchFormKey::decode((string) $selkey);
+            if ($matchkey !== null) {
+                $info['select'][$matchkey] = $selval;
+            }
+        }
+    }
+    // Get file delete requests from this form if there are any.
+    if (!empty($_POST['delete']) && is_array($_POST['delete'])) {
+        foreach ($_POST['delete'] as $delkey => $dummy) {
+            $info[$delkey] = ['delete' => true];
+        }
+    }
+}
+
+// is this a manual run
+if (isset($_REQUEST['form_manual'])) {
+    $info['orphaned_order'] = "R";
+}
+// Attempt to post any incoming results.
+if (!empty($_REQUEST['form_process_labs']) || (!empty($info['orphaned_order']) && $info['orphaned_order'] == "R")) {
+    $pollErrmsg = poll_hl7_results($info, $processing_lab);
+}
+
+$matchTokens = [];
+if (!empty($info['match']) && is_array($info['match'])) {
+    $matchKeys = array_map(strval(...), array_keys($info['match']));
+    $matchTokens = PatientMatchTokenStore::registerMany(SessionWrapperFactory::getInstance()->getActiveSession(), $matchKeys);
 }
 ?>
 <!DOCTYPE html>
@@ -134,13 +176,13 @@ function openResults(orderid) {
 }
 
 // Invokes the patient matching dialog.
-// args is a JSON-encoded array of patient attributes.
+// token is an opaque server-side reference to the pending match key in the session.
 // The dialog script will directly insert the selected pid value, or 0,
-// into the value of the form field named "[select][$key]".
+// into the value of the form field named "select[<encoded key>]".
 //
-function openPtMatch(args) {
+function openPtMatch(token) {
     top.restoreSession();
-    dlgopen('patient_match_dialog.php?key=' + encodeURIComponent(args), '_blank', 850, 400, '', dlgtitle);
+    dlgopen('patient_match_dialog.php?token=' + encodeURIComponent(token), '_blank', 850, 400, '', dlgtitle);
 }
 
 function openPatient(pid) {
@@ -231,34 +273,8 @@ function doWait(e){
     <?php } ?>
 
     <?php
-    $info = ['select' => []];
-    // We skip match/delete processing if this is just a refresh, because that
-    // might be a nasty surprise.
-    if (empty($_POST['form_external_refresh'])) {
-        // Get patient matching selections from this form if there are any.
-        if (!empty($_POST['select']) && is_array($_POST['select'])) {
-            foreach ($_POST['select'] as $selkey => $selval) {
-                $matchkey = PatientMatchFormKey::decode((string) $selkey);
-                if ($matchkey !== null) {
-                    $info['select'][$matchkey] = $selval;
-                }
-            }
-        }
-        // Get file delete requests from this form if there are any.
-        if (!empty($_POST['delete']) && is_array($_POST['delete'])) {
-            foreach ($_POST['delete'] as $delkey => $dummy) {
-                $info[$delkey] = ['delete' => true];
-            }
-        }
-    }
-
-    // is this a manual run
-    if (isset($_REQUEST['form_manual'])) {
-        $info['orphaned_order'] = "R";
-    }
-    // Attempt to post any incoming results.
-    if (!empty($_REQUEST['form_process_labs']) || (!empty($info['orphaned_order']) && $info['orphaned_order'] == "R")) {
-        $errmsg = poll_hl7_results($info, $processing_lab);
+    if ($pollErrmsg !== null) {
+        $errmsg = $pollErrmsg;
     }
 
     // Display a row for each required patient matching decision or message.
@@ -268,13 +284,14 @@ function doWait(e){
     $orphan_orders = false;
 
     // Generate HTML to request patient matching.
-    if (!empty($info['match']) && is_array($info['match'])) {
+    if ($matchTokens !== [] && is_array($info['match'])) {
         foreach ($info['match'] as $matchkey => $matchval) {
             $matchreqs = true;
+            $matchToken = $matchTokens[$matchkey];
             $s .= " <tr class='detail'>\n";
             $s .= "  <td>&nbsp;</td>\n";
             $s .= "  <td>&nbsp;</td>\n";
-            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
+            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchToken) . ")'>";
             try {
                 $decoded = Json::decode($matchkey);
             } catch (\JsonException) {

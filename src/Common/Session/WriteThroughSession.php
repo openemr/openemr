@@ -47,11 +47,39 @@ class WriteThroughSession extends Session
         if ($storage !== null) {
             $storage->reopenForWriting();
             parent::set($name, $value);
-            $this->save();
+            $storage->finishWriting();
             return;
         }
 
         parent::set($name, $value);
+    }
+
+    /**
+     * Atomically read, transform, and store an attribute under the session
+     * write lock when backed by ReadAndCloseNativeSessionStorage.
+     *
+     * @param callable(mixed): mixed $updater
+     */
+    public function update(string $name, callable $updater): mixed
+    {
+        if (!$this->isStarted()) {
+            $this->start();
+        }
+        $storage = $this->getStorageNeedingReopen();
+        if ($storage !== null) {
+            $storage->reopenForWriting();
+            try {
+                $updated = $updater($this->get($name));
+                parent::set($name, $updated);
+                return $updated;
+            } finally {
+                $storage->finishWriting();
+            }
+        }
+
+        $updated = $updater($this->get($name));
+        parent::set($name, $updated);
+        return $updated;
     }
 
     public function remove(string $name): mixed
@@ -60,7 +88,7 @@ class WriteThroughSession extends Session
         if ($storage !== null) {
             $storage->reopenForWriting();
             $result = parent::remove($name);
-            $this->save();
+            $storage->finishWriting();
             return $result;
         }
 
@@ -77,7 +105,7 @@ class WriteThroughSession extends Session
         if ($storage !== null) {
             $storage->reopenForWriting();
             $result = parent::migrate($destroy, $lifetime);
-            $this->save();
+            $storage->finishWriting();
             return $result;
         }
 
@@ -90,7 +118,7 @@ class WriteThroughSession extends Session
         if ($storage !== null) {
             $storage->reopenForWriting();
             parent::clear();
-            $this->save();
+            $storage->finishWriting();
             return;
         }
 

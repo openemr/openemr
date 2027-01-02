@@ -157,6 +157,26 @@ class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
      *     would trigger Symfony's NativeSessionStorage::getBag() auto-start,
      *     opening a full session with write lock held until PHP shutdown.
      */
+    /**
+     * Save changes written after reopenForWriting() and return to the
+     * read_and_close state without calling session_start() again.
+     *
+     * Leaving the in-memory bags marked started lets later reads succeed after
+     * headers are sent without re-running cookie validation or minting a new
+     * session ID, while marking sessionClosedByReadAndClose ensures the next
+     * write reopens the session under lock.
+     */
+    public function finishWriting(): void
+    {
+        $this->save();
+        if ($this->wasOriginallyReadAndClose) {
+            $this->started = true;
+            $this->closed = false;
+            $this->sessionClosedByReadAndClose = true;
+            $this->readAndClose = true;
+        }
+    }
+
     public function isClosedByReadAndClose(): bool
     {
         return $this->sessionClosedByReadAndClose

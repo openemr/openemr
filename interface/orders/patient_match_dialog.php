@@ -26,6 +26,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\Procedure\PatientMatchFormKey;
+use OpenEMR\Services\Procedure\PatientMatchTokenStore;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,14 +38,22 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     exit;
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
 try {
-    $form_key = CurrentRequest::get()->query->getString('key');
+    $matchToken = CurrentRequest::get()->query->getString('token');
 } catch (BadRequestException) {
-    // A client sent the key as an array, such as ?key[]=x.
-    (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match key'));
+    // A client sent the token as an array, such as ?token[]=x.
+    (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match token'));
 }
+$form_key = '';
 $args = [];
-if ($form_key !== '') {
+if ($matchToken !== '') {
+    $resolvedKey = PatientMatchTokenStore::resolve($session, $matchToken);
+    if ($resolvedKey === null) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match token'));
+    }
+    $form_key = $resolvedKey;
     try {
         $decoded = Json::decode($form_key);
     } catch (\JsonException) {
@@ -59,7 +68,6 @@ $argLname = $args['lname'] ?? '';
 $form_lname = is_string($argLname) ? $argLname : '';
 $argDOB = $args['DOB'] ?? '';
 $form_DOB = is_string($argDOB) ? $argDOB : '';
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <!DOCTYPE html>
 <html>
