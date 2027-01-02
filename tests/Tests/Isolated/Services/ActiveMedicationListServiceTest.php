@@ -942,6 +942,51 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('Lisinopril', $merged[0]['title']);
     }
 
+    public function testKeepsBothStrengthsWhenTheIssueLinkIsStale(): void
+    {
+        // The 5 mg prescription rewrote the issue created for the 2 mg one,
+        // and the issue kept its link to the 2 mg prescription.
+        $issues = [[
+            'title' => 'Warfarin',
+            'drug_dosage_instructions' => "5mg\t\t1 in tablet daily",
+            'begdate' => '2026-01-10',
+            'enddate' => null,
+            'comments' => '',
+            'prescription_id' => 7,
+        ]];
+        $prescriptions = [
+            [
+                'prescription_id' => 7,
+                'drug' => 'Warfarin',
+                'dosage' => '1',
+                'form_title' => 'tablet',
+                'interval_title' => 'daily',
+                'size' => '2',
+                'unit_title' => 'mg',
+                'start_date' => '2026-01-10',
+                'end_date' => null,
+                'note' => '',
+            ],
+            [
+                'prescription_id' => 8,
+                'drug' => 'Warfarin',
+                'dosage' => '1',
+                'form_title' => 'tablet',
+                'interval_title' => 'daily',
+                'size' => '5',
+                'unit_title' => 'mg',
+                'start_date' => '2026-01-10',
+                'end_date' => null,
+                'note' => '',
+            ],
+        ];
+
+        $merged = ActiveMedicationListService::merge($issues, $prescriptions);
+        $doses = array_map(static fn (array $row): string => $row['dose'], $merged);
+        $this->assertContains('1 tablet daily 2 mg', $doses);
+        $this->assertNotContains('1 tablet daily 2 mg', array_slice($doses, 1), 'the 2 mg row appears once');
+    }
+
     public function testKeepsUnlinkedDifferentDosesSeparate(): void
     {
         $issues = [[

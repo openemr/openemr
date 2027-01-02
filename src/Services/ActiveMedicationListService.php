@@ -79,6 +79,7 @@ class ActiveMedicationListService extends BaseService
                 $rxId !== false
                 && isset($byPrescriptionId[$rxId])
                 && self::nameKey($out[$byPrescriptionId[$rxId]]['title']) === self::nameKey($title)
+                && self::linkedDoseMatches($out[$byPrescriptionId[$rxId]]['dose'], $row)
             ) {
                 $linkedIndex = $byPrescriptionId[$rxId];
                 $oldKey = self::rowKey($out[$linkedIndex]);
@@ -415,6 +416,33 @@ SQL,
             self::cell($row['interval_title'] ?? null),
             self::strength($row),
         ]);
+    }
+
+    /**
+     * Whether a linked issue still describes this prescription's dose.
+     *
+     * The prescription writer stores "<size><unit>\t\t<dosage>" on the
+     * issue it creates. A later prescription with the same drug name can
+     * overwrite that text while the issue keeps the first prescription's
+     * link, so the link alone does not prove the two rows are one regimen.
+     * Text without the writer's separator was edited by hand and has to
+     * match the prescription's dose line.
+     *
+     * @param array<mixed> $row
+     */
+    private static function linkedDoseMatches(string $issueDose, array $row): bool
+    {
+        $parts = explode("\t\t", $issueDose, 2);
+        if (count($parts) === 2) {
+            return self::compact($parts[0]) === self::compact(self::strength($row));
+        }
+
+        return self::compact($issueDose) === self::compact(self::prescriptionDose($row));
+    }
+
+    private static function compact(string $text): string
+    {
+        return mb_strtolower(Preg::replace('/\s+/u', '', $text), 'UTF-8');
     }
 
     /**
