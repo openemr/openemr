@@ -100,12 +100,12 @@ class X125010837I
         return '*' . $qualifier . '*' . $digits;
     }
 
-    public static function generateX12837I($pid, $encounter, $x12_partner, &$log, $ub04id)
+    public static function generateX12837I($pid, $encounter, $x12_partner, &$log, $ub04id, ?string $payerId = null)
     {
         $now = ServiceContainer::getClock()->now();
         $today = $now->getTimestamp();
         $out = '';
-        $claim = new Claim($pid, $encounter, $x12_partner);
+        $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
         $edicount = 0;
         // Qualify data array
         if (!empty($ub04id)) {

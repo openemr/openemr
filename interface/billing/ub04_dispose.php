@@ -172,14 +172,14 @@ function saveTemplate($encounter, $pid, $ub04id, $action = 'form'): void
     }
 }
 
-function buildTemplate(?string $pid = null, ?string $encounter = null, $htmlin = "", ?string $action = null, &$log = null)
+function buildTemplate(?string $pid = null, ?string $encounter = null, $htmlin = "", ?string $action = null, &$log = null, ?string $payerId = null)
 {
     global $srcdir, $isAuthorized;
 
     if (!$action) {
         $action = 'form';
     }
-    $ub04id = get_ub04_array($pid, $encounter, $log);
+    $ub04id = get_ub04_array($pid, $encounter, $log, $payerId);
 
     $ub04id = json_encode($ub04id);
 
@@ -242,7 +242,7 @@ function ub04Dispose($dispose = 'download', $htmlin = "", $filename = "ub04.pdf"
     return true;
 }
 
-function exist_ub04_claim($pid, $encounter, $flag = false)
+function exist_ub04_claim($pid, $encounter, $flag = false, ?string $payerId = null)
 {
     $sql = "SELECT * FROM claims WHERE patient_id = ? AND encounter_id = ? AND status > 0 AND status < 4 ";
     $sql .= "ORDER BY version DESC LIMIT 1";
@@ -251,6 +251,10 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
         $encounter
     ]);
     if ($row) {
+        $storedPayer = $row['payer_id'] ?? null;
+        if ($payerId !== null && is_scalar($storedPayer) && (string) $storedPayer !== '' && (string) $storedPayer !== '0' && (string) $storedPayer !== $payerId) {
+            return false;
+        }
         if (!empty($row['submitted_claim'])) {
             if ($flag === false) {
                 return $row['submitted_claim'];
@@ -264,17 +268,17 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
     return false;
 }
 
-function get_ub04_array($pid, $encounter, &$log = "")
+function get_ub04_array($pid, $encounter, &$log = "", ?string $payerId = null)
 {
 
-    $exist_ub04 = exist_ub04_claim($pid, $encounter);
+    $exist_ub04 = exist_ub04_claim($pid, $encounter, false, $payerId);
     if ($exist_ub04) {
         $log .= "*** Info: Using saved edited claim.";
         return json_decode((string) $exist_ub04, true);
     }
     $log .= "*** Generating UB04 Claim.";
     $today = time();
-    $claim = new Claim($pid, $encounter, false);
+    $claim = new Claim($pid, $encounter, false, $payerId);
 
     $ub04id = [];
     $ub04id[0] = [];
