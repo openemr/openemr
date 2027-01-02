@@ -129,7 +129,8 @@ function IMPPLAN_save_data(parameter) {
         pid           : $('#pid').val(),
         form_id       : $('#form_id').val(),
         encounter     : $('#encounter').val(),
-        uniqueID      : $('#uniqueID').val()
+        uniqueID      : $('#uniqueID').val(),
+        csrf_token_form : ($('input[name="csrf_token_form"]').first().val() || '')
     };
 }
 
