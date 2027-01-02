@@ -43,8 +43,9 @@ function appointmentReasonsSplit(text) {
  *                              translated wording; onChange(value): called when the value changes,
  *                              text still in the box included; onEnter(): Enter in an empty box;
  *                              onMenu(open): called before the menu opens and after it closes.
- *                              With it a click outside the field leaves the menu open: the
- *                              caller calls close()
+ *                              With it the caller makes room for the menu in the page, and a
+ *                              click outside the field leaves it open: the caller calls close().
+ *                              Without it the menu floats over the page
  */
 function setUpAppointmentReasons(root, options) {
     var doc = root.ownerDocument;
@@ -143,6 +144,7 @@ function setUpAppointmentReasons(root, options) {
             row.button.setAttribute('aria-pressed', picked ? 'true' : 'false');
             row.button.classList.toggle('appt-reasons-picked', picked);
         });
+        place(false); // the field may have grown or shrunk by a line
     };
     var focusTag = function (index) {
         var tag = tags.children[Math.min(index, tags.children.length - 1)];
@@ -283,6 +285,32 @@ function setUpAppointmentReasons(root, options) {
             open(false);
         }
     };
+    // Fits the floating menu in the window: below the field when the whole menu fits there, else on
+    // the side with more room. It stays on the side it opened on while reasons are picked.
+    var place = function (opening) {
+        if (options.onMenu || !menu || menu.hidden) {
+            return;
+        }
+        if (opening && box.scrollIntoView) {
+            box.scrollIntoView({block: 'nearest'}); // the field may be partly out of view
+        }
+        var margin = 8;
+        var list = menu.querySelector('.appt-reasons-list');
+        list.style.maxHeight = '';
+        var field = root.getBoundingClientRect();
+        var above = field.top - margin;
+        var below = doc.documentElement.clientHeight - field.bottom - margin;
+        if (opening) {
+            root.classList.toggle('appt-reasons-above', menu.offsetHeight > below && above > below);
+        }
+        var room = (root.classList.contains('appt-reasons-above') ? above : below) - (menu.offsetHeight - list.offsetHeight);
+        // Too little room even for a few rows: the page scrolls to the rest.
+        var usual = parseFloat(doc.defaultView.getComputedStyle(list).maxHeight) || Infinity;
+        list.style.maxHeight = room < usual ? Math.max(96, room) + 'px' : '';
+    };
+    var resized = function () {
+        place(true);
+    };
     var open = function (shown) {
         var turned = menu.hidden === shown;
         if (turned && shown && options.onMenu) {
@@ -291,17 +319,20 @@ function setUpAppointmentReasons(root, options) {
         menu.hidden = !shown;
         toggle.setAttribute('aria-expanded', shown ? 'true' : 'false');
         doc.removeEventListener('mousedown', outside);
+        doc.defaultView.removeEventListener('resize', resized);
         if (turned && !shown && options.onMenu) {
             options.onMenu(false);
         }
         if (shown) {
             if (!options.onMenu) {
                 doc.addEventListener('mousedown', outside);
+                doc.defaultView.addEventListener('resize', resized);
             }
             if (search) {
                 search.value = '';
             }
             filter();
+            place(true);
             (search || rows[0].button).focus();
         }
     };
@@ -323,6 +354,7 @@ function setUpAppointmentReasons(root, options) {
         toggle.setAttribute('aria-expanded', 'false');
         menu = make('div', 'appt-reasons-menu');
         menu.hidden = true;
+        root.classList.toggle('appt-reasons-floating', !options.onMenu);
         root.insertBefore(menu, error);
         if (grouped) {
             search = make('input', 'appt-reasons-search', menu);

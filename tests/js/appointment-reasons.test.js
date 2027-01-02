@@ -249,6 +249,53 @@ describe('menu', () => {
         expect(tags()).toEqual(['Fever']);
     });
 
+    // top and bottom: where the field is in a window 700 high; the menu is 300 high, 240 of it the list.
+    function layOut(top, bottom) {
+        const size = (element, name, value) => Object.defineProperty(element, name, { configurable: true, value });
+        root.getBoundingClientRect = () => ({ top, bottom });
+        size(document.documentElement, 'clientHeight', 700);
+        size(menu(), 'offsetHeight', 300);
+        const list = menu().querySelector('.appt-reasons-list');
+        size(list, 'offsetHeight', 240);
+        list.style.maxHeight = '';
+        return list;
+    }
+    afterEach(() => {
+        delete document.documentElement.clientHeight;
+    });
+
+    test.each([
+        ['below when it fits there', 100, 140, false, '492px'],
+        ['above when it only fits there', 400, 600, true, '332px'],
+        ['below and shorter when neither side fits it and below has more room', 200, 440, false, '192px']
+    ])('floats %s', (name, top, bottom, above, height) => {
+        setUp();
+        const list = layOut(top, bottom);
+        root.querySelector('.appt-reasons-toggle').click();
+        expect(root.classList.contains('appt-reasons-floating')).toBe(true);
+        expect(root.classList.contains('appt-reasons-above')).toBe(above);
+        expect(list.style.maxHeight).toBe(height); // no style sheet here to cap it lower
+    });
+
+    test('stays on its side while reasons are picked, and fits itself again when the window changes', () => {
+        setUp();
+        layOut(300, 340);
+        root.querySelector('.appt-reasons-toggle').click();
+        expect(root.classList.contains('appt-reasons-above')).toBe(false);
+        const list = layOut(350, 500);
+        choice('Fever').click();
+        expect(root.classList.contains('appt-reasons-above')).toBe(false);
+        expect(list.style.maxHeight).toBe('132px');
+        window.dispatchEvent(new Event('resize'));
+        expect(root.classList.contains('appt-reasons-above')).toBe(true);
+    });
+
+    test('takes its place in the page when the caller makes room for it', () => {
+        setUp({ onMenu: () => {} });
+        root.querySelector('.appt-reasons-toggle').click();
+        expect(root.classList.contains('appt-reasons-floating')).toBe(false);
+    });
+
     test('arrows move through the rows and Escape closes only the menu', () => {
         setUp({ choices: many(11) });
         const outer = jest.fn();

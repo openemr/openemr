@@ -116,6 +116,23 @@ $appt-reasons-choice-focus: inset 2px 0 0 $primary;
   padding: 0.25rem 0;
 }
 
+// Over the page rather than in it, so a dialog neither grows nor hides part of the menu.
+.appt-reasons-floating .appt-reasons-menu {
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 20%);
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 1000;
+}
+
+.appt-reasons-above .appt-reasons-menu {
+  bottom: 100%;
+  margin-bottom: 0.25rem;
+  margin-top: 0;
+  top: auto;
+}
+
 .appt-reasons-search {
   background-color: $white;
   border: $appt-reasons-border;
