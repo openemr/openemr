@@ -44,6 +44,9 @@ class DatabaseConnectionFactory
      */
     private const LEGACY_SESSION_SQL = "SET sql_mode = '' /*M!110602 , innodb_snapshot_isolation = OFF */";
 
+    /**
+     * @throws RuntimeException if a connection could not be established
+     */
     public static function createAdodb(
         DatabaseConnectionOptions $config,
         bool $persistent = false,
@@ -72,19 +75,24 @@ class DatabaseConnectionFactory
         }
 
         $conn->port = $config->port;
-        if ($persistent) {
-            $conn->PConnect(
+        $connected = $persistent
+            ? $conn->PConnect(
+                argHostname: $config->host,
+                argUsername: $config->user,
+                argPassword: $config->password,
+                argDatabaseName: $config->dbname,
+            )
+            : $conn->Connect(
                 argHostname: $config->host,
                 argUsername: $config->user,
                 argPassword: $config->password,
                 argDatabaseName: $config->dbname,
             );
-        } else {
-            $conn->Connect(
-                argHostname: $config->host,
-                argUsername: $config->user,
-                argPassword: $config->password,
-                argDatabaseName: $config->dbname,
+
+        if (!$connected) {
+            throw new RuntimeException(
+                sprintf('Could not connect to the database (%s)', $conn->ErrorMsg()),
+                $conn->ErrorNo(),
             );
         }
 
