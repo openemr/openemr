@@ -36,6 +36,7 @@ final class X125010837PTest extends TestCase
     private const ENC = 99990181;
     private const ENC_2 = 99990182;
     private const ENC_3 = 99990183;
+    private const ENC_4 = 99990184;
     private const PRIMARY = 99990281;
     private const SECONDARY = 99990282;
     private const FACILITY = 99990381;
@@ -150,7 +151,7 @@ final class X125010837PTest extends TestCase
         $this->assertSame(['HI', 'ABK:I10'], $this->elements($segments, 'HI')[0]);
     }
 
-    public function testDirectClaimsUseBillingProviderLoopsForFacilitiesABA(): void
+    public function testDirectClaimsUseBillingProviderLoopsForFacilitiesABBA(): void
     {
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO facility (id, name, street, city, state, postal_code, phone, attn, federal_ein, facility_npi, pos_code, " .
@@ -173,7 +174,7 @@ final class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
             "VALUES (?, ?, '2026-09-03', 'test', ?, ?, 1, 11)",
-            [self::PID, self::ENC_3, self::FACILITY, self::FACILITY]
+            [self::PID, self::ENC_3, self::FACILITY, self::FACILITY_2]
         );
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
@@ -181,6 +182,18 @@ final class X125010837PTest extends TestCase
             "VALUES (NOW(), 'ICD10', 'I10', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 0, 'Hypertension', '', ?), " .
             "(NOW(), 'CPT4', '99213', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 100.00, 'Office visit', 'ICD10|I10:', ?)",
             [self::PID, self::ENC_3, self::PRIMARY, self::PID, self::ENC_3, self::PRIMARY]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
+            "VALUES (?, ?, '2026-09-04', 'test', ?, ?, 1, 11)",
+            [self::PID, self::ENC_4, self::FACILITY, self::FACILITY]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
+            "activity, billed, units, fee, code_text, justify, payer_id) " .
+            "VALUES (NOW(), 'ICD10', 'I10', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 0, 'Hypertension', '', ?), " .
+            "(NOW(), 'CPT4', '99213', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 100.00, 'Office visit', 'ICD10|I10:', ?)",
+            [self::PID, self::ENC_4, self::PRIMARY, self::PID, self::ENC_4, self::PRIMARY]
         );
 
         $globals = OEGlobalsBag::getInstance();
@@ -201,6 +214,11 @@ final class X125010837PTest extends TestCase
                 ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
                 'validate'
             ),
+            new BillingClaim(
+                self::PID . '-' . self::ENC_4,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
         ];
         $generator = new class('validate') extends GeneratorX12Direct {
             public function processClaim(BillingClaim $claim): string
@@ -215,7 +233,8 @@ final class X125010837PTest extends TestCase
             $generator->setup(['claims' => $claims]);
             $generator->processClaim($claims[0]);
             $generator->processClaim($claims[1]);
-            $batch = $generator->processClaim($claims[2]);
+            $generator->processClaim($claims[2]);
+            $batch = $generator->processClaim($claims[3]);
         } finally {
             $globals->set('gen_x12_based_on_ins_co', $previousDirectMode);
         }
@@ -229,8 +248,9 @@ final class X125010837PTest extends TestCase
         $this->assertSame(['HL', '2', '1', '22', '0'], $this->elements($segments, 'HL')[1]);
         $this->assertSame(['HL', '3', '', '20', '1'], $this->elements($segments, 'HL')[2]);
         $this->assertSame(['HL', '4', '3', '22', '0'], $this->elements($segments, 'HL')[3]);
-        $this->assertSame(['HL', '5', '', '20', '1'], $this->elements($segments, 'HL')[4]);
-        $this->assertSame(['HL', '6', '5', '22', '0'], $this->elements($segments, 'HL')[5]);
+        $this->assertSame(['HL', '5', '3', '22', '0'], $this->elements($segments, 'HL')[4]);
+        $this->assertSame(['HL', '6', '', '20', '1'], $this->elements($segments, 'HL')[5]);
+        $this->assertSame(['HL', '7', '6', '22', '0'], $this->elements($segments, 'HL')[6]);
         $this->assertCount(3, array_filter($segments, static fn(string $segment): bool => str_starts_with($segment, 'NM1*85*')));
         $this->assertContains('NM1*85*2*SECOND BILLING ENTITY*****XX*1679576722', $segments);
         $this->assertContains('N4*SECOND CITY*NY*10001', $segments);
