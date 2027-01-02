@@ -87,10 +87,7 @@ class FHIRProcedurePerformer extends FHIRBackboneElement implements \JsonSeriali
      */
     public $onBehalfOf;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Procedure.Performer';
+    private string $_fhirElementName = 'Procedure.Performer';
 
     /**
      * Distinguishes the type of involvement of the performer in the procedure. For example, surgeon, anaesthetist, endoscopist.

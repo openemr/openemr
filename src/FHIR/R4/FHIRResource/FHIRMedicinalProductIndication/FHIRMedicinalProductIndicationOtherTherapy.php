@@ -85,10 +85,7 @@ class FHIRMedicinalProductIndicationOtherTherapy extends FHIRBackboneElement imp
      */
     public $medicationReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIndication.OtherTherapy';
+    private string $_fhirElementName = 'MedicinalProductIndication.OtherTherapy';
 
     /**
      * The type of relationship between the medicinal product indication or contraindication and another therapy.

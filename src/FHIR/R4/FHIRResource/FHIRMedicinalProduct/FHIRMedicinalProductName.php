@@ -87,10 +87,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      */
     public $countryLanguage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct.Name';
+    private string $_fhirElementName = 'MedicinalProduct.Name';
 
     /**
      * The full product name.

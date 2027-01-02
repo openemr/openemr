@@ -93,10 +93,7 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      */
     public $source = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceReferenceInformation.Classification';
+    private string $_fhirElementName = 'SubstanceReferenceInformation.Classification';
 
     /**
      * Todo.

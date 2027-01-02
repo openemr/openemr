@@ -87,10 +87,7 @@ class FHIRTestReportOperation extends FHIRBackboneElement implements \JsonSerial
      */
     public $detail;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Operation';
+    private string $_fhirElementName = 'TestReport.Operation';
 
     /**
      * The result of this operation.

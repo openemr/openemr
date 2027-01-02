@@ -81,10 +81,7 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      */
     public $immediatePackaging;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPackaged.BatchIdentifier';
+    private string $_fhirElementName = 'MedicinalProductPackaged.BatchIdentifier';
 
     /**
      * A number appearing on the outer packaging of a specific batch.

@@ -81,10 +81,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      */
     public $variable = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Dependent';
+    private string $_fhirElementName = 'StructureMap.Dependent';
 
     /**
      * Name of a rule or group to apply.

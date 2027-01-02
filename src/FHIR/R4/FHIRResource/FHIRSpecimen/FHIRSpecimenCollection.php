@@ -119,10 +119,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      */
     public $fastingStatusDuration;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Specimen.Collection';
+    private string $_fhirElementName = 'Specimen.Collection';
 
     /**
      * Person who collected the specimen.

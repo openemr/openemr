@@ -75,10 +75,7 @@ class FHIRMedicationKnowledgeSchedule extends FHIRBackboneElement implements \Js
      */
     public $schedule;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Schedule';
+    private string $_fhirElementName = 'MedicationKnowledge.Schedule';
 
     /**
      * Specifies the specific drug schedule.

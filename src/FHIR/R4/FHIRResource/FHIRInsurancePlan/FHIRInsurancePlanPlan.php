@@ -105,10 +105,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      */
     public $specificCost = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.Plan';
+    private string $_fhirElementName = 'InsurancePlan.Plan';
 
     /**
      * Business identifiers assigned to this health insurance plan which remain constant as the resource is updated and propagates from server to server.

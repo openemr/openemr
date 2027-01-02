@@ -93,10 +93,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      */
     public $decimalPrecision;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ObservationDefinition.QuantitativeDetails';
+    private string $_fhirElementName = 'ObservationDefinition.QuantitativeDetails';
 
     /**
      * Customary unit used to report quantitative results of observations conforming to this ObservationDefinition.

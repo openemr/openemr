@@ -105,10 +105,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      */
     public $property = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Version';
+    private string $_fhirElementName = 'TerminologyCapabilities.Version';
 
     /**
      * For version-less code systems, there should be a single version with no identifier.

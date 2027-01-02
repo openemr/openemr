@@ -81,10 +81,7 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
      */
     public $assurance;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Person.Link';
+    private string $_fhirElementName = 'Person.Link';
 
     /**
      * The resource to which this actual person is associated.

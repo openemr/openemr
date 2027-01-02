@@ -91,10 +91,7 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      */
     public $priceComponent = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Invoice.LineItem';
+    private string $_fhirElementName = 'Invoice.LineItem';
 
     /**
      * Sequence in which the items appear on the invoice.

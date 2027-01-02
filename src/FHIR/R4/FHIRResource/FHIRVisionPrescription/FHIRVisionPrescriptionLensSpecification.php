@@ -153,10 +153,7 @@ class FHIRVisionPrescriptionLensSpecification extends FHIRBackboneElement implem
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VisionPrescription.LensSpecification';
+    private string $_fhirElementName = 'VisionPrescription.LensSpecification';
 
     /**
      * Identifies the type of vision correction product which is required for the patient.

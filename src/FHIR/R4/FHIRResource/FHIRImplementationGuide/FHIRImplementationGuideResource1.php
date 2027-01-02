@@ -91,10 +91,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      */
     public $relativePath;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Resource1';
+    private string $_fhirElementName = 'ImplementationGuide.Resource1';
 
     /**
      * Where this resource is found.

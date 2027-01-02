@@ -93,10 +93,7 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      */
     public $stratifier = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Measure.Group';
+    private string $_fhirElementName = 'Measure.Group';
 
     /**
      * Indicates a meaning for the group. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing groups to be correlated across measures.

@@ -123,10 +123,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      */
     public $administrationInstruction;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.EnteralFormula';
+    private string $_fhirElementName = 'NutritionOrder.EnteralFormula';
 
     /**
      * The type of enteral or infant formula such as an adult standard formula with fiber or a soy-based infant formula.

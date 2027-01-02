@@ -117,10 +117,7 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
      */
     public $representation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Structure';
+    private string $_fhirElementName = 'SubstanceSpecification.Structure';
 
     /**
      * Stereochemistry type.

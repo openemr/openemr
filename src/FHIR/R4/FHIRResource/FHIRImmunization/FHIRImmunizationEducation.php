@@ -93,10 +93,7 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      */
     public $presentationDate;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Immunization.Education';
+    private string $_fhirElementName = 'Immunization.Education';
 
     /**
      * Identifier of the material presented to the patient.

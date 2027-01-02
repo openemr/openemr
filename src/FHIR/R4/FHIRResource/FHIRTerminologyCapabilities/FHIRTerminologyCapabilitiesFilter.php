@@ -81,10 +81,7 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      */
     public $op = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Filter';
+    private string $_fhirElementName = 'TerminologyCapabilities.Filter';
 
     /**
      * Code of the property supported.

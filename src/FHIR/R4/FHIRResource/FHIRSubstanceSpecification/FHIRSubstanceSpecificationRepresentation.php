@@ -87,10 +87,7 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
      */
     public $attachment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Representation';
+    private string $_fhirElementName = 'SubstanceSpecification.Representation';
 
     /**
      * The type of structure (e.g. Full, Partial, Representative).

@@ -81,10 +81,7 @@ class FHIRImmunizationPerformer extends FHIRBackboneElement implements \JsonSeri
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Immunization.Performer';
+    private string $_fhirElementName = 'Immunization.Performer';
 
     /**
      * Describes the type of performance (e.g. ordering provider, administering provider, etc.).

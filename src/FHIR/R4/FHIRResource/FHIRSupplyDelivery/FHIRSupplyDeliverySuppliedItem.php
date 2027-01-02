@@ -85,10 +85,7 @@ class FHIRSupplyDeliverySuppliedItem extends FHIRBackboneElement implements \Jso
      */
     public $itemReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SupplyDelivery.SuppliedItem';
+    private string $_fhirElementName = 'SupplyDelivery.SuppliedItem';
 
     /**
      * The amount of supply that has been dispensed. Includes unit of measure.

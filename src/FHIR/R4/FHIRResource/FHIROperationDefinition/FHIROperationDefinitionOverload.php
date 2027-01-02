@@ -81,10 +81,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationDefinition.Overload';
+    private string $_fhirElementName = 'OperationDefinition.Overload';
 
     /**
      * Name of parameter to include in overload.

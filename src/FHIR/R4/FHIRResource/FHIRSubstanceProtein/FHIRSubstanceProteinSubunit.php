@@ -117,10 +117,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      */
     public $cTerminalModification;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceProtein.Subunit';
+    private string $_fhirElementName = 'SubstanceProtein.Subunit';
 
     /**
      * Index of primary sequences of amino acids linked through peptide bonds in order of decreasing length. Sequences of the same length will be ordered by molecular weight. Subunits that have identical sequences will be repeated and have sequential subscripts.

@@ -81,10 +81,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      */
     public $withdrawalPeriod = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPharmaceutical.TargetSpecies';
+    private string $_fhirElementName = 'MedicinalProductPharmaceutical.TargetSpecies';
 
     /**
      * Coded expression for the species.

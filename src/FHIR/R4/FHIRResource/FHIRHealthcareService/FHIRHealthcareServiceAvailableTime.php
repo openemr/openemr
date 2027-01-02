@@ -93,10 +93,7 @@ class FHIRHealthcareServiceAvailableTime extends FHIRBackboneElement implements 
      */
     public $availableEndTime;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HealthcareService.AvailableTime';
+    private string $_fhirElementName = 'HealthcareService.AvailableTime';
 
     /**
      * Indicates which days of the week are available between the start and end Times.

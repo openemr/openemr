@@ -111,10 +111,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      */
     public $pushTypeAvailable = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VerificationResult.PrimarySource';
+    private string $_fhirElementName = 'VerificationResult.PrimarySource';
 
     /**
      * Reference to the primary source.

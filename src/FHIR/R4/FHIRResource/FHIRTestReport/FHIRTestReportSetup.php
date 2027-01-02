@@ -75,10 +75,7 @@ class FHIRTestReportSetup extends FHIRBackboneElement implements \JsonSerializab
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Setup';
+    private string $_fhirElementName = 'TestReport.Setup';
 
     /**
      * Action would contain either an operation or an assertion.

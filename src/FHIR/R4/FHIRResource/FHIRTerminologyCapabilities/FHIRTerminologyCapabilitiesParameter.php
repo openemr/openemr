@@ -81,10 +81,7 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Parameter';
+    private string $_fhirElementName = 'TerminologyCapabilities.Parameter';
 
     /**
      * Expansion Parameter name.

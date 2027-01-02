@@ -183,10 +183,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      */
     public $participantEffectiveGroupMeasure;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchElementDefinition.Characteristic';
+    private string $_fhirElementName = 'ResearchElementDefinition.Characteristic';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

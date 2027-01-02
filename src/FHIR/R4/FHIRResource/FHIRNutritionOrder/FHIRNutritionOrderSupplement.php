@@ -99,10 +99,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      */
     public $instruction;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.Supplement';
+    private string $_fhirElementName = 'NutritionOrder.Supplement';
 
     /**
      * The kind of nutritional supplement product required such as a high protein or pediatric clear liquid supplement.

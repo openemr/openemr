@@ -93,10 +93,7 @@ class FHIRInsurancePlanContact extends FHIRBackboneElement implements \JsonSeria
      */
     public $address;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.Contact';
+    private string $_fhirElementName = 'InsurancePlan.Contact';
 
     /**
      * Indicates a purpose for which the contact can be reached.

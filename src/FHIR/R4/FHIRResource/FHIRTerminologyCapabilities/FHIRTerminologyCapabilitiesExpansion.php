@@ -99,10 +99,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      */
     public $textFilter;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Expansion';
+    private string $_fhirElementName = 'TerminologyCapabilities.Expansion';
 
     /**
      * Whether the server can return nested value sets.

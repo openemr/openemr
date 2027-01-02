@@ -126,10 +126,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      */
     public $source = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceReferenceInformation.Target';
+    private string $_fhirElementName = 'SubstanceReferenceInformation.Target';
 
     /**
      * Todo.

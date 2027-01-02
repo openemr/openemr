@@ -81,10 +81,7 @@ class FHIRHealthcareServiceNotAvailable extends FHIRBackboneElement implements \
      */
     public $during;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HealthcareService.NotAvailable';
+    private string $_fhirElementName = 'HealthcareService.NotAvailable';
 
     /**
      * The reason that can be presented to the user as to why this time is not available.

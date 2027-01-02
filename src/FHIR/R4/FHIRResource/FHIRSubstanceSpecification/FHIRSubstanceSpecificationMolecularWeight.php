@@ -87,10 +87,7 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.MolecularWeight';
+    private string $_fhirElementName = 'SubstanceSpecification.MolecularWeight';
 
     /**
      * The method by which the molecular weight was determined.

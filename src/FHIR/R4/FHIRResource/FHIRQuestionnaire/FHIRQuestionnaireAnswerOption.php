@@ -105,10 +105,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      */
     public $initialSelected;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Questionnaire.AnswerOption';
+    private string $_fhirElementName = 'Questionnaire.AnswerOption';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger

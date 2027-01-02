@@ -87,10 +87,7 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Test';
+    private string $_fhirElementName = 'TestReport.Test';
 
     /**
      * The name of this test used for tracking/logging purposes by test engines.

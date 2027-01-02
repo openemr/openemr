@@ -87,10 +87,7 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      */
     public $altitude;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Location.Position';
+    private string $_fhirElementName = 'Location.Position';
 
     /**
      * Longitude. The value domain and the interpretation are the same as for the text of the longitude element in KML (see notes below).

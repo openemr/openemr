@@ -81,10 +81,7 @@ class FHIRMessageDefinitionAllowedResponse extends FHIRBackboneElement implement
      */
     public $situation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageDefinition.AllowedResponse';
+    private string $_fhirElementName = 'MessageDefinition.AllowedResponse';
 
     /**
      * A reference to the message definition that must be adhered to by this supported response.

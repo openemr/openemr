@@ -117,10 +117,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      */
     public $sourceSignature;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VerificationResult.Attestation';
+    private string $_fhirElementName = 'VerificationResult.Attestation';
 
     /**
      * The individual or organization attesting to information.

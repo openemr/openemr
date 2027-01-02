@@ -94,10 +94,7 @@ class FHIRProductShelfLife extends FHIRBackboneElement implements \JsonSerializa
      */
     public $specialPrecautionsForStorage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ProductShelfLife';
+    private string $_fhirElementName = 'ProductShelfLife';
 
     /**
      * Unique identifier for the packaged Medicinal Product.

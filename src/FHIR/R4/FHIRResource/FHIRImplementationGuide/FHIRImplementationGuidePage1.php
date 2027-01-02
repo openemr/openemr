@@ -87,10 +87,7 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      */
     public $anchor = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Page1';
+    private string $_fhirElementName = 'ImplementationGuide.Page1';
 
     /**
      * Relative path to the page.

@@ -75,10 +75,7 @@ class FHIRStructureDefinitionSnapshot extends FHIRBackboneElement implements \Js
      */
     public $element = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureDefinition.Snapshot';
+    private string $_fhirElementName = 'StructureDefinition.Snapshot';
 
     /**
      * Captures constraints on each element within the resource.

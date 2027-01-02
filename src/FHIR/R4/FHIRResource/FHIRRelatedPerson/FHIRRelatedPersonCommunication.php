@@ -81,10 +81,7 @@ class FHIRRelatedPersonCommunication extends FHIRBackboneElement implements \Jso
      */
     public $preferred;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RelatedPerson.Communication';
+    private string $_fhirElementName = 'RelatedPerson.Communication';
 
     /**
      * The ISO-639-1 alpha 2 code in lower case for the language, optionally followed by a hyphen and the ISO-3166-1 alpha 2 code for the region in upper case; e.g. "en" for English, or "en-US" for American English versus "en-EN" for England English.

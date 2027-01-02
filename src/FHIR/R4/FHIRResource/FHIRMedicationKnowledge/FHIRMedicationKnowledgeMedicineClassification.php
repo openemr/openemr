@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      */
     public $classification = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.MedicineClassification';
+    private string $_fhirElementName = 'MedicationKnowledge.MedicineClassification';
 
     /**
      * The type of category for the medication (for example, therapeutic classification, therapeutic sub-classification).

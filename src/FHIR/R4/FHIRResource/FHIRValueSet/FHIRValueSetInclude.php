@@ -99,10 +99,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      */
     public $valueSet = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Include';
+    private string $_fhirElementName = 'ValueSet.Include';
 
     /**
      * An absolute URI which is the code system from which the selected codes come from.

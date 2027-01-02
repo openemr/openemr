@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeRelatedMedicationKnowledge extends FHIRBackboneElem
      */
     public $reference = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.RelatedMedicationKnowledge';
+    private string $_fhirElementName = 'MedicationKnowledge.RelatedMedicationKnowledge';
 
     /**
      * The category of the associated medication knowledge reference.

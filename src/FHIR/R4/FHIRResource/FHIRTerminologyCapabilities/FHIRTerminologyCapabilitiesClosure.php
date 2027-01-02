@@ -75,10 +75,7 @@ class FHIRTerminologyCapabilitiesClosure extends FHIRBackboneElement implements 
      */
     public $translation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Closure';
+    private string $_fhirElementName = 'TerminologyCapabilities.Closure';
 
     /**
      * If cross-system closure is supported.

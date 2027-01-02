@@ -105,10 +105,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      */
     public $instruction;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.OralDiet';
+    private string $_fhirElementName = 'NutritionOrder.OralDiet';
 
     /**
      * The kind of diet or dietary restriction such as fiber restricted diet or diabetic diet.

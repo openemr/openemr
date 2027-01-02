@@ -93,10 +93,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      */
     public $closingTime;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Location.HoursOfOperation';
+    private string $_fhirElementName = 'Location.HoursOfOperation';
 
     /**
      * Indicates which days of the week are available between the start and end Times.

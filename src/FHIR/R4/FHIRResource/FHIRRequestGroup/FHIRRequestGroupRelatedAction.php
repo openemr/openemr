@@ -91,10 +91,7 @@ class FHIRRequestGroupRelatedAction extends FHIRBackboneElement implements \Json
      */
     public $offsetRange;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestGroup.RelatedAction';
+    private string $_fhirElementName = 'RequestGroup.RelatedAction';
 
     /**
      * The element id of the action this is related to.

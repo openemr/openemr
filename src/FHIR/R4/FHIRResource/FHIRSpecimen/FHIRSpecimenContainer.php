@@ -109,10 +109,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      */
     public $additiveReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Specimen.Container';
+    private string $_fhirElementName = 'Specimen.Container';
 
     /**
      * Id for container. There may be multiple; a manufacturer's bar code, lab assigned identifier, etc. The container ID may differ from the specimen id in some circumstances.

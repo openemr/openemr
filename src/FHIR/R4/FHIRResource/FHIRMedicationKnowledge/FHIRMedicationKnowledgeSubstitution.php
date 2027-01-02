@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      */
     public $allowed;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Substitution';
+    private string $_fhirElementName = 'MedicationKnowledge.Substitution';
 
     /**
      * Specifies the type of substitution allowed.

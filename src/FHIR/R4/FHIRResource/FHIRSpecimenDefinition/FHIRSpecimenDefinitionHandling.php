@@ -93,10 +93,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      */
     public $instruction;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenDefinition.Handling';
+    private string $_fhirElementName = 'SpecimenDefinition.Handling';
 
     /**
      * It qualifies the interval of temperature, which characterizes an occurrence of handling. Conditions that are not related to temperature may be handled in the instruction element.

@@ -115,10 +115,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      */
     public $amountString;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Moiety';
+    private string $_fhirElementName = 'SubstanceSpecification.Moiety';
 
     /**
      * Role that the moiety is playing.

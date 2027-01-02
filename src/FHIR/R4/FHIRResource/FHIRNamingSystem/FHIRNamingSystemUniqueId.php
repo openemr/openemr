@@ -99,10 +99,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NamingSystem.UniqueId';
+    private string $_fhirElementName = 'NamingSystem.UniqueId';
 
     /**
      * Identifies the unique identifier scheme used for this particular identifier.

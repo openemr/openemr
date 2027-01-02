@@ -81,10 +81,7 @@ class FHIRMeasureReportStratifier extends FHIRBackboneElement implements \JsonSe
      */
     public $stratum = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport.Stratifier';
+    private string $_fhirElementName = 'MeasureReport.Stratifier';
 
     /**
      * The meaning of this stratifier, as defined in the measure definition.

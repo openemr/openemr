@@ -111,10 +111,7 @@ class FHIRPatientContact extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Patient.Contact';
+    private string $_fhirElementName = 'Patient.Contact';
 
     /**
      * The nature of the relationship between the patient and the contact person.

@@ -111,10 +111,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      */
     public $targetSpecies = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPharmaceutical.RouteOfAdministration';
+    private string $_fhirElementName = 'MedicinalProductPharmaceutical.RouteOfAdministration';
 
     /**
      * Coded expression for the route.

@@ -81,10 +81,7 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Patient.Link';
+    private string $_fhirElementName = 'Patient.Link';
 
     /**
      * The other patient resource that the link refers to.

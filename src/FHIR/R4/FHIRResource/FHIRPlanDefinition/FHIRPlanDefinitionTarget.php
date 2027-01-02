@@ -96,10 +96,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      */
     public $due;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.Target';
+    private string $_fhirElementName = 'PlanDefinition.Target';
 
     /**
      * The parameter whose value is to be tracked, e.g. body weight, blood pressure, or hemoglobin A1c level.

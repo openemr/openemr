@@ -81,10 +81,7 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HealthcareService.Eligibility';
+    private string $_fhirElementName = 'HealthcareService.Eligibility';
 
     /**
      * Coded value for the eligibility.

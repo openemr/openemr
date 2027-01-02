@@ -129,10 +129,7 @@ class FHIRQuestionnaireInitial extends FHIRBackboneElement implements \JsonSeria
      */
     public $valueReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Questionnaire.Initial';
+    private string $_fhirElementName = 'Questionnaire.Initial';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean

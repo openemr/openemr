@@ -103,10 +103,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      */
     public $referenceRange;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceAmount';
+    private string $_fhirElementName = 'SubstanceAmount';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity

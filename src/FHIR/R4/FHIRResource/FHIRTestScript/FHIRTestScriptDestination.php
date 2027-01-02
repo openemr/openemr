@@ -81,10 +81,7 @@ class FHIRTestScriptDestination extends FHIRBackboneElement implements \JsonSeri
      */
     public $profile;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Destination';
+    private string $_fhirElementName = 'TestScript.Destination';
 
     /**
      * Abstract name given to a destination server in this test script.  The name is provided as a number starting at 1.

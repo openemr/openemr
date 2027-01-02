@@ -87,10 +87,7 @@ class FHIRMessageHeaderResponse extends FHIRBackboneElement implements \JsonSeri
      */
     public $details;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageHeader.Response';
+    private string $_fhirElementName = 'MessageHeader.Response';
 
     /**
      * The MessageHeader.id of the message to which this message is a response.

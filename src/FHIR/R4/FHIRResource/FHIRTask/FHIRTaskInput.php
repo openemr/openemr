@@ -320,10 +320,7 @@ class FHIRTaskInput extends FHIRBackboneElement implements \JsonSerializable
      */
     public $valueDosage;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Task.Input';
+    private string $_fhirElementName = 'Task.Input';
 
     /**
      * A code or description indicating how the input is intended to be used as part of the task execution.

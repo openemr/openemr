@@ -121,10 +121,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      */
     public $preparation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenDefinition.Container';
+    private string $_fhirElementName = 'SpecimenDefinition.Container';
 
     /**
      * The type of material of the container.

@@ -35,8 +35,7 @@ class PHPFHIRResponseParser
      */
     public static $sxeArgs;
 
-    /** @var PHPFHIRParserMap */
-    private $_parserMap;
+    private PHPFHIRParserMap $_parserMap;
 
     /**
      * Constructor

@@ -99,10 +99,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      */
     public $validityPeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductAuthorization.JurisdictionalAuthorization';
+    private string $_fhirElementName = 'MedicinalProductAuthorization.JurisdictionalAuthorization';
 
     /**
      * The assigned number for the marketing authorization.

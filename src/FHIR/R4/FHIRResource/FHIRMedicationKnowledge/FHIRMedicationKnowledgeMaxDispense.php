@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeMaxDispense extends FHIRBackboneElement implements 
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.MaxDispense';
+    private string $_fhirElementName = 'MedicationKnowledge.MaxDispense';
 
     /**
      * The maximum number of units of the medication that can be dispensed.

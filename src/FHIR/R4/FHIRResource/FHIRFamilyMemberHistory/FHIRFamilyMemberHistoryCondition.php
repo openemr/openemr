@@ -113,10 +113,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FamilyMemberHistory.Condition';
+    private string $_fhirElementName = 'FamilyMemberHistory.Condition';
 
     /**
      * The actual condition specified. Could be a coded condition (like MI or Diabetes) or a less specific string like 'cancer' depending on how much is known about the condition and the capabilities of the creating system.

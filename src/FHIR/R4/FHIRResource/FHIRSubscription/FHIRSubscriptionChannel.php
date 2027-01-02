@@ -93,10 +93,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      */
     public $header = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Subscription.Channel';
+    private string $_fhirElementName = 'Subscription.Channel';
 
     /**
      * The type of channel to send notifications on.

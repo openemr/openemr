@@ -81,10 +81,7 @@ class FHIRRequestGroupCondition extends FHIRBackboneElement implements \JsonSeri
      */
     public $expression;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestGroup.Condition';
+    private string $_fhirElementName = 'RequestGroup.Condition';
 
     /**
      * The kind of condition.

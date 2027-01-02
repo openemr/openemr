@@ -93,10 +93,7 @@ class FHIRMeasureStratifier extends FHIRBackboneElement implements \JsonSerializ
      */
     public $component = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Measure.Stratifier';
+    private string $_fhirElementName = 'Measure.Stratifier';
 
     /**
      * Indicates a meaning for the stratifier. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing stratifiers to be correlated across measures.

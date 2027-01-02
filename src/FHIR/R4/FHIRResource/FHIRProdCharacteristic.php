@@ -136,10 +136,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      */
     public $scoring;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ProdCharacteristic';
+    private string $_fhirElementName = 'ProdCharacteristic';
 
     /**
      * Where applicable, the height can be specified using a numerical value and its unit of measurement The unit of measurement shall be specified in accordance with ISO 11240 and the resulting terminology The symbol and the symbol identifier shall be used.

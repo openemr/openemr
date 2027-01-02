@@ -320,10 +320,7 @@ class FHIRTaskOutput extends FHIRBackboneElement implements \JsonSerializable
      */
     public $valueDosage;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Task.Output';
+    private string $_fhirElementName = 'Task.Output';
 
     /**
      * The name of the Output parameter.

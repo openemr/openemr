@@ -81,10 +81,7 @@ class FHIRExplanationOfBenefitTotal extends FHIRBackboneElement implements \Json
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Total';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Total';
 
     /**
      * A code to indicate the information type of this adjudication record. Information types may include: the value submitted, maximum values or percentages allowed or payable under the plan, amounts that the patient is responsible for in aggregate or pertaining to this item, amounts paid by other coverages, and the benefit payable for this item.

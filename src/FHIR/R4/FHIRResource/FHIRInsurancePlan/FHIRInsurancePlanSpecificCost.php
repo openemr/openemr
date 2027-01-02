@@ -81,10 +81,7 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
      */
     public $benefit = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.SpecificCost';
+    private string $_fhirElementName = 'InsurancePlan.SpecificCost';
 
     /**
      * General category of benefit (Medical; Dental; Vision; Drug; Mental Health; Substance Abuse; Hospice, Home Health).

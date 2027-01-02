@@ -87,10 +87,7 @@ class FHIRSubstancePolymerStructuralRepresentation extends FHIRBackboneElement i
      */
     public $attachment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.StructuralRepresentation';
+    private string $_fhirElementName = 'SubstancePolymer.StructuralRepresentation';
 
     /**
      * Todo.

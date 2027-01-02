@@ -93,10 +93,7 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
      */
     public $stratifier = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport.Group';
+    private string $_fhirElementName = 'MeasureReport.Group';
 
     /**
      * The meaning of the population group as defined in the measure definition.

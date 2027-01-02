@@ -99,10 +99,7 @@ class FHIRMedicinalProductIngredientReferenceStrength extends FHIRBackboneElemen
      */
     public $country = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIngredient.ReferenceStrength';
+    private string $_fhirElementName = 'MedicinalProductIngredient.ReferenceStrength';
 
     /**
      * Relevant reference substance.

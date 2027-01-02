@@ -91,10 +91,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      */
     public $rateRatio;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.Administration';
+    private string $_fhirElementName = 'NutritionOrder.Administration';
 
     /**
      * The time period and frequency at which the enteral formula should be delivered to the patient.

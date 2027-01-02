@@ -87,10 +87,7 @@ class FHIRProvenanceEntity extends FHIRBackboneElement implements \JsonSerializa
      */
     public $agent = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Provenance.Entity';
+    private string $_fhirElementName = 'Provenance.Entity';
 
     /**
      * How the entity was used during the activity.

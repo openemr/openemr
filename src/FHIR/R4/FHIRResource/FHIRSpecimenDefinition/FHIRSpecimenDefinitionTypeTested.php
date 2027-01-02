@@ -117,10 +117,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      */
     public $handling = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenDefinition.TypeTested';
+    private string $_fhirElementName = 'SpecimenDefinition.TypeTested';
 
     /**
      * Primary of secondary specimen.

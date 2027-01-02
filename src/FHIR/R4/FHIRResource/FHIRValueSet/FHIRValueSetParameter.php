@@ -110,10 +110,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      */
     public $valueDateTime;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Parameter';
+    private string $_fhirElementName = 'ValueSet.Parameter';
 
     /**
      * Name of the input parameter to the $expand operation; may be a server-assigned name for additional default or other server-supplied parameters used to control the expansion process.

@@ -87,10 +87,7 @@ class FHIRExplanationOfBenefitInsurance extends FHIRBackboneElement implements \
      */
     public $preAuthRef = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Insurance';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Insurance';
 
     /**
      * A flag to indicate that this Coverage is to be used for adjudication of this claim when set to true.

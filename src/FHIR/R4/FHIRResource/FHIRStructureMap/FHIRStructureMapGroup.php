@@ -105,10 +105,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      */
     public $rule = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Group';
+    private string $_fhirElementName = 'StructureMap.Group';
 
     /**
      * A unique name for the group for the convenience of human readers.

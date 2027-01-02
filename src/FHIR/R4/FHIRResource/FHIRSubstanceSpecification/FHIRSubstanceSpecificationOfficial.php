@@ -87,10 +87,7 @@ class FHIRSubstanceSpecificationOfficial extends FHIRBackboneElement implements 
      */
     public $date;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Official';
+    private string $_fhirElementName = 'SubstanceSpecification.Official';
 
     /**
      * Which authority uses this official name.

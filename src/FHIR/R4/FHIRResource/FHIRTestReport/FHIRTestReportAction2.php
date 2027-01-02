@@ -75,10 +75,7 @@ class FHIRTestReportAction2 extends FHIRBackboneElement implements \JsonSerializ
      */
     public $operation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Action2';
+    private string $_fhirElementName = 'TestReport.Action2';
 
     /**
      * An operation would involve a REST request to a server.

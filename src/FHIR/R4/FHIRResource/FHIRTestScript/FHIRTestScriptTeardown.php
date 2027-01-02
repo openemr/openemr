@@ -75,10 +75,7 @@ class FHIRTestScriptTeardown extends FHIRBackboneElement implements \JsonSeriali
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Teardown';
+    private string $_fhirElementName = 'TestScript.Teardown';
 
     /**
      * The teardown action will only contain an operation.

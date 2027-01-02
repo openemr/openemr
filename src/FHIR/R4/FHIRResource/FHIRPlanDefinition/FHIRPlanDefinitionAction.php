@@ -263,10 +263,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.Action';
+    private string $_fhirElementName = 'PlanDefinition.Action';
 
     /**
      * A user-visible prefix for the action.

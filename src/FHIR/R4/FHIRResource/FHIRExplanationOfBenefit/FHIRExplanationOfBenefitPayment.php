@@ -105,10 +105,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      */
     public $identifier;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Payment';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Payment';
 
     /**
      * Whether this represents partial or complete payment of the benefits payable.

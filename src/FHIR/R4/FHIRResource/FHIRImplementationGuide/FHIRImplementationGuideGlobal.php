@@ -81,10 +81,7 @@ class FHIRImplementationGuideGlobal extends FHIRBackboneElement implements \Json
      */
     public $profile;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Global';
+    private string $_fhirElementName = 'ImplementationGuide.Global';
 
     /**
      * The type of resource that all instances must conform to.

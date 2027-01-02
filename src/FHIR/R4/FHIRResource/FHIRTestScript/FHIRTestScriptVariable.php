@@ -117,10 +117,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      */
     public $sourceId;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Variable';
+    private string $_fhirElementName = 'TestScript.Variable';
 
     /**
      * Descriptive name for this variable.

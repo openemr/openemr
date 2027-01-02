@@ -81,10 +81,7 @@ class FHIRSubstanceSourceMaterialFractionDescription extends FHIRBackboneElement
      */
     public $materialType;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial.FractionDescription';
+    private string $_fhirElementName = 'SubstanceSourceMaterial.FractionDescription';
 
     /**
      * This element is capturing information about the fraction of a plant part, or human plasma for fractionation.

@@ -93,10 +93,7 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Input';
+    private string $_fhirElementName = 'StructureMap.Input';
 
     /**
      * Name for this instance of data.

@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgePackaging extends FHIRBackboneElement implements \J
      */
     public $quantity;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Packaging';
+    private string $_fhirElementName = 'MedicationKnowledge.Packaging';
 
     /**
      * A code that defines the specific type of packaging that the medication can be found in (e.g. blister sleeve, tube, bottle).

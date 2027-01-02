@@ -95,10 +95,7 @@ class FHIRSupplyRequestParameter extends FHIRBackboneElement implements \JsonSer
      */
     public $valueBoolean;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SupplyRequest.Parameter';
+    private string $_fhirElementName = 'SupplyRequest.Parameter';
 
     /**
      * A code or string that identifies the device detail being asserted.

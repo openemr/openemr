@@ -82,10 +82,7 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
      */
     public $highLimit;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceAmount.ReferenceRange';
+    private string $_fhirElementName = 'SubstanceAmount.ReferenceRange';
 
     /**
      * Lower limit possible or expected.

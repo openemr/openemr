@@ -93,10 +93,7 @@ class FHIRMeasureSupplementalData extends FHIRBackboneElement implements \JsonSe
      */
     public $criteria;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Measure.SupplementalData';
+    private string $_fhirElementName = 'Measure.SupplementalData';
 
     /**
      * Indicates a meaning for the supplemental data. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing supplemental data to be correlated across measures.

@@ -112,10 +112,7 @@ class FHIRGroupCharacteristic extends FHIRBackboneElement implements \JsonSerial
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Group.Characteristic';
+    private string $_fhirElementName = 'Group.Characteristic';
 
     /**
      * A code that identifies the kind of trait being asserted.

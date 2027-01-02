@@ -148,10 +148,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      */
     public $referenceRange = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Observation.Component';
+    private string $_fhirElementName = 'Observation.Component';
 
     /**
      * Describes what was observed. Sometimes this is called the observation "code".

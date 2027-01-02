@@ -91,10 +91,7 @@ class FHIRPlanDefinitionRelatedAction extends FHIRBackboneElement implements \Js
      */
     public $offsetRange;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.RelatedAction';
+    private string $_fhirElementName = 'PlanDefinition.RelatedAction';
 
     /**
      * The element id of the related action.

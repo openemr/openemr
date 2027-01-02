@@ -91,10 +91,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      */
     public $language;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Resource';
+    private string $_fhirElementName = 'Resource';
 
     /**
      * The logical id of the resource, as used in the URL for the resource. Once assigned, this value never changes.

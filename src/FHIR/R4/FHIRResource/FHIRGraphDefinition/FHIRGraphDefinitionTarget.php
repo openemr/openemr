@@ -99,10 +99,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      */
     public $link = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GraphDefinition.Target';
+    private string $_fhirElementName = 'GraphDefinition.Target';
 
     /**
      * Type of resource this link refers to.

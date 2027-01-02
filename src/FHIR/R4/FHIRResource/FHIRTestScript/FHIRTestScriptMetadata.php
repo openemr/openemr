@@ -81,10 +81,7 @@ class FHIRTestScriptMetadata extends FHIRBackboneElement implements \JsonSeriali
      */
     public $capability = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Metadata';
+    private string $_fhirElementName = 'TestScript.Metadata';
 
     /**
      * A link to the FHIR specification that this test is covering.

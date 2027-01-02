@@ -81,10 +81,7 @@ class FHIRSubstanceSourceMaterialAuthor extends FHIRBackboneElement implements \
      */
     public $authorDescription;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial.Author';
+    private string $_fhirElementName = 'SubstanceSourceMaterial.Author';
 
     /**
      * The type of author of an organism species shall be specified. The parenthetical author of an organism species refers to the first author who published the plant/animal name (of any rank). The primary author of an organism species refers to the first author(s), who validly published the plant/animal name.

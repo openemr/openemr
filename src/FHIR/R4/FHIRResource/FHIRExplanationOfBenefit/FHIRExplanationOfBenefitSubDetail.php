@@ -147,10 +147,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      */
     public $adjudication = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.SubDetail';
+    private string $_fhirElementName = 'ExplanationOfBenefit.SubDetail';
 
     /**
      * A claim detail line. Either a simple (a product or service) or a 'group' of sub-details which are simple items.

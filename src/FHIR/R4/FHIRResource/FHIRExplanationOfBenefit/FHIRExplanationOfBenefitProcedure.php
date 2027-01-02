@@ -103,10 +103,7 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      */
     public $udi = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Procedure';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Procedure';
 
     /**
      * A number to uniquely identify procedure entries.

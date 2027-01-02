@@ -87,10 +87,7 @@ class FHIRRiskEvidenceSynthesisSampleSize extends FHIRBackboneElement implements
      */
     public $numberOfParticipants;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskEvidenceSynthesis.SampleSize';
+    private string $_fhirElementName = 'RiskEvidenceSynthesis.SampleSize';
 
     /**
      * Human-readable summary of sample size.

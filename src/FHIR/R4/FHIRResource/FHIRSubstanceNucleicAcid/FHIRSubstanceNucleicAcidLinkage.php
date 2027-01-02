@@ -93,10 +93,7 @@ class FHIRSubstanceNucleicAcidLinkage extends FHIRBackboneElement implements \Js
      */
     public $residueSite;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceNucleicAcid.Linkage';
+    private string $_fhirElementName = 'SubstanceNucleicAcid.Linkage';
 
     /**
      * The entity that links the sugar residues together should also be captured for nearly all naturally occurring nucleic acid the linkage is a phosphate group. For many synthetic oligonucleotides phosphorothioate linkages are often seen. Linkage connectivity is assumed to be 3’-5’. If the linkage is either 3’-3’ or 5’-5’ this should be specified.

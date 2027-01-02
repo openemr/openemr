@@ -91,10 +91,7 @@ class FHIRMedicationIngredient extends FHIRBackboneElement implements \JsonSeria
      */
     public $strength;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Medication.Ingredient';
+    private string $_fhirElementName = 'Medication.Ingredient';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

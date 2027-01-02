@@ -117,10 +117,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      */
     public $contains = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Contains';
+    private string $_fhirElementName = 'ValueSet.Contains';
 
     /**
      * An absolute URI which is the code system in which the code for this item in the expansion is defined.

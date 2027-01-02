@@ -91,10 +91,7 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      */
     public $patientCharacteristics = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.AdministrationGuidelines';
+    private string $_fhirElementName = 'MedicationKnowledge.AdministrationGuidelines';
 
     /**
      * Dosage for the medication for the specific guidelines.

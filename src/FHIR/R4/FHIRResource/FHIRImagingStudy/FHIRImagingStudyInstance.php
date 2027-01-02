@@ -93,10 +93,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      */
     public $title;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImagingStudy.Instance';
+    private string $_fhirElementName = 'ImagingStudy.Instance';
 
     /**
      * The DICOM SOP Instance UID for this image or other DICOM content.

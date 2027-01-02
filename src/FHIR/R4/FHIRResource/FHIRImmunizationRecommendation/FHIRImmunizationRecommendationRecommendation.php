@@ -149,10 +149,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      */
     public $supportingPatientInformation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImmunizationRecommendation.Recommendation';
+    private string $_fhirElementName = 'ImmunizationRecommendation.Recommendation';
 
     /**
      * Vaccine(s) or vaccine group that pertain to the recommendation.

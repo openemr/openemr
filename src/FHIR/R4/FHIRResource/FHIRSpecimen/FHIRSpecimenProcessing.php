@@ -97,10 +97,7 @@ class FHIRSpecimenProcessing extends FHIRBackboneElement implements \JsonSeriali
      */
     public $timePeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Specimen.Processing';
+    private string $_fhirElementName = 'Specimen.Processing';
 
     /**
      * Textual description of procedure.

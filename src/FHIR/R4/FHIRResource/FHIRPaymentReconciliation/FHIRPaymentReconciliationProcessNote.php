@@ -81,10 +81,7 @@ class FHIRPaymentReconciliationProcessNote extends FHIRBackboneElement implement
      */
     public $text;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PaymentReconciliation.ProcessNote';
+    private string $_fhirElementName = 'PaymentReconciliation.ProcessNote';
 
     /**
      * The business purpose of the note text.

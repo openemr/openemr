@@ -81,10 +81,7 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct.NamePart';
+    private string $_fhirElementName = 'MedicinalProduct.NamePart';
 
     /**
      * A fragment of a product name.

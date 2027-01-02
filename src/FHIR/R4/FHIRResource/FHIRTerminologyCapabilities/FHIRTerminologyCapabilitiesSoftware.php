@@ -81,10 +81,7 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
      */
     public $version;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Software';
+    private string $_fhirElementName = 'TerminologyCapabilities.Software';
 
     /**
      * Name the software is known by.

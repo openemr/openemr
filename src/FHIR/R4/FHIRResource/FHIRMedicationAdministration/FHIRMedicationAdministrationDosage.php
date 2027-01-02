@@ -111,10 +111,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      */
     public $rateQuantity;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationAdministration.Dosage';
+    private string $_fhirElementName = 'MedicationAdministration.Dosage';
 
     /**
      * Free text dosage can be used for cases where the dosage administered is too complex to code. When coded dosage is present, the free text dosage may still be present for display to humans.

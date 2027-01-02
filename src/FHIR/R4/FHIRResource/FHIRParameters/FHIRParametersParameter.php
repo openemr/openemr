@@ -332,10 +332,7 @@ class FHIRParametersParameter extends FHIRBackboneElement implements \JsonSerial
      */
     public $part = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Parameters.Parameter';
+    private string $_fhirElementName = 'Parameters.Parameter';
 
     /**
      * The name of the parameter (reference to the operation definition).

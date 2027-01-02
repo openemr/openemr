@@ -85,10 +85,7 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
      */
     public $reason;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationRequest.Substitution';
+    private string $_fhirElementName = 'MedicationRequest.Substitution';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean

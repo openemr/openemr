@@ -169,10 +169,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      */
     public $offset;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Timing.Repeat';
+    private string $_fhirElementName = 'Timing.Repeat';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration

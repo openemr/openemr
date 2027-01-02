@@ -99,10 +99,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      */
     public $other = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Manifest';
+    private string $_fhirElementName = 'ImplementationGuide.Manifest';
 
     /**
      * A pointer to official web page, PDF or other rendering of the implementation guide.

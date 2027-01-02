@@ -99,10 +99,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      */
     public $inner;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.StructureVariant';
+    private string $_fhirElementName = 'MolecularSequence.StructureVariant';
 
     /**
      * Information about chromosome structure variation DNA change type.

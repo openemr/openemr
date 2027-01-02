@@ -87,10 +87,7 @@ class FHIRTestReportAssert extends FHIRBackboneElement implements \JsonSerializa
      */
     public $detail;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Assert';
+    private string $_fhirElementName = 'TestReport.Assert';
 
     /**
      * The result of this assertion.

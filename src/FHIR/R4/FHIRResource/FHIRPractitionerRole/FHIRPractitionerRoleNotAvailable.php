@@ -81,10 +81,7 @@ class FHIRPractitionerRoleNotAvailable extends FHIRBackboneElement implements \J
      */
     public $during;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PractitionerRole.NotAvailable';
+    private string $_fhirElementName = 'PractitionerRole.NotAvailable';
 
     /**
      * The reason that can be presented to the user as to why this time is not available.

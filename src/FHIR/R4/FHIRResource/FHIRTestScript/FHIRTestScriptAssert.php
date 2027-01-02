@@ -201,10 +201,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      */
     public $warningOnly;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Assert';
+    private string $_fhirElementName = 'TestScript.Assert';
 
     /**
      * The label would be used for tracking/logging purposes by test engines.

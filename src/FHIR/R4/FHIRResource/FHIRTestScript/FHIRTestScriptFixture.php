@@ -87,10 +87,7 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      */
     public $resource;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Fixture';
+    private string $_fhirElementName = 'TestScript.Fixture';
 
     /**
      * Whether or not to implicitly create the fixture during setup. If true, the fixture is automatically created on each server being tested during setup, therefore no create operation is required for this fixture in the TestScript.setup section.

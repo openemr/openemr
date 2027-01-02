@@ -107,10 +107,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      */
     public $expression = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationOutcome.Issue';
+    private string $_fhirElementName = 'OperationOutcome.Issue';
 
     /**
      * Indicates whether the issue indicates a variation from successful processing.

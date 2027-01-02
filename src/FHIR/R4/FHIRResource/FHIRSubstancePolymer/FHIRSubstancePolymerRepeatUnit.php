@@ -99,10 +99,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      */
     public $structuralRepresentation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.RepeatUnit';
+    private string $_fhirElementName = 'SubstancePolymer.RepeatUnit';
 
     /**
      * Todo.

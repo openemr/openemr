@@ -109,10 +109,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      */
     public $groupingId;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Resource';
+    private string $_fhirElementName = 'ImplementationGuide.Resource';
 
     /**
      * Where this resource is found.
