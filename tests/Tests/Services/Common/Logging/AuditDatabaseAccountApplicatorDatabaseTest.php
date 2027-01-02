@@ -104,6 +104,86 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
         }
     }
 
+    public function testEnsureCreatesTheAuditAccountWhenNoneIsStored(): void
+    {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            self::markTestSkipped('OE_SITE_DIR is not set.');
+        }
+
+        $options = DatabaseConnectionOptions::forSite($siteDir);
+        [$rootDb, $rootHost] = $this->openPrivilegedAdodbConnection($options);
+
+        $tmpSite = sys_get_temp_dir() . '/openemr-audit-app-create-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
+        if (is_file($siteDir . '/sqlconf.php')) {
+            copy($siteDir . '/sqlconf.php', $tmpSite . '/sqlconf.php');
+        }
+
+        $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
+        $bag = OEGlobalsBag::getInstance();
+        $origAdodb = self::getAdodb();
+        $auditHost = null;
+
+        try {
+            self::setAdodb($rootDb);
+            $current = QueryUtils::querySingleRow('SELECT CURRENT_USER() AS account', [], false);
+            $account = is_array($current) && is_string($current['account'] ?? null) ? $current['account'] : '';
+            $at = strrpos($account, '@');
+            self::assertNotFalse($at, 'CURRENT_USER() did not name an account.');
+            $host = substr($account, $at + 1);
+            $existing = QueryUtils::querySingleRow(
+                'SELECT 1 AS present FROM mysql.user WHERE User = ? AND Host = ?',
+                [$auditUser, $host],
+                false,
+            );
+            if (is_array($existing)) {
+                self::markTestSkipped('The audit account for this database already exists.');
+            }
+            $auditHost = $host;
+
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $result = AuditDatabaseAccountApplicator::ensure(new NullLogger());
+            self::assertTrue($result->succeeded, $result->message);
+
+            $credential = AuditDatabaseCredential::read($tmpSite);
+            self::assertInstanceOf(AuditDatabaseCredential::class, $credential);
+            self::assertSame($auditUser, $credential->user);
+
+            $grantedTables = array_map(
+                /** @param array<string, mixed> $r */
+                static fn (array $r): string => is_string($r['Table_name'] ?? null) ? $r['Table_name'] : '',
+                QueryUtils::fetchRecords(
+                    'SELECT Table_name FROM mysql.tables_priv WHERE Db = ? AND User = ? AND Host = ?',
+                    [$options->dbname, $auditUser, $host],
+                    true,
+                ),
+            );
+            self::assertContains('log', $grantedTables);
+            self::assertContains('log_comment_encrypt', $grantedTables);
+
+            $auditDb = $this->connectAdodb($rootHost, $options->port ?? 3306, $credential->user, $credential->password, $options->dbname);
+            self::assertNotNull($auditDb, 'The stored audit credential could not log in.');
+            $auditDb->Close();
+        } finally {
+            self::setAdodb($rootDb);
+            if ($auditHost !== null) {
+                try {
+                    QueryUtils::sqlStatementThrowException("DROP USER IF EXISTS '" . $auditUser . "'@'" . $auditHost . "'", [], true);
+                } catch (SqlQueryException) {
+                }
+            }
+            self::setAdodb($origAdodb);
+            $rootDb->Close();
+            $bag->set('OE_SITE_DIR', $siteDir);
+            @unlink($tmpSite . '/documents/logs_and_misc/audit-db.php');
+            @unlink($tmpSite . '/sqlconf.php');
+            @rmdir($tmpSite . '/documents/logs_and_misc');
+            @rmdir($tmpSite . '/documents');
+            @rmdir($tmpSite);
+        }
+    }
+
     public function testEnsureReportsActionNeededWhenUnprivileged(): void
     {
         $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');

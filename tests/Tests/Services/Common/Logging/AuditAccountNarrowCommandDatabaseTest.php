@@ -49,7 +49,7 @@ final class AuditAccountNarrowCommandDatabaseTest extends TestCase
             $rootConn->executeStatement("CREATE ROLE '{$roleName}'");
             $rootConn->executeStatement("GRANT DELETE, UPDATE ON " . chr(96) . $dbName . chr(96) . ".* TO '{$roleName}'");
             $rootConn->executeStatement("GRANT '{$roleName}' TO '{$appUser}'@'{$appHost}'");
-            $rootConn->executeStatement("SET DEFAULT ROLE '{$roleName}' FOR '{$appUser}'@'{$appHost}'");
+            self::setDefaultRole($rootConn, $roleName, $appUser, $appHost);
             $rootConn->executeStatement('FLUSH PRIVILEGES');
 
             $bag->set('OE_SITE_DIR', $tmpSite);
@@ -174,7 +174,7 @@ final class AuditAccountNarrowCommandDatabaseTest extends TestCase
             $rootConn->executeStatement("GRANT UPDATE (comments) ON `{$dbName}`.log TO '{$roleName}'");
             $rootConn->executeStatement("GRANT ALTER ON `{$escapedDb}`.* TO '{$roleName}'");
             $rootConn->executeStatement("GRANT '{$roleName}' TO '{$appUser}'@'{$appHost}'");
-            $rootConn->executeStatement("SET DEFAULT ROLE '{$roleName}' FOR '{$appUser}'@'{$appHost}'");
+            self::setDefaultRole($rootConn, $roleName, $appUser, $appHost);
 
             $tester = $this->runApply($rootUser, $rootPass, $appHost, new DatabaseConnectionOptions(
                 dbname: $dbName,
@@ -306,5 +306,15 @@ final class AuditAccountNarrowCommandDatabaseTest extends TestCase
         }
 
         self::markTestSkipped('Unable to open a privileged root database connection.');
+    }
+
+    /**
+     * MariaDB writes SET DEFAULT ROLE ... FOR, MySQL writes SET DEFAULT ROLE ... TO.
+     */
+    private static function setDefaultRole(Connection $rootConn, string $roleName, string $user, string $host): void
+    {
+        $version = $rootConn->fetchOne('SELECT VERSION()');
+        $keyword = is_string($version) && stripos($version, 'mariadb') !== false ? 'FOR' : 'TO';
+        $rootConn->executeStatement("SET DEFAULT ROLE '{$roleName}' {$keyword} '{$user}'@'{$host}'");
     }
 }
