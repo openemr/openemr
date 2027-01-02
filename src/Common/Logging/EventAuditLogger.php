@@ -17,6 +17,7 @@
 namespace OpenEMR\Common\Logging;
 
 use Composer\Pcre\Preg;
+use Doctrine\DBAL\Connection;
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -193,6 +194,7 @@ class EventAuditLogger implements AuditLoggerInterface
             clock: ServiceContainer::getClock(),
             failureLogger: ServiceContainer::getLogger(),
             forwarder: $forwarder,
+            auditConn: $auditConn,
         );
     }
 
@@ -217,11 +219,14 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly ClockInterface $clock,
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
+        private readonly ?Connection $auditConn = null,
     ) {
     }
 
     /** @var ?positive-int */
     private ?int $requestPatientId = null;
+
+    private ?AuditCrypto $auditCrypto = null;
 
     /**
      * Attribute this request's patient-record SQL events to $pid instead of
@@ -634,18 +639,11 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
-        $comments = $statement;
-
-        if (is_array($binds) && $binds !== []) {
-            // Include the bound variable elements in the logging
-            $quoted = array_map(self::quoteBind(...), $binds);
-            $comments .= " (" . implode(",", $quoted) . ")";
-        }
-
         /* Determine the audit event based on the database tables */
         $eventCategory = EventCategory::Other;
         $category = "other";
         $matchedTable = '';
+        $categoryTable = '';
 
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
@@ -678,13 +676,13 @@ class EventAuditLogger implements AuditLoggerInterface
         foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
             if (str_contains($truncated_sql, $table)) {
                 $eventCategory = $eventCategoryMatch;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
+                $categoryTable = $table;
                 $matchedTable = $table;
                 break;
             } elseif (str_contains($truncated_sql, "form_")) {
                 $eventCategory = EventCategory::PatientRecord;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = '';
+                $categoryTable = $table;
                 break;
             }
         }
@@ -696,12 +694,33 @@ class EventAuditLogger implements AuditLoggerInterface
             $this->flushPendingQuerySummary();
         }
 
-        // Now that we know _what_ to log, check _if_ it should be logged
+        // Now that we know _what_ to log, check _if_ it should be logged before
+        // running SQL tokenization or crypto initialization.
         $user = (string) ($this->session->get('authUser') ?? '');
         if (!$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
             $this->forwardUnforwarded();
             return;
         }
+
+        $categorySource = $statement;
+        if (is_array($binds) && $binds !== []) {
+            $quoted = array_map(self::quoteBind(...), $binds);
+            $categorySource .= " (" . implode(",", $quoted) . ")";
+        }
+        if ($categoryTable !== '') {
+            $category = $this->eventCategoryFinder($categorySource, $eventCategory->value, $categoryTable);
+        }
+
+        $comments = AuditBindRedactor::comment(
+            $statement,
+            is_array($binds) ? $binds : [],
+            $this->auditConn instanceof Connection
+                ? ($this->auditCrypto ??= new AuditCrypto($this->auditConn))
+                // Without a separate connection the value is redacted. The
+                // legacy crypto reads keys through the audited connection.
+                : null,
+            ServiceContainer::getLogger(),
+        );
 
         /* A patient-record read belongs to the open chart. A schedule, order,
          * or lab read does not: one page can name many patients, and charging

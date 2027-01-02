@@ -343,6 +343,7 @@ if (!empty($_GET)) {
                                         if ($ret = EventAuditLogger::getInstance()->getEvents(['sdate' => $start_date, 'edate' => $end_date, 'user' => $form_user, 'patient' => $form_pid, 'sortby' => $_GET['sortby'], 'levent' => $gev, 'tevent' => $tevent, 'direction' => $_GET['direction'], 'client_id' => $form_client_id])) {
                                             // Set up crypto object (object will increase performance since caches used keys)
                                             $cryptoGen = ServiceContainer::getCrypto();
+                                            $mayRevealLoggedSsn = AclMain::aclCheckCore('admin', 'super');
 
                                             while ($iter = sqlFetchArray($ret)) {
                                                 if (empty($iter['id'])) {
@@ -384,6 +385,13 @@ if (!empty($_GET)) {
                                                         $iter["comments"] = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($iter["comments"]) ? $iter["comments"] : '');
                                                     }
                                                     $trans_comments = preg_replace($patterns, $replace, is_string($iter["comments"]) ? $iter["comments"] : '');
+                                                }
+                                                if (is_string($trans_comments)) {
+                                                    $trans_comments = \OpenEMR\Common\Logging\AuditBindRedactor::reveal(
+                                                        $trans_comments,
+                                                        $cryptoGen,
+                                                        $mayRevealLoggedSsn
+                                                    );
                                                 }
                                                 ?>
                                                 <tr>
