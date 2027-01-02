@@ -21,6 +21,7 @@ use OpenEMR\Common\Http\RawRequestBodyReader;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 final class RawPostParserTest extends TestCase
 {
@@ -355,5 +356,30 @@ final class RawPostParserTest extends TestCase
         } finally {
             ini_set('memory_limit', $previous);
         }
+    }
+
+    public function testPreservesMbstringEncodingTranslationWhenEnabled(): void
+    {
+        if (!extension_loaded('mbstring')) {
+            $this->markTestSkipped('mbstring extension is not loaded');
+        }
+        $autoload = __DIR__ . '/../../../../../vendor/autoload.php';
+        $script = 'require ' . var_export($autoload, true) . '; '
+            . '$p = \OpenEMR\Common\Http\RawPostParser::parseBodyWithSeparators("form_lname=Andr%E9&cl%E9=val%E9"); '
+            . 'echo bin2hex((string) $p["form_lname"]) . "|" . bin2hex((string) ($p["cl\xC3\xA9"] ?? ""));';
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d', 'display_errors=0',
+            '-d', 'mbstring.encoding_translation=1',
+            '-d', 'mbstring.http_input=',
+            '-d', 'input_encoding=ISO-8859-1',
+            '-d', 'internal_encoding=UTF-8',
+            '-r', $script,
+        ]);
+        $process->run();
+
+        $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertSame('416e6472c3a9|76616cc3a9', trim($process->getOutput()));
     }
 }

@@ -151,6 +151,7 @@ final class RawPostParser
         if (str_contains($raw, "\0")) {
             throw new RawPostParserException('Raw POST body contains a NUL byte.');
         }
+        $conversion = self::resolveHttpInputConversion($raw);
         $parsed = [];
         self::$arraysCreated = 0;
         foreach (self::pairs($raw, $argSeparatorInput) as $pair) {
@@ -159,11 +160,16 @@ final class RawPostParser
             }
             $parts = explode('=', $pair, 2);
             $key = urldecode($parts[0]);
+            $value = urldecode($parts[1] ?? '');
+            if ($conversion !== null) {
+                [$toEncoding, $fromEncoding] = $conversion;
+                $key = self::convertInputEncoding($key, $toEncoding, $fromEncoding);
+                $value = self::convertInputEncoding($value, $toEncoding, $fromEncoding);
+            }
             $nul = strpos($key, "\0");
             if ($nul !== false) {
                 $key = substr($key, 0, $nul);
             }
-            $value = urldecode($parts[1] ?? '');
             if (self::nestingExceeds($key)) {
                 continue;
             }
@@ -171,6 +177,74 @@ final class RawPostParser
         }
 
         return $parsed;
+    }
+
+    /**
+     * When PHP's mbstring.encoding_translation is enabled, native POST decoding
+     * converts field names and values from the configured HTTP input encoding
+     * to the internal encoding. Mirror that conversion so replacing $_POST preserves it.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function resolveHttpInputConversion(string $raw): ?array
+    {
+        if (!extension_loaded('mbstring')) {
+            return null;
+        }
+        $enabled = ini_get('mbstring.encoding_translation');
+        if ($enabled === false || !filter_var($enabled, FILTER_VALIDATE_BOOL)) {
+            return null;
+        }
+        $to = mb_internal_encoding();
+        $detected = mb_http_input('P');
+        if (is_string($detected) && $detected !== '') {
+            if (strcasecmp($detected, 'pass') === 0 || strcasecmp($detected, $to) === 0) {
+                return null;
+            }
+            return [$to, $detected];
+        }
+        $from = '';
+        foreach (['mbstring.http_input', 'input_encoding', 'default_charset'] as $iniKey) {
+            $val = ini_get($iniKey);
+            if (is_string($val) && trim($val) !== '') {
+                $from = trim($val);
+                break;
+            }
+        }
+        if ($from === '') {
+            $from = 'UTF-8';
+        }
+        if (strcasecmp($from, 'pass') === 0 || strcasecmp($from, $to) === 0) {
+            return null;
+        }
+        if (strcasecmp($from, 'auto') === 0 || str_contains($from, ',')) {
+            $candidates = strcasecmp($from, 'auto') === 0
+                ? mb_detect_order()
+                : array_values(array_filter(array_map('trim', explode(',', $from)), static fn (string $c): bool => $c !== ''));
+            try {
+                $resolved = mb_detect_encoding(urldecode($raw), $candidates, true);
+            } catch (\ValueError $e) {
+                throw new RawPostParserException('Invalid mbstring HTTP input encoding configuration.', 0, $e);
+            }
+            if (!is_string($resolved) || strcasecmp($resolved, $to) === 0) {
+                return null;
+            }
+            return [$to, $resolved];
+        }
+        return [$to, $from];
+    }
+
+    private static function convertInputEncoding(string $text, string $toEncoding, string $fromEncoding): string
+    {
+        try {
+            $converted = mb_convert_encoding($text, $toEncoding, $fromEncoding);
+        } catch (\ValueError $e) {
+            throw new RawPostParserException('Invalid mbstring HTTP input encoding configuration.', 0, $e);
+        }
+        if (!is_string($converted)) {
+            throw new RawPostParserException('Raw POST field could not be converted from configured input encoding.');
+        }
+        return $converted;
     }
 
     /**
