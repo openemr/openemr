@@ -8,6 +8,10 @@
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
 ?>
 <?php echo $this->doctype(); ?>
 <html lang="en">
@@ -24,18 +28,15 @@
         ->prependStylesheet($this->basePath() . '/css/bootstrap.min.css')
         ?>
 
+        <?php echo Header::setupAssets(['jquery', 'jquery-ui']); ?>
         <?php echo $this->headScript()
 		->prependFile($this->basePath() . '/js/autosuggest/autosuggest.js')
         ->prependFile($this->basePath() . '/js/application/sendTo.js')
         ->prependFile($this->basePath() . '/js/carecoordination/encounterManager.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery-ui.custom.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery.ui.datepicker.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery.ui.core.js')
-        ->prependFile($this->basePath() . '/js/carecoordination/responsive-tables.js')
         ->prependFile($this->basePath() . '/js/lib/bootstrap.min.js')
 		->prependFile($this->basePath() . '/js/application/common.js')
-        ->prependFile($this->basePath() . '/js/lib/jquery-1.8.3.js')
         ?>
+        <script type="module" src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot()); ?>/public/js/carecoordination/responsive-tables.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
     </head>
     <body  class="body_top">
