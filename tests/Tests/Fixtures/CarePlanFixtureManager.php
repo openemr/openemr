@@ -51,8 +51,9 @@ class CarePlanFixtureManager extends BaseFixtureManager
             if ($carePlanIds !== []) {
                 $placeholders = implode(',', array_fill(0, count($carePlanIds), '?'));
                 QueryUtils::sqlStatementThrowException(
-                    "DELETE FROM form_care_plan WHERE id IN ($placeholders)",
-                    $carePlanIds
+                    "DELETE FROM form_care_plan WHERE id IN ($placeholders) "
+                        . "AND pid = (SELECT pid FROM patient_data WHERE pubpid = ?) AND description = ?",
+                    array_merge($carePlanIds, ['test-fixture-789456', 'test-fixture-xray'])
                 );
             }
         } catch (SqlQueryException $exception) {

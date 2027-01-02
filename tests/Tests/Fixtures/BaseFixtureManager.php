@@ -27,7 +27,7 @@ abstract class BaseFixtureManager
     /** @var array<string, list<int>> */
     private array $installedFixtureIdsByTable = [];
 
-    public function __construct(private string $fileName = "", private string $tableName = "")
+    public function __construct(private readonly string $fileName = "", private readonly string $tableName = "")
     {
         $this->hasInstalledFixtured = false;
     }

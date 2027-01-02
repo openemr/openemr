@@ -7,6 +7,7 @@ use OpenEMR\RestControllers\FacilityRestController;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
@@ -87,7 +88,7 @@ final class FacilityRestControllerTest extends TestCase
         unset($this->facilityData["name"]);
         $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(1, count($actualResult["validationErrors"]));
         $this->assertEquals(0, count($actualResult["internalErrors"]));
         $this->assertEquals(0, count($actualResult["data"]));
@@ -97,7 +98,7 @@ final class FacilityRestControllerTest extends TestCase
     {
         $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(0, count($actualResult["validationErrors"]));
         $this->assertEquals(0, count($actualResult["internalErrors"]));
         $this->assertEquals(2, count($actualResult["data"]));
@@ -111,7 +112,7 @@ final class FacilityRestControllerTest extends TestCase
     {
         $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(2, count($actualResult["data"]));
 
         $actualUuid = $actualResult["data"]["uuid"];
@@ -119,7 +120,7 @@ final class FacilityRestControllerTest extends TestCase
 
         $response = $this->facilityController->patch("not-a-id", $this->facilityData, $this->createMock(HttpRestRequest::class));
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(1, count($actualResult["validationErrors"]));
         $this->assertEquals(0, count($actualResult["internalErrors"]));
         $this->assertEquals(0, count($actualResult["data"]));
@@ -129,7 +130,7 @@ final class FacilityRestControllerTest extends TestCase
     {
         $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(2, count($actualResult["data"]));
 
         $facilityUuid = $actualResult["data"]["uuid"];
@@ -137,7 +138,7 @@ final class FacilityRestControllerTest extends TestCase
         $response = $this->facilityController->patch($facilityUuid, $this->facilityData, $this->createMock(HttpRestRequest::class));
 
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals(0, count($actualResult["validationErrors"]));
         $this->assertEquals(0, count($actualResult["internalErrors"]));
         $this->assertNotNull($actualResult["data"]);
@@ -162,13 +163,13 @@ final class FacilityRestControllerTest extends TestCase
         // create a record
         $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
-        $postResult = json_decode($response->getBody(), true);
+        $postResult = json_decode($response->getBody()->__toString(), true);
         $postedUuid = $postResult["data"]["uuid"];
 
         // confirm the id matches what was requested
         $response = $this->facilityController->getOne($postedUuid, $this->createMock(HttpRestRequest::class));
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        $actualResult = json_decode($response->getBody(), true);
+        $actualResult = json_decode($response->getBody()->__toString(), true);
         $this->assertEquals($postedUuid, $actualResult["data"]["uuid"]);
     }
 
@@ -183,7 +184,7 @@ final class FacilityRestControllerTest extends TestCase
 
         $response = $this->facilityController->getAll($restRequest, ["facility_npi" => "0123456789"]);
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
-        $searchResult = json_decode($response->getBody(), true);
+        $searchResult = json_decode($response->getBody()->__toString(), true);
 
         $this->assertEquals(0, count($searchResult["validationErrors"]));
         $this->assertEquals(0, count($searchResult["internalErrors"]));
@@ -194,13 +195,13 @@ final class FacilityRestControllerTest extends TestCase
         }
     }
 
-    private function postFacility(): Response
+    private function postFacility(): ResponseInterface
     {
         $response = $this->facilityController->post(
             $this->facilityData,
             $this->createMock(HttpRestRequest::class)
         );
-        $result = json_decode($response->getBody(), true);
+        $result = json_decode($response->getBody()->__toString(), true);
         $data = is_array($result) ? ($result['data'] ?? null) : null;
         if (is_array($data) && is_string($data['uuid'] ?? null)) {
             $this->createdFacilityUuids[] = $data['uuid'];
