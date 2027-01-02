@@ -51,6 +51,9 @@ final class LogTablesSinkTest extends TestCase
     protected function setUp(): void
     {
         $this->connection = $this->createMock(Connection::class);
+        $this->connection->method('fetchOne')->willReturnCallback(
+            static fn (string $sql): mixed => str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK') ? 1 : null,
+        );
         $this->connection->method('fetchAssociative')->willReturnCallback(
             fn (string $sql, array $params = []): array|false => match (true) {
                 str_contains($sql, 'log_chain_epoch') => false,
@@ -581,6 +584,9 @@ final class LogTablesSinkTest extends TestCase
     {
         $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
         $connection = $this->createStub(Connection::class);
+        $connection->method('fetchOne')->willReturnCallback(
+            static fn (string $sql): mixed => str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK') ? 1 : null,
+        );
         $connection->method('fetchAssociative')->willThrowException(new LockWaitTimeoutException($driver, null));
         $connection->method('lastInsertId')->willReturn('9');
         $stored = [];
@@ -709,6 +715,9 @@ final class LogTablesSinkTest extends TestCase
     {
         $logger = new RecordingAuditLogger();
         $connection = $this->createStub(Connection::class);
+        $connection->method('fetchOne')->willReturnCallback(
+            static fn (string $sql): mixed => str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK') ? 1 : null,
+        );
         $connection->method('lastInsertId')->willReturn('15');
         $driver = PdoDriverException::new(new \PDOException('lost', 2006));
         $connection->method('commit')->willThrowException(new ConnectionException($driver, null));
@@ -755,6 +764,9 @@ final class LogTablesSinkTest extends TestCase
     {
         $queries = [];
         $conn = $this->createMock(Connection::class);
+        $conn->method('fetchOne')->willReturnCallback(
+            static fn (string $sql): mixed => str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK') ? 1 : null,
+        );
         $conn->method('fetchAssociative')->willReturnCallback(
             function (string $sql) use (&$queries): array|false {
                 $queries[] = $sql;
@@ -776,6 +788,9 @@ final class LogTablesSinkTest extends TestCase
     {
         $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
         $busyConn = $this->createStub(Connection::class);
+        $busyConn->method('fetchOne')->willReturnCallback(
+            static fn (string $sql): mixed => str_contains($sql, 'GET_LOCK') || str_contains($sql, 'RELEASE_LOCK') ? 1 : null,
+        );
         $busyConn->method('fetchAssociative')->willThrowException(new LockWaitTimeoutException($driver, null));
         $busyConn->method('lastInsertId')->willReturn('9');
         $queued = [];
