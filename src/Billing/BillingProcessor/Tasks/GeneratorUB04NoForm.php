@@ -46,9 +46,9 @@ class GeneratorUB04NoForm extends AbstractGenerator implements GeneratorInterfac
 
     public function generate(BillingClaim $claim)
     {
-        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter());
+        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter(), payerId: $claim->getSelectedPayerId());
         $log = "";
-        $this->template[] = buildTemplate($claim->getPid(), $claim->getEncounter(), "", "", $log);
+        $this->template[] = buildTemplate($claim->getPid(), $claim->getEncounter(), "", "", $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
 
         if (!BillingUtilities::updateClaim(false, $claim->getPid(), $claim->getEncounter(), -1, -1, 2, 2, $this->batch->getBatFilename(), 'ub04', -1, 0, json_encode($this->ub04id))) {
