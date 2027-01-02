@@ -127,6 +127,11 @@ final class PortalTemplateErrorStatusTest extends TestCase
                 ['mode' => 'send', 'docid' => '["0"]', 'checked' => '[]', 'category' => ''],
                 'Error. Problem sending one or more templates.',
             ],
+            'sending to something that is not a list' => [
+                ['mode' => 'send', 'docid' => '5', 'checked' => '["1"]', 'category' => ''],
+                'Error. Problem sending one or more templates.',
+            ],
+            'activating a profile without a name' => [['mode' => 'send_profiles', 'checked' => '[null]'], 'Invalid Request'],
             'activating no list of profiles' => [['mode' => 'send_profiles'], 'Invalid Request'],
             'activating a malformed list of profiles' => [['mode' => 'send_profiles', 'checked' => '["'], 'Invalid Request'],
             'activating an object instead of a list' => [['mode' => 'send_profiles', 'checked' => '{}'], 'Invalid Request'],
@@ -155,12 +160,32 @@ final class PortalTemplateErrorStatusTest extends TestCase
     #[TestWith(['[{'], 'not JSON')]
     #[TestWith(['{}'], 'an object')]
     #[TestWith([''], 'nothing')]
+    #[TestWith(['[null]'], 'an empty entry')]
+    #[TestWith(['[{"profile": "template-error-status-test", "form": []}]'], 'an entry without a template')]
     public function aMalformedProfileListLeavesTheSavedProfiles(string $profiles): void
     {
         $response = $this->post(['mode' => 'save_profiles', 'profiles' => $profiles, 'csrf_token_form' => $this->profileToken()]);
 
         $this->assertSame(400, $response->getStatusCode());
         $this->assertSame(1, $this->countProfileRows('`template_id` > 0'), 'the saved profile is still there');
+    }
+
+    #[Test]
+    public function activatingAProfileSucceeds(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `document_template_profiles` SET `active` = 0 WHERE `profile` = ?',
+            [self::PROFILE]
+        );
+
+        $response = $this->post([
+            'mode' => 'send_profiles',
+            'checked' => '["' . self::PROFILE . '"]',
+            'csrf_token_form' => $this->managerToken('send'),
+        ]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(1, $this->countProfileRows('`template_id` = 0 AND `active` = 1'), 'the profile is active');
     }
 
     #[Test]

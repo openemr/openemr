@@ -47,8 +47,8 @@ $patient = json_decode($_POST['upload_pid'] ?? '');
 $template_content = null;
 $terminator = new RequestTerminator();
 
-// Refuse a malformed list. Reading it as an empty one would clear the saved profiles.
-$postedList = static function (string $field) use ($terminator): array {
+// Refuse a malformed list or entry. Both callers clear what is saved before they write the list.
+$postedList = static function (string $field, callable $isEntry) use ($terminator): array {
     $json = CurrentRequest::get()->request->getString($field);
     try {
         // Json::decode() reads {} as an empty list, so check for a list first.
@@ -56,7 +56,7 @@ $postedList = static function (string $field) use ($terminator): array {
     } catch (\JsonException) {
         $list = null;
     }
-    if (!is_array($list)) {
+    if (!is_array($list) || array_filter($list, $isEntry) !== $list) {
         $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Invalid Request'));
     }
     return $list;
@@ -64,8 +64,12 @@ $postedList = static function (string $field) use ($terminator): array {
 
 if (($_POST['mode'] ?? null) === 'save_profiles') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-profiles', dieOnFail: true);
+    $profiles = $postedList('profiles', static fn(mixed $entry): bool => is_array($entry)
+        && is_string($entry['id'] ?? null)
+        && is_string($entry['profile'] ?? null)
+        && is_array($entry['form'] ?? null));
     // A failed save throws. The return value is also false after saving an empty list.
-    $templateService->saveAllProfileTemplates($postedList('profiles'));
+    $templateService->saveAllProfileTemplates($profiles);
     $terminator->respond(new Response(xlt('Profiles successfully saved.')));
 }
 
@@ -95,8 +99,10 @@ if (($_POST['mode'] ?? null) === 'get') {
 
 if (($_POST['mode'] ?? null) === 'send_profiles') {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
+    $profiles = $postedList('checked', is_string(...));
     // A failed update throws. The return value is also 0 after unticking every profile.
-    $templateService->setProfileActiveStatus($postedList('checked'));
+    // The service deactivates every profile first, so undo that if a later update fails.
+    QueryUtils::inTransaction(static fn(): int => $templateService->setProfileActiveStatus($profiles));
     $terminator->respond(new Response(xlt('Profile Templates Successfully set to Active in portal.')));
 }
 
@@ -122,7 +128,7 @@ if (($_POST['mode'] ?? null) === 'send') {
             }
             $master_ids[$id] = '';
         }
-        if ($master_ids === []) {
+        if (!is_array($pids_array) || $master_ids === []) {
             $terminator->error(Response::HTTP_BAD_REQUEST, xlt('Error. Problem sending one or more templates.'));
         }
         // A failed send throws. The return value can also be 0 after updating a template already sent.
