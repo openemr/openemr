@@ -96,7 +96,9 @@ treat it as a break.
 Run `rotate` (and `restart`) while the site is idle. If an in-flight busy
 write already allocated a lower `log.id` and commits after the rotation closes
 the old epoch, that row cannot be linked into the closed epoch and stays
-counted as waiting on the tamper report.
+counted as waiting on the tamper report. Keep the retired key file for
+that epoch: if it is lost later, the report also shows an `epoch`
+failure for the closed epoch even though no row was changed.
 
 Either command reads the whole current chain while it holds the chain
 lock, so run it at a quiet time. Audit rows written meanwhile are kept,
@@ -128,7 +130,8 @@ busy, the row is stored with its own keyed seal, and the next chained write
 links every unlinked sealed row in the current epoch into `log_chain_link`,
 including late rows whose `log_id` is lower than the anchor. Each link
 records `linked_after_log_id` so the tamper report walks the chain in link
-order and detects deletion of any late sealed row. The report counts sealed
+order and detects deletion of any late sealed row. Links that share a
+position are read in the order they were signed, by `log_chain_link.id`. The report counts sealed
 rows while they have not yet been linked.
 
 That link is appended to the `log_chain_link` table. OpenEMR never
