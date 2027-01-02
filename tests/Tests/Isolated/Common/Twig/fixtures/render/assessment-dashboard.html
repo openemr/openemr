@@ -634,7 +634,7 @@
                 params.set(name, value)
             }
         })
-        openSmartDialog(params, button.dataset.smartName || "SMART App")
+        openSmartDialog(params, jsText(button.dataset.smartName || "SMART App"))
     }
 
     document.querySelectorAll('.smart-context-launch').forEach((button) => {
@@ -673,7 +673,7 @@
             if (questionnaireResponseId !== '') {
                 params.set('questionnaire_response_id', questionnaireResponseId)
             }
-            openSmartDialog(params, button.dataset.smartName || "SMART Assessment App")
+            openSmartDialog(params, jsText(button.dataset.smartName || "SMART Assessment App"))
         })
     })
 

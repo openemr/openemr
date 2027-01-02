@@ -595,7 +595,7 @@ if (typeof top.userDebug !== 'undefined' && top.userDebug === '1') {
                     intent: intent
                 });
                 let url = webroot + '/interface/smart/ehr-launch-client.php?' + params;
-                let title = node.dataset.smartName || JSON.stringify(xl("Smart App"));
+                let title = jsText(node.dataset.smartName || JSON.stringify(xl("Smart App")));
                 // we allow external dialog's  here because that is what a SMART app is
                 let height = window.top.innerHeight; // do our full height here
                 dlgopen(url, '_blank', 'modal-full', height, '', title, {allowExternal: true});
@@ -641,7 +641,7 @@ if (typeof top.userDebug !== 'undefined' && top.userDebug === '1') {
                     serviceId: dsi
                 });
                 let url = webroot + '/interface/smart/admin-client.php?' + params;
-                let title = node.dataset.smartName || JSON.stringify(xl("Smart App"));
+                let title = jsText(node.dataset.smartName || JSON.stringify(xl("Smart App")));
                 // we allow external dialog's  here because that is what a SMART app is
                 let height = window.top.innerHeight; // do our full height here
                 dlgopen(url, 'smartDsiEditSource', 'modal-full', height, '', title, {
