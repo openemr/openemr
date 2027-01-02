@@ -362,6 +362,21 @@ class Installer implements InstallerInterface
     }
 
     /**
+     * Set the target database's default character set before loading tables.
+     */
+    public function set_database_character_set(): bool
+    {
+        if (empty($this->collate) || ($this->collate == 'utf8_general_ci')) {
+            $this->collate = 'utf8mb4_general_ci';
+        }
+
+        $sql = "ALTER DATABASE " . $this->escapeDatabaseName($this->dbname) .
+            " CHARACTER SET utf8mb4 COLLATE " . $this->escapeCollateName($this->collate);
+
+        return $this->execute_sql($sql) !== false;
+    }
+
+    /**
      * Drop the target database if it exists.
      *
      * @return bool True if database drop successful, false otherwise

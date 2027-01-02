@@ -391,6 +391,30 @@ final class InstallerTest extends TestCase
         $this->assertTrue($result);
     }
 
+    public function testSetDatabaseCharacterSetDefaultsToUtf8mb4(): void
+    {
+        $mockInstaller = $this->createMockInstaller();
+
+        $mockInstaller->expects($this->once())
+            ->method('execute_sql')
+            ->with('ALTER DATABASE openemr CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci')
+            ->willReturn(true);
+
+        $this->assertTrue($mockInstaller->set_database_character_set());
+    }
+
+    public function testSetDatabaseCharacterSetKeepsCustomCollation(): void
+    {
+        $mockInstaller = $this->createMockInstaller(['collate' => 'utf8mb4_unicode_ci']);
+
+        $mockInstaller->expects($this->once())
+            ->method('execute_sql')
+            ->with('ALTER DATABASE openemr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
+            ->willReturn(true);
+
+        $this->assertTrue($mockInstaller->set_database_character_set());
+    }
+
     public function testCreateDatabaseWithCustomCollation(): void
     {
         $mockInstaller = $this->createMockInstaller(['collate' => 'utf8mb4_unicode_ci']);
