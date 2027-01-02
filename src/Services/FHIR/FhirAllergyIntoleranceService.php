@@ -7,13 +7,16 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceCategory;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceCriticality;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -168,18 +171,16 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             $allergyIntoleranceResource->setRecorder($recorder);
         }
 
-        // cardinality is 0..*
-        // however in OpenEMR we currently only track a single reaction, we will populate it if we have it.
-        // if a reaction is unassigned, it has no codes and so we will skip over this as it has no meaning in FHIR.
-        // AllergyIntoleranceService only expands `reaction` into a coding array when the row
-        // carries reaction_codes; without them it stays the raw list_options string, which
-        // has no FHIR meaning and must not be iterated.
+        // OpenEMR stores one reaction; coded values are persisted as typed code strings and
+        // expanded by AllergyIntoleranceService when read.
         $reactionCodings = $dataRecord['reaction'] ?? null;
         if (is_array($reactionCodings) && $reactionCodings !== []) {
             $reaction = new FHIRAllergyIntoleranceReaction();
             $reactionConcept = new FHIRCodeableConcept();
-            $conceptText = $dataRecord['reaction_title'] ?? "";
-            $reactionConcept->setText($conceptText);
+            $reactionTitle = $dataRecord['reaction_title'] ?? '';
+            if (!is_string($reactionTitle)) {
+                throw new \UnexpectedValueException('Allergy reaction title must be a string');
+            }
 
             foreach ($reactionCodings as $code => $codeValues) {
                 $reactionCoding = new FHIRCoding();
@@ -192,18 +193,42 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
                 // setCode() is declared as taking a FHIRCode; FHIRCode::jsonSerialize() returns
                 // the raw value, so the emitted resource is unchanged.
                 $reactionCoding->setCode(new FHIRCode($code));
-                $display = !empty($display) ? $codeValues['description'] : $dataRecord['reaction_title'];
+                $display = !empty($codeValues['description']) ? $codeValues['description'] : $reactionTitle;
                 // we trim as some of the database values have white space which violates ONC spec
                 $reactionCoding->setDisplay(trim((string) $display));
                 // @see http://hl7.org/fhir/R4/valueset-clinical-findings.html
                 $reactionCoding->setSystem($codeValues['system']);
                 $reactionConcept->addCoding($reactionCoding);
             }
+            if ($reactionTitle !== '') {
+                $reactionConcept->setText(new FHIRString($reactionTitle));
+            }
+            $reaction->addManifestation($reactionConcept);
+            $allergyIntoleranceResource->addReaction($reaction);
+        } elseif (
+            is_string($dataRecord['reaction'] ?? null)
+            && $dataRecord['reaction'] !== ''
+            && $dataRecord['reaction'] !== 'unassigned'
+        ) {
+            $reaction = new FHIRAllergyIntoleranceReaction();
+            $reactionConcept = new FHIRCodeableConcept();
+            $reactionTitle = $dataRecord['reaction_title'] ?? $dataRecord['reaction'];
+            if (!is_string($reactionTitle)) {
+                throw new \UnexpectedValueException('Allergy reaction title must be a string');
+            }
+            $reactionConcept->setText(new FHIRString($reactionTitle));
             $reaction->addManifestation($reactionConcept);
             $allergyIntoleranceResource->addReaction($reaction);
         } else {
             $reaction = new FHIRAllergyIntoleranceReaction();
             $reaction->addManifestation(UtilsService::createDataAbsentUnknownCodeableConcept());
+            $allergyIntoleranceResource->addReaction($reaction);
+        }
+
+        if (is_string($dataRecord['comments'] ?? null) && $dataRecord['comments'] !== '') {
+            $note = new FHIRAnnotation();
+            $note->setText(new FHIRMarkdown($dataRecord['comments']));
+            $allergyIntoleranceResource->addNote($note);
         }
 
         if (!empty($dataRecord['diagnosis'])) {
@@ -268,9 +293,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             );
         }
 
-        // Use jsonSerialize() to get a normalized array representation since
-        // the FHIR R4 library does not deeply hydrate nested objects
-        $json = $fhirResource->jsonSerialize();
+        $json = $this->resourcePayload($fhirResource);
         $data = [];
 
         $resourceId = $json['id'] ?? null;
@@ -429,6 +452,11 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             if ($reactionParts !== []) {
                 $data['reaction'] = implode(';', $reactionParts);
             }
+        } elseif (is_array($firstManifestation)) {
+            $manifestationText = $firstManifestation['text'] ?? null;
+            if (is_string($manifestationText) && $manifestationText !== '') {
+                $data['reaction'] = $manifestationText;
+            }
         }
 
         // Final title fallback from narrative text
@@ -453,6 +481,10 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             throw new \InvalidArgumentException('Expected a parsed OpenEMR AllergyIntolerance record array');
         }
 
+        $unsupportedReaction = $this->validateStoredReaction($openEmrRecord);
+        if ($unsupportedReaction !== null) {
+            return $unsupportedReaction;
+        }
         return $this->allergyIntoleranceService->insert($openEmrRecord);
     }
 
@@ -465,6 +497,10 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
+        $unsupportedReaction = $this->validateStoredReaction($updatedOpenEMRRecord);
+        if ($unsupportedReaction !== null) {
+            return $unsupportedReaction;
+        }
         // The patient the caller asserts has to be the allergy's actual owner. parseFhirResource()
         // sets puuid only when AllergyIntolerance.patient resolves, and without it update() has
         // nothing to compare the stored row against. AllergyIntolerance.patient is 1..1 in R4, so
@@ -509,5 +545,159 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('patient', SearchFieldType::REFERENCE, [new ServiceField('puuid', ServiceField::TYPE_UUID)]);
+    }
+
+    public function insert(FHIRDomainResource $fhirResource): ProcessingResult
+    {
+        $unsupportedInput = $this->validateAllergyWriteInput($fhirResource);
+        return $unsupportedInput ?? parent::insert($fhirResource);
+    }
+
+    /** @param mixed $fhirResourceId */
+    public function update($fhirResourceId, FHIRDomainResource $fhirResource): ProcessingResult
+    {
+        if (!is_string($fhirResourceId)) {
+            throw new \InvalidArgumentException('FHIR resource ID must be a string');
+        }
+        $unsupportedInput = $this->validateAllergyWriteInput($fhirResource);
+        return $unsupportedInput ?? parent::update($fhirResourceId, $fhirResource);
+    }
+
+    private function validateAllergyWriteInput(FHIRDomainResource $fhirResource): ?ProcessingResult
+    {
+        $resource = $this->resourcePayload($fhirResource);
+        $notes = $resource['note'] ?? [];
+        if (is_array($notes)) {
+            if (count($notes) > 1) {
+                return $this->unsupportedAllergyResult(
+                    'note',
+                    'Only one AllergyIntolerance.note can be stored'
+                );
+            }
+            $note = $notes[0] ?? null;
+            if (is_array($note)) {
+                foreach ($note as $field => $value) {
+                    if ($field !== 'text' && $value !== null && $value !== '' && $value !== []) {
+                        return $this->unsupportedAllergyResult(
+                            'note',
+                            'AllergyIntolerance.note metadata cannot be stored'
+                        );
+                    }
+                }
+            }
+        }
+        $reactions = $resource['reaction'] ?? [];
+        if (!is_array($reactions)) {
+            return null;
+        }
+
+        if (count($reactions) > 1) {
+            return $this->unsupportedAllergyResult(
+                'reaction',
+                'Only one AllergyIntolerance.reaction can be stored'
+            );
+        }
+
+        foreach ($reactions as $reaction) {
+            if (!is_array($reaction)) {
+                continue;
+            }
+            foreach (['substance', 'description', 'onset', 'severity', 'exposureRoute', 'note'] as $field) {
+                $value = $reaction[$field] ?? null;
+                if ($value !== null && $value !== '' && $value !== []) {
+                    return $this->unsupportedAllergyResult(
+                        'reaction.' . $field,
+                        'AllergyIntolerance.reaction.' . $field . ' is not supported'
+                    );
+                }
+            }
+            $manifestations = $reaction['manifestation'] ?? [];
+            if (is_array($manifestations) && count($manifestations) > 1) {
+                return $this->unsupportedAllergyResult(
+                    'reaction.manifestation',
+                    'Only one AllergyIntolerance.reaction.manifestation can be stored'
+                );
+            }
+            $manifestation = is_array($manifestations) ? ($manifestations[0] ?? null) : null;
+            $text = FhirPayloadReader::getString($manifestation, 'text');
+            $codings = FhirPayloadReader::codings($manifestation);
+            if ($codings !== []) {
+                $unsupportedCoding = $this->validateReactionCodings($codings);
+                if ($unsupportedCoding !== null) {
+                    return $unsupportedCoding;
+                }
+            } elseif ($text !== null) {
+                if ($text === 'unassigned' || str_contains($text, ':')) {
+                    return $this->unsupportedAllergyResult(
+                        'reaction.manifestation.text',
+                        'AllergyIntolerance.reaction.manifestation.text cannot be stored unambiguously'
+                    );
+                }
+                if (mb_strlen($text, 'UTF-8') > 255) {
+                    return $this->unsupportedAllergyResult(
+                        'reaction.manifestation.text',
+                        'AllergyIntolerance.reaction.manifestation.text exceeds the 255-character storage limit'
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @param list<array<array-key, mixed>> $codings */
+    private function validateReactionCodings(array $codings): ?ProcessingResult
+    {
+        $codeTypes = new CodeTypesService();
+        $seenCodes = [];
+        foreach ($codings as $coding) {
+            $system = FhirPayloadReader::getString($coding, 'system');
+            $code = FhirPayloadReader::getString($coding, 'code');
+            $type = $system !== null ? $codeTypes->getCodeTypeForSystemUrl($system) : null;
+            if (
+                $type === null
+                || $codeTypes->getSystemForCodeType($type) !== $system
+                || $code === null
+                || $code === '0'
+                || str_contains($code, ':')
+                || str_contains($code, ';')
+                || in_array($code, $seenCodes, true)
+            ) {
+                return $this->unsupportedAllergyResult(
+                    'reaction.manifestation.coding',
+                    'AllergyIntolerance.reaction.manifestation.coding cannot be stored without losing information'
+                );
+            }
+            $seenCodes[] = $code;
+        }
+        return null;
+    }
+
+    /** @param array<array-key, mixed> $record */
+    private function validateStoredReaction(array $record): ?ProcessingResult
+    {
+        $reaction = $record['reaction'] ?? null;
+        if (is_string($reaction) && mb_strlen($reaction, 'UTF-8') > 255) {
+            return $this->unsupportedAllergyResult(
+                'reaction.manifestation',
+                'The encoded allergy reaction exceeds the 255-character storage limit'
+            );
+        }
+        return null;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function resourcePayload(FHIRDomainResource $resource): array
+    {
+        $payload = json_decode(json_encode($resource, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($payload)) {
+            throw new \UnexpectedValueException('FHIR resource must serialize to an object');
+        }
+        return $payload;
+    }
+
+    private function unsupportedAllergyResult(string $field, string $message): ProcessingResult
+    {
+        return new FhirAllergyValidationResult($field, $message);
     }
 }

@@ -60,6 +60,14 @@ final class CodeTypesServiceSnomedProcedureTest extends TestCase
         $this->assertContains(CodeTypesService::CODE_TYPE_SNOMED_PROCEDURE, $codeTypes->getCodeTypeListForSystem(FhirCodeSystemConstants::SNOMED_CT));
     }
 
+    public function testOnlyCodesWithSupportedSystemsHaveAResolvableSystem(): void
+    {
+        $codeTypes = new CodeTypesService();
+
+        $this->assertFalse($codeTypes->hasSystemForCode('Rash: mild'));
+        $this->assertTrue($codeTypes->hasSystemForCode('SNOMED-CT:247472004'));
+    }
+
     public function testTheEcqmsReadASnomedProcedureCodeAsSnomedCt(): void
     {
         // A procedure or a referral's Requested Service picked from SNOMED-PR reaches the measures' value sets.
