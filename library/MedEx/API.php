@@ -249,35 +249,7 @@ class Practice extends Base
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
 
-        $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid != 'recall_%' AND msg_reply LIKE 'To Send'";
-        $test = sqlStatement($sql);
-        while ($result1 = sqlFetchArray($test)) {
-            $query  = "SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?";
-            $test2 = sqlStatement($query, [$result1['msg_pc_eid']]);
-            $result2 = sqlFetchArray($test2);
-            // withdraw queued messages for cancelled appointments, and for '*' (reminder done by staff)
-            if (
-                in_array($result2['pc_apptstatus'], ['*', ...$this->cancelledApptStatuses()], true)
-            ) {
-                $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'DONE',msg_extra_text=? WHERE msg_uid = ?";
-                sqlQuery($sqlUPDATE, [$result2['pc_apptstatus'],$result2['msg_uid']]);
-                $tell_MedEx['DELETE_MSG'][] = $result1['msg_pc_eid'];
-            }
-        }
-
-        $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid LIKE 'recall_%' GROUP BY msg_pc_eid";
-        $result = sqlStatement($sql);
-        while ($row = sqlFetchArray($result)) {
-            $pid = trim((string) $row['msg_pc_eid'], "recall_");
-            $query  = "SELECT pc_eid FROM openemr_postcalendar_events WHERE (pc_eventDate > CURDATE()) AND pc_pid=?";
-            $test3 = sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid)]);
-            $result3 = sqlFetchArray($test3);
-            if ($result3) {
-                $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'SCHEDULED', msg_extra_text=? WHERE msg_uid = ?";
-                sqlQuery($sqlUPDATE, [$result3['pc_eid'],$result2['msg_uid']]);
-                $tell_MedEx['DELETE_MSG'][] = $row['msg_pc_eid'];
-            }
-        }
+        $pendingWithdrawals = $this->collectPendingOutgoingWithdrawals();
 
         while ($urow = sqlFetchArray($my_status)) {
             $fields3['MedEx_lastupdated']   = $urow['MedEx_lastupdated'];
@@ -298,11 +270,14 @@ class Practice extends Base
         }
         $sqlUPDATE = "UPDATE medex_prefs SET MedEx_lastupdated=utc_timestamp()";
         sqlStatement($sqlUPDATE);
-        if ($tell_MedEx['DELETE_MSG']) {
+        if ($pendingWithdrawals['DELETE_MSG'] !== []) {
             $this->curl->setUrl($this->MedEx->getUrl('custom/remMessaging', ['token' => $token, 'id' => $urow['MedEx_id']]));
-            $this->curl->setData($tell_MedEx['DELETE_MSG']);
+            $this->curl->setData($pendingWithdrawals['DELETE_MSG']);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
+            if (is_array($response) && !isset($response['error'])) {
+                $this->applyPendingOutgoingWithdrawals($pendingWithdrawals);
+            }
         }
         if (!empty($response['found_replies'])) {
             $response['success']['message'] = xlt("Replies retrieved") . ": " . $response['found_replies'];
@@ -317,6 +292,100 @@ class Practice extends Base
             $this->lastError = $response['error'];
         }
         return false;
+    }
+
+    /**
+     * Collect queued MedEx outgoing rows whose appointment was cancelled or
+     * marked done, and recall reminders with a future visit, without mutating
+     * local status until MedEx acknowledges the remote withdrawal.
+     *
+     * @return array{
+     *     DELETE_MSG: list<mixed>,
+     *     cancelled: list<array{msg_uid: mixed, status: mixed}>,
+     *     recalls: list<array{msg_pc_eid: mixed, pc_eid: mixed}>
+     * }
+     */
+    public function collectPendingOutgoingWithdrawals(): array
+    {
+        $pending = [
+            'DELETE_MSG' => [],
+            'cancelled' => [],
+            'recalls' => [],
+        ];
+
+        $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid != 'recall_%' AND msg_reply LIKE 'To Send'";
+        $test = sqlStatement($sql);
+        while ($result1 = sqlFetchArray($test)) {
+            $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?";
+            $test2 = sqlStatement($query, [$result1['msg_pc_eid']]);
+            $result2 = sqlFetchArray($test2);
+            // withdraw queued messages for cancelled appointments, and for '*' (reminder done by staff)
+            if (
+                is_array($result2)
+                && in_array($result2['pc_apptstatus'] ?? null, ['*', ...$this->cancelledApptStatuses()], true)
+            ) {
+                $pending['cancelled'][] = [
+                    'msg_uid' => $result1['msg_uid'],
+                    'status' => $result2['pc_apptstatus'],
+                ];
+                $pending['DELETE_MSG'][] = $result1['msg_pc_eid'];
+            }
+        }
+
+        $sql = "SELECT DISTINCT msg_pc_eid FROM medex_outgoing WHERE msg_pc_eid LIKE 'recall_%' AND msg_reply = 'To Send'";
+        $result = sqlStatement($sql);
+        while ($row = sqlFetchArray($result)) {
+            $pid = trim((string) $row['msg_pc_eid'], "recall_");
+            $query = "SELECT pc_eid FROM openemr_postcalendar_events WHERE (pc_eventDate > CURDATE()) AND pc_pid=?";
+            $test3 = sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid)]);
+            $result3 = sqlFetchArray($test3);
+            if ($result3) {
+                $pending['recalls'][] = [
+                    'msg_pc_eid' => $row['msg_pc_eid'],
+                    'pc_eid' => $result3['pc_eid'],
+                ];
+                $pending['DELETE_MSG'][] = $row['msg_pc_eid'];
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
+     * Mark previously collected MedEx outgoing rows as DONE or SCHEDULED after
+     * MedEx acknowledges the remote withdrawal.
+     *
+     * @param array{
+     *     DELETE_MSG: list<mixed>,
+     *     cancelled: list<array{msg_uid: mixed, status: mixed}>,
+     *     recalls: list<array{msg_pc_eid: mixed, pc_eid: mixed}>
+     * } $pending
+     */
+    public function applyPendingOutgoingWithdrawals(array $pending): void
+    {
+        foreach ($pending['cancelled'] as $entry) {
+            $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'DONE', msg_extra_text = ? WHERE msg_uid = ?";
+            sqlQuery($sqlUPDATE, [$entry['status'], $entry['msg_uid']]);
+        }
+
+        foreach ($pending['recalls'] as $entry) {
+            $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'SCHEDULED', msg_extra_text = ? WHERE msg_pc_eid = ? AND msg_reply = 'To Send'";
+            sqlQuery($sqlUPDATE, [$entry['pc_eid'], $entry['msg_pc_eid']]);
+        }
+    }
+
+    /**
+     * Withdraw queued MedEx outgoing rows whose appointment was cancelled or
+     * marked done, and mark recall reminders scheduled when a future visit exists.
+     *
+     * @return array{DELETE_MSG?: list<mixed>}
+     */
+    public function reconcileOutgoingStatusUpdates(): array
+    {
+        $pending = $this->collectPendingOutgoingWithdrawals();
+        $this->applyPendingOutgoingWithdrawals($pending);
+
+        return $pending['DELETE_MSG'] !== [] ? ['DELETE_MSG' => $pending['DELETE_MSG']] : [];
     }
 }
 
