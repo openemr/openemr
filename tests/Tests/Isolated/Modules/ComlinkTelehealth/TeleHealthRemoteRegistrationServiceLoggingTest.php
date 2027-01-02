@@ -7,7 +7,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Simon Quigley <squigley@altispeed.com>
- * @copyright Copyright (c) 2027 Altispeed Technologies <https://www.altispeed.com>
+ * @copyright Copyright (c) 2027 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
