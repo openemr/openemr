@@ -233,9 +233,19 @@ var page = {
                     e.preventDefault();
                     if (page.isFrameForm) {
                         let formFrame = document.getElementById('encounterForm');
-                        $(window).one("message onmessage", (e) => {
+                        $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                             if (event.origin !== window.location.origin) {
                                 asyncAlertMsg("Remote is not same origin!", 15000);
+                                return false;
+                            }
+                            if (e.originalEvent && e.originalEvent.data && e.originalEvent.data.lbfRefused === true) {
+                                // A refused save can still have created the form. Keep its id
+                                // so the next attempt reuses it, and do not change the status.
+                                var refusedFormId = e.originalEvent.data.formid;
+                                if (refusedFormId) {
+                                    page.encounterFormId = refusedFormId;
+                                    page.onsiteDocument.set('encounter', refusedFormId);
+                                }
                                 return false;
                             }
                             if (isModule || page.isFrameForm) {
@@ -305,9 +315,19 @@ var page = {
                         let formFrame = document.getElementById('encounterForm');
                         let frameDocument = formFrame.contentDocument || formFrame.contentWindow.document;
                         // we don't want events piling up so this is a one shot.
-                        $(window).one("message onmessage", (e) => {
+                        $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                             if (event.origin !== window.location.origin) {
                                 asyncAlertMsg("Remote is not same origin!)", 15000);
+                                return false;
+                            }
+                            if (e.originalEvent && e.originalEvent.data && e.originalEvent.data.lbfRefused === true) {
+                                // A refused save can still have created the form. Keep its id
+                                // so the next attempt reuses it, and do not change the status.
+                                var refusedFormId = e.originalEvent.data.formid;
+                                if (refusedFormId) {
+                                    page.encounterFormId = refusedFormId;
+                                    page.onsiteDocument.set('encounter', refusedFormId);
+                                }
                                 return false;
                             }
                             if (isModule || page.isFrameForm) {
@@ -399,9 +419,19 @@ var page = {
                 if (page.isFrameForm) {
                     let formFrame = document.getElementById('encounterForm');
                     page.encounterFormId = 0;
-                    $(window).one("message onmessage", (e) => {
+                    $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                         if (event.origin !== window.location.origin) {
                             asyncAlertMsg("Remote is not same origin!)", 15000);
+                            return false;
+                        }
+                        if (e.originalEvent && e.originalEvent.data && e.originalEvent.data.lbfRefused === true) {
+                            // A refused save can still have created the form. Keep its id
+                            // so the next attempt reuses it, and do not change the status.
+                            var refusedFormId = e.originalEvent.data.formid;
+                            if (refusedFormId) {
+                                page.encounterFormId = refusedFormId;
+                                page.onsiteDocument.set('encounter', refusedFormId);
+                            }
                             return false;
                         }
                         model.reloadCollectionOnModelUpdate = false;
@@ -436,9 +466,19 @@ var page = {
                 if (page.isFrameForm) {
                     let formFrame = document.getElementById('encounterForm');
                     let frameDocument = formFrame.contentDocument || formFrame.contentWindow.document;
-                    $(window).one("message onmessage", (e) => {
+                    $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                         if (event.origin !== window.location.origin) {
                             asyncAlertMsg("Remote is not same origin!)", 15000);
+                            return false;
+                        }
+                        if (e.originalEvent && e.originalEvent.data && e.originalEvent.data.lbfRefused === true) {
+                            // A refused save can still have created the form. Keep its id
+                            // so the next attempt reuses it, and do not change the status.
+                            var refusedFormId = e.originalEvent.data.formid;
+                            if (refusedFormId) {
+                                page.encounterFormId = refusedFormId;
+                                page.onsiteDocument.set('encounter', refusedFormId);
+                            }
                             return false;
                         }
                         model.reloadCollectionOnModelUpdate = false;
@@ -494,9 +534,19 @@ var page = {
                 if (page.isFrameForm) {
                     let formFrame = document.getElementById('encounterForm');
                     page.encounterFormId = 0;
-                    $(window).one("message onmessage", (e) => {
+                    $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                         if (event.origin !== window.location.origin) {
                             asyncAlertMsg("Remote is not same origin!)", 15000);
+                            return false;
+                        }
+                        if (e.originalEvent && e.originalEvent.data && e.originalEvent.data.lbfRefused === true) {
+                            // A refused save can still have created the form. Keep its id
+                            // so the next attempt reuses it, and do not change the status.
+                            var refusedFormId = e.originalEvent.data.formid;
+                            if (refusedFormId) {
+                                page.encounterFormId = refusedFormId;
+                                page.onsiteDocument.set('encounter', refusedFormId);
+                            }
                             return false;
                         }
                         // cool it just in case then save history to chart.

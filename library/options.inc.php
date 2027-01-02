@@ -759,7 +759,7 @@ function generate_form_field($frow, $currvalue): void
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (LayoutsUtils::isOption($edit_options, '1') && $currescaped !== '') {
+        if (LayoutsUtils::isOption($edit_options, '1') && $currescaped !== '' && ($frow['write_once_open'] ?? false) !== true) {
             echo " readonly";
         }
 

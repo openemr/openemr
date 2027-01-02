@@ -671,3 +671,14 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+-- v_database 613: repair the stock names layout validation rule pattern.
+-- The names layout rule stored a character class that includes the
+-- characters between Z and a, and a separator class PCRE will not
+-- compile. Only that stock value is replaced, so a custom pattern
+-- that still contains the old class is left as the administrator saved it.
+UPDATE `list_options`
+SET `notes` = '{"format":{"pattern":"[A-Za-z]+(?:[ ''\\\\s-][A-Za-z]+)*"}}'
+WHERE `list_id` = 'LBF_Validations'
+AND `option_id` = 'names'
+AND CAST(`notes` AS binary) = CAST('{"format":{"pattern":"[a-zA-z]+([ ''-\\\\s][a-zA-Z]+)*"}}' AS binary);

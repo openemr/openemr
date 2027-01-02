@@ -15,6 +15,7 @@
  */
 
 use OpenEMR\Billing\FeeSheet;
+use OpenEMR\Billing\FeeSheetBillingLine;
 use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -34,6 +35,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Validators\LbfValidation;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -67,6 +69,74 @@ $CPR = 4; // cells per row
 $pprow = [];
 
 $alertmsg = '';
+$postedNewFormValues = [];
+$postedChartValues = [];
+// Submitted text of refused fields, shown again for correction. Never saved.
+$redisplayOnlyValues = [];
+
+/**
+ * After a refused clinical field, show the fee sheet lines that were posted
+ * instead of the stored rows, so the next save still sends them.
+ */
+$lbfRestorePostedFeeSheet = static function (FeeSheet $fs, mixed $postedBill, mixed $postedProd): void {
+    $fs->serviceitems = [];
+    if (is_array($postedBill)) {
+        foreach ($postedBill as $postedLine) {
+            if (!is_array($postedLine) || !isset($postedLine['code_type'], $postedLine['code'])) {
+                continue;
+            }
+            // A deleted line that was never stored has nothing to show or delete again.
+            $lineId = is_numeric($postedLine['id'] ?? null) ? (int) $postedLine['id'] : 0;
+            if (($postedLine['del'] ?? null) && $lineId <= 0) {
+                continue;
+            }
+            $existing = (new FeeSheetBillingLine())->editable($lineId, $fs->pid, $fs->encounter);
+            $postedPrice = $postedLine['price'] ?? null;
+            // The posted price is for one unit, and a stored service posts no units. The line takes
+            // a total and rounds it to cents, so use every unit or the next save changes the fee.
+            $lineUnits = $postedLine['units'] ?? $existing['units'] ?? 1;
+            $lineUnits = is_numeric($lineUnits) && (int) $lineUnits !== 0 ? (int) $lineUnits : 1;
+            $fs->addServiceLineItem([
+                'id' => $postedLine['id'] ?? 0,
+                'codetype' => is_scalar($postedLine['code_type']) ? (string) $postedLine['code_type'] : '',
+                'code' => is_scalar($postedLine['code']) ? trim((string) $postedLine['code']) : '',
+                'revenue_code' => $postedLine['revenue_code'] ?? $existing['revenue_code'] ?? '',
+                'modifier' => isset($postedLine['mod']) && is_scalar($postedLine['mod']) ? trim((string) $postedLine['mod']) : '',
+                'units' => $lineUnits,
+                'fee' => (is_numeric($postedPrice) ? (0 + $postedPrice) : 0) * $lineUnits,
+                'pricelevel' => $postedLine['pricelevel'] ?? '',
+                'billed' => $postedLine['billed'] ?? null,
+                'provider_id' => $postedLine['provid'] ?? 0,
+                'del' => $postedLine['del'] ?? null,
+            ]);
+        }
+    }
+    $fs->productitems = [];
+    if (is_array($postedProd)) {
+        foreach ($postedProd as $postedLine) {
+            if (!is_array($postedLine) || !isset($postedLine['drug_id'])) {
+                continue;
+            }
+            if (($postedLine['del'] ?? null) && !(int) (is_numeric($postedLine['sale_id'] ?? null) ? $postedLine['sale_id'] : 0)) {
+                continue;
+            }
+            $postedPrice = $postedLine['price'] ?? null;
+            $postedUnits = isset($postedLine['units']) && is_numeric($postedLine['units']) ? (int) $postedLine['units'] : 1;
+            $effectiveUnits = $postedUnits === 0 ? 1 : $postedUnits;
+            $fs->addProductLineItem([
+                'drug_id' => is_scalar($postedLine['drug_id']) ? $postedLine['drug_id'] : 0,
+                'selector' => $postedLine['selector'] ?? '',
+                'sale_id' => $postedLine['sale_id'] ?? 0,
+                'units' => $effectiveUnits,
+                'fee' => (is_numeric($postedPrice) ? (0 + $postedPrice) : 0) * $effectiveUnits,
+                'pricelevel' => $postedLine['pricelevel'] ?? '',
+                'billed' => $postedLine['billed'] ?? null,
+                'warehouse_id' => $postedLine['warehouse'] ?? '',
+                'del' => $postedLine['del'] ?? null,
+            ], false);
+        }
+    }
+};
 
 function lbf_new_end_cell(): void
 {
@@ -265,31 +335,29 @@ if (
     }
 
     $newid = 0;
-    if (!$formid) {
-        // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
-        // This is necessary to create the form instance even if it has no native data.
-        $newid = sqlInsert("INSERT INTO lbf_data " .
-            "( field_id, field_value ) VALUES ( '', '' )");
-        sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
-            "field_id = ''", [$newid]);
-        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
-    }
+    $postedNewFormValues = [];
+    $deferredNewFormWrites = [];
+    $newEmployerData = [];
+    $postedChartValues = [];
+    // Submitted text of refused fields, shown again for correction. Never saved.
+    $redisplayOnlyValues = [];
 
     $my_form_id = $formid ?: $newid;
 
     // If there is an issue ID, update it in the forms table entry.
-    if (isset($_POST['form_issue_id'])) {
+    $postedHeaderIds = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+    if ($formid && array_key_exists('form_issue_id', $postedHeaderIds)) {
         sqlStatement(
             "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_issue_id'], $formname, $my_form_id]
+            [$postedHeaderIds['form_issue_id'], $formname, $my_form_id]
         );
     }
 
     // If there is a provider ID, update it in the forms table entry.
-    if (isset($_POST['form_provider_id'])) {
+    if ($formid && array_key_exists('form_provider_id', $postedHeaderIds)) {
         sqlStatement(
             "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_provider_id'], $formname, $my_form_id]
+            [$postedHeaderIds['form_provider_id'], $formname, $my_form_id]
         );
     }
 
@@ -301,6 +369,12 @@ if (
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
         "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
         "ORDER BY group_id, seq", [$formname]);
+    require_once($srcdir . "/validation/LBF_Validation.php");
+    $layoutConstraintJson = LbfValidation::generate_validate_constraints($formname);
+    $layoutRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '');
+    $layoutRuleRejected = false;
+    $rejectedTitles = [];
+    $rejectedMayBeHidden = false;
     while ($frow = sqlFetchArray($fres)) {
         $field_id = $frow['field_id'];
         $data_type = $frow['data_type'];
@@ -318,9 +392,181 @@ if (
         if ($data_type == 31) {
             continue; // skip static text fields
         }
-        $value = get_layout_form_value($frow);
+        $fieldKey = is_string($field_id) ? $field_id : '';
+        $rememberRejected = static function () use (&$redisplayOnlyValues, &$rejectedTitles, &$rejectedMayBeHidden, $fieldKey, $data_type, $frow): void {
+            if ($fieldKey === '') {
+                return;
+            }
+            $title = is_string($frow['title'] ?? null) ? trim($frow['title']) : '';
+            $rejectedTitles[] = $title === '' ? $fieldKey : xl_layout_label($title);
+            if (!in_array($frow['conditions'] ?? '', ['', null, 'a:0:{}'], true)) {
+                $rejectedMayBeHidden = true;
+            }
+            $request = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+            $posted = $request['form_' . $fieldKey] ?? null;
+            $type = is_numeric($data_type) ? (int) $data_type : 0;
+            // Multi-select lists and compound fields (notes with status and date, smoking
+            // status, list with comment) store one "|"-joined value. Rebuild it from every
+            // posted control so the companion values come back on redisplay too.
+            if (in_array($type, [28, 32, 33, 36, 44, 45, 46, 52], true)) {
+                try {
+                    $rebuilt = get_layout_form_value($frow);
+                } catch (\DateMalformedStringException) {
+                    $rebuilt = null;
+                }
+                if (is_string($rebuilt)) {
+                    $redisplayOnlyValues[$fieldKey] = $rebuilt;
+                    return;
+                }
+                if ($type === 28 && is_scalar($posted)) {
+                    // The date did not parse. Keep the notes and the status.
+                    $status = $request['radio_' . $fieldKey] ?? '';
+                    $status = is_scalar($status) && (string) $status !== '' ? (string) $status : '0';
+                    $redisplayOnlyValues[$fieldKey] = str_replace('|', ' ', trim((string) $posted)) . '|' . $status . '|';
+                    return;
+                }
+            }
+            if (is_scalar($posted)) {
+                $redisplayOnlyValues[$fieldKey] = trim((string) $posted);
+                return;
+            }
+            // Multi-entry types post one value per option. Rebuild the stored
+            // "key:value|..." form that the field display reads back.
+            if (!is_array($posted)) {
+                return;
+            }
+            $parts = [];
+            if ($type === 21) {
+                $listId = $frow['list_id'] ?? '';
+                if (in_array($listId, ['', 0, '0', false], true)) {
+                    $redisplayOnlyValues[$fieldKey] = $posted === [] ? '' : xl('Yes');
+                    return;
+                }
+                foreach ($posted as $key => $entry) {
+                    $parts[] = (string) $key;
+                }
+            } elseif (in_array($type, [22, 23, 25], true)) {
+                foreach ($posted as $key => $entry) {
+                    if (!is_scalar($entry)) {
+                        continue;
+                    }
+                    $text = str_replace('|', ' ', (string) $entry);
+                    if ($type === 22) {
+                        $parts[] = $key . ':' . $text;
+                        continue;
+                    }
+                    if ($type === 23) {
+                        $radios = $request['radio_' . $fieldKey] ?? [];
+                        $choice = is_array($radios) ? ($radios[$key] ?? null) : null;
+                        $choice = (in_array($choice, [null, '', '0', 0, false], true)) ? '0' : (is_scalar($choice) ? (string) $choice : '0');
+                    } else {
+                        $checks = $request['check_' . $fieldKey] ?? [];
+                        $checked = is_array($checks) ? ($checks[$key] ?? null) : null;
+                        $choice = (in_array($checked, [null, '', '0', 0, false], true)) ? '0' : '1';
+                    }
+                    $parts[] = $key . ':' . $choice . ':' . $text;
+                }
+            } else {
+                return;
+            }
+            $redisplayOnlyValues[$fieldKey] = implode('|', $parts);
+        };
+        $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
+        if (($data_type === 4 || $data_type === '4') && is_array($layoutRule)) {
+            $postedDate = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
+            $typedFormat = $layoutRule['format'] ?? null;
+            if (is_string($typedFormat) && $typedFormat !== '') {
+                $typedFormat = ['pattern' => $typedFormat];
+            }
+            if (
+                is_string($postedDate)
+                && is_array($typedFormat)
+                && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects(trim($postedDate), ['format' => $typedFormat]) !== null
+            ) {
+                $layoutRuleRejected = true;
+                $rememberRejected();
+                continue;
+            }
+        }
+        try {
+            $value = get_layout_form_value($frow);
+        } catch (\DateMalformedStringException) {
+            $layoutRuleRejected = true;
+            $rememberRejected();
+            continue;
+        }
+        $editOptions = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : '';
+        $writeOnceUnchanged = false;
+        if (
+            is_array($layoutRule)
+            && is_scalar($value)
+            && LayoutsUtils::isOption($editOptions, '1')
+            && ($formid || in_array($frow['source'] ?? '', ['D', 'H', 'E', 'V'], true))
+        ) {
+            $storedWriteOnce = lbf_current_value($frow, $formid, $visitid);
+            $writeOnceUnchanged = \OpenEMR\Common\Forms\LayoutFieldConstraint::isUnchangedWriteOnce(
+                $editOptions,
+                $storedWriteOnce,
+                $value
+            );
+        }
+        if (is_array($layoutRule) && is_scalar($value) && !$writeOnceUnchanged) {
+            $storedRule = $layoutRule;
+            // A date field is already YYYY-MM-DD here. The display pattern describes the typed text.
+            if ($data_type === 4 || $data_type === '4') {
+                unset($storedRule['format']);
+            }
+            $dateFormat = OEGlobalsBag::getInstance()->getInt('date_display_format');
+            // A type-4 date is already converted here, and 1/2/2020 becomes 2020-1-2,
+            // which the date rules refuse. Check the text the user posted instead.
+            $checkedValue = (string) $value;
+            if (($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate)) {
+                $checkedValue = trim($postedDate);
+            } elseif (is_numeric($data_type) && in_array((int) $data_type, [28, 32, 46], true)) {
+                // These store a joined value such as "notes|status|date". The browser checks
+                // the primary control form_<field>, so check the text posted there.
+                $postedPrimary = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? '';
+                $checkedValue = is_scalar($postedPrimary) ? trim((string) $postedPrimary) : '';
+            }
+            $checkedValue = \OpenEMR\Common\Forms\LayoutFieldConstraint::submittedText($checkedValue, $data_type);
+            // Multi-entry layout types (e.g. types 21, 22, 23, 25) post form_<field>[<option>] arrays.
+            // Check each non-empty posted scalar entry, matching the client-side group check.
+            $checkedValues = [$checkedValue];
+            $postedGroup = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
+            if (is_array($postedGroup)) {
+                $checkedValues = [];
+                array_walk_recursive($postedGroup, static function (mixed $postedEntry) use (&$checkedValues): void {
+                    if (is_scalar($postedEntry) && trim((string) $postedEntry) !== '') {
+                        $checkedValues[] = trim((string) $postedEntry);
+                    }
+                });
+            }
+            $ruleFailed = false;
+            foreach ($checkedValues as $checkedEntry) {
+                if (\OpenEMR\Common\Forms\LayoutFieldConstraint::rejects($checkedEntry, $storedRule, $dateFormat) !== null) {
+                    $ruleFailed = true;
+                    break;
+                }
+            }
+            if ($ruleFailed) {
+                $layoutRuleRejected = true;
+                $rememberRejected();
+                continue;
+            }
+            $keepsTime = LayoutsUtils::isOption($editOptions, 'F');
+            if (!$keepsTime && ($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate) && trim($postedDate) !== '') {
+                $normalizedDate = \OpenEMR\Common\Forms\LayoutFieldConstraint::normalizeDate(trim($postedDate), $dateFormat);
+                if ($normalizedDate !== null) {
+                    $value = $normalizedDate;
+                }
+            }
+        }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
         $source = $frow['source'];
+        if (!$formid && $fieldKey !== '' && in_array($source, ['D', 'H', 'E', 'V'], true)) {
+            // Shown again if another field is refused. Nothing is saved from here.
+            $postedChartValues[$fieldKey] = $value;
+        }
         if ($source == 'D' || $source == 'H') {
             // Save to patient_data, employer_data or history_data.
             if ($source == 'H') {
@@ -328,26 +574,36 @@ if (
                 // in the history_data table for a single form save.
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
-                $field_id = substr((string) $field_id, 3);
-                $newEmployerData[$field_id] = $value;
+                $employerCol = substr((string) $field_id, 3);
+                if ($employerCol !== '') {
+                    $newEmployerData[$employerCol] = $value;
+                }
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
                 }
                 $newPatientData[$field_id] = $value;
-                sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
+                if (!$formid) {
+                    $deferredNewFormWrites[] = ['patient', $field_id, $value];
+                } else {
+                    QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
+                }
             }
             continue;
         }
         if ($source == 'E') {
             // Save to shared_attributes. Can't delete entries for empty fields because with the P option
             // it's important to know when a current empty value overrides a previous value.
-            sqlStatement(
-                "REPLACE INTO shared_attributes SET " .
-                "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
-                "user_id = ?, field_value = ?",
-                [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
-            );
+            if (!$formid) {
+                $deferredNewFormWrites[] = ['shared', $field_id, $value];
+            } else {
+                QueryUtils::sqlStatementThrowException(
+                    "REPLACE INTO shared_attributes SET " .
+                    "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
+                    "user_id = ?, field_value = ?",
+                    [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
+                );
+            }
             continue;
         }
         if ($source == 'V') {
@@ -355,7 +611,11 @@ if (
             if (!is_string($field_id)) {
                 throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
             }
-            sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
+            if (!$formid) {
+                $deferredNewFormWrites[] = ['encounter', $field_id, $value];
+            } else {
+                QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
+            }
             continue;
         }
 
@@ -371,41 +631,107 @@ if (
                 sqlStatement($query, [$value, $formid, $field_id]);
             }
         } else { // new form
-            if ($value !== '') {
-                sqlStatement(
-                    "INSERT INTO lbf_data " .
-                    "( form_id, field_id, field_value ) VALUES ( ?, ?, ? )",
-                    [$newid, $field_id, $value]
-                );
+            if (is_string($field_id)) {
+                $postedNewFormValues[$field_id] = $value;
             }
         }
     } // end while save
 
+    if ($layoutRuleRejected) {
+        $skippedRule = xl('A value was not saved because it does not match the rule for this field') . ': '
+            . implode(', ', $rejectedTitles) . '.';
+        if ($rejectedMayBeHidden) {
+            // The browser does not check a field that a skip condition hides, so the user may not see it.
+            $skippedRule .= ' ' . xl('If you do not see the field, change the answer that hides it.');
+        }
+        $alertmsg = trim($alertmsg . ' ' . $skippedRule);
+    }
+
+    if (!$formid && !$layoutRuleRejected) {
+        // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
+        // This is necessary to create the form instance even if it has no native data.
+        $newid = sqlInsert("INSERT INTO lbf_data " .
+            "( field_id, field_value ) VALUES ( '', '' )");
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbf_data WHERE form_id = ? AND " .
+            "field_id = ''", [$newid]);
+        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
+        foreach ($postedNewFormValues as $postedFieldId => $postedValue) {
+            if ($postedValue !== '') {
+                QueryUtils::sqlStatementThrowException(
+                    "INSERT INTO lbf_data " .
+                    "( form_id, field_id, field_value ) VALUES ( ?, ?, ? )",
+                    [$newid, $postedFieldId, $postedValue]
+                );
+            }
+        }
+        foreach ($deferredNewFormWrites as $deferredWrite) {
+            [$deferredKind, $deferredField, $deferredValue] = $deferredWrite;
+            if ($deferredKind === 'patient') {
+                QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::patientStatement($deferredField), [$deferredValue, $pid]);
+            } elseif ($deferredKind === 'shared') {
+                QueryUtils::sqlStatementThrowException(
+                    "REPLACE INTO shared_attributes SET " .
+                    "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
+                    "user_id = ?, field_value = ?",
+                    [$pid, $visitid, $deferredField, $session->get('authUserID'), $deferredValue]
+                );
+            } elseif ($deferredKind === 'encounter') {
+                QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::encounterStatement($deferredField), [$deferredValue, $pid, $visitid]);
+            }
+        }
+        if (array_key_exists('form_issue_id', \OpenEMR\Common\Http\CurrentRequest::get()->request->all())) {
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
+                [\OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_issue_id'], $formname, $newid]
+            );
+        }
+        if (array_key_exists('form_provider_id', \OpenEMR\Common\Http\CurrentRequest::get()->request->all())) {
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
+                [\OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_provider_id'], $formname, $newid]
+            );
+        }
+        $formid = $newid;
+    }
+
     // Save any history data that was collected above.
-    if (!empty($newhistorydata)) {
+    if (!empty($newhistorydata) && ($formid || !$layoutRuleRejected)) {
         updateHistoryData($pid, $newhistorydata);
     }
     // Occupation and industry on the patient form are mirrored onto employer_data.
     // Any other patient field must not blank those columns.
-    if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        if (array_key_exists('occupation', $newPatientData)) {
-            $newEmployerData['occupation'] = $newPatientData['occupation'];
+    if ($formid || !$layoutRuleRejected) {
+        if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+            if (array_key_exists('occupation', $newPatientData)) {
+                $newEmployerData['occupation'] = $newPatientData['occupation'];
+            }
+            if (array_key_exists('industry', $newPatientData)) {
+                $newEmployerData['industry'] = $newPatientData['industry'];
+            }
         }
-        if (array_key_exists('industry', $newPatientData)) {
-            $newEmployerData['industry'] = $newPatientData['industry'];
+        if ($newEmployerData !== []) {
+            (new EmployerService())->updateEmployerData($pid, $newEmployerData);
         }
-    }
-    if ($newEmployerData !== []) {
-        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
     if (isset($fs)) {
         $bill = is_array($_POST['form_fs_bill']) ? $_POST['form_fs_bill'] : null;
         $prod = is_array($_POST['form_fs_prod']) ? $_POST['form_fs_prod'] : null;
-        $alertmsg = $fs->checkInventory($prod);
+        $inventoryAlert = $fs->checkInventory($prod);
+        if (!is_string($inventoryAlert)) {
+            $inventoryAlert = '';
+        }
+        if ($inventoryAlert !== '') {
+            if ($alertmsg === '') {
+                $alertmsg = $inventoryAlert;
+            } else {
+                $alertmsg = $alertmsg . ' ' . $inventoryAlert;
+            }
+        }
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
-        if (!$alertmsg) {
+        // A rejected clinical field is not saved, so neither are its charges.
+        if ($inventoryAlert === '' && !$layoutRuleRejected) {
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
             $fs->save($bill, $prod, null, null);
@@ -414,10 +740,6 @@ if (
 
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
-    }
-
-    if (!$formid) {
-        $formid = $newid;
     }
 
     if (!$alertmsg && !$from_issue_form && empty($_POST['bn_save_continue'])) {
@@ -478,7 +800,25 @@ if (
     <?php require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.js.php"; ?>
 
     <!-- LiterallyCanvas support -->
-    <?php echo lbf_canvas_head(); ?>
+    <?php
+    require_once($srcdir . "/validation/LBF_Validation.php");
+    $layoutConstraintJson = LbfValidation::generate_validate_constraints($formname);
+    $layoutConstraintRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::activeRules(
+        \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '')
+    );
+    echo lbf_canvas_head()
+        . "<script>\nvar lbfConstraintPayload = "
+        . \OpenEMR\Common\Utils\Json::encode([
+            'message' => xl('The value does not match the rule for this field'),
+            'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'),
+            'today' => date('Y-m-d'),
+            'timeZone' => date_default_timezone_get(),
+            'rules' => $layoutConstraintRules,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+        . ";\n"
+        . \OpenEMR\Common\Forms\LayoutFieldConstraint::checkerSource()
+        . "</script>\n";
+    ?>
     <?php echo signer_head(); ?>
 
     <script>
@@ -703,7 +1043,7 @@ if (
         var submitButtonName = '';
 
         function validate(f, restore = true) {
-            var errMsgs = new Array();
+            var errMsgs = new Array(); if (typeof lbfApplyLayoutConstraints === "function" && lbfApplyLayoutConstraints(f) === false) return false;
             <?php generate_layout_validation($formname); ?>
             // Validation for Fee Sheet stuff. Skipping this because CV decided (2015-11-03)
             // that these warning messages are not appropriate for layout based visit forms.
@@ -1001,6 +1341,15 @@ if (
                             );
                             $form_issue_id = empty($firow['issue_id']) ? 0 : intval($firow['issue_id']);
                             $default = empty($firow['provider_id']) ? ($session->get('authUserID') ?? null) : intval($firow['provider_id']);
+                            if (!$formid && ($layoutRuleRejected ?? false) === true) {
+                                $postedHeader = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                                if (array_key_exists('form_issue_id', $postedHeader) && is_scalar($postedHeader['form_issue_id'])) {
+                                    $form_issue_id = (int) $postedHeader['form_issue_id'];
+                                }
+                                if (array_key_exists('form_provider_id', $postedHeader) && is_scalar($postedHeader['form_provider_id'])) {
+                                    $form_provider_id = (int) $postedHeader['form_provider_id'];
+                                }
+                            }
 
                             if (!$patient_portal) {
                                 // Provider selector.
@@ -1100,6 +1449,10 @@ if (
                     accumActionConditions($frow, $condition_str);
 
                     $currvalue = '';
+                    $storedValue = '';
+                    $keptPosted = false;
+                    $keptRefused = false;
+                    $retainedDateText = null;
 
                     if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
@@ -1108,13 +1461,29 @@ if (
                         }
                     } else {
                         $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
+                        $storedValue = $currvalue;
+                        if (($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
+                            $currvalue = $redisplayOnlyValues[$field_id];
+                            $keptPosted = true;
+                            $keptRefused = true;
+                            if ($data_type == 4) {
+                                // Refused text as typed. Date formatting would scramble it.
+                                $retainedDateText = $currvalue;
+                            }
+                        } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $postedNewFormValues)) {
+                            $currvalue = $postedNewFormValues[$field_id];
+                            $keptPosted = true;
+                        } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && $currvalue !== false && array_key_exists($field_id, $postedChartValues)) {
+                            $currvalue = $postedChartValues[$field_id];
+                            $keptPosted = true;
+                        }
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
+                        if (!$keptPosted && !$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.
@@ -1157,8 +1526,14 @@ if (
                     // stays cleared.
                     $is_form_field = !in_array($source, ['D', 'H', 'E', 'V'], true);
                     $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
-                    if (!$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
+                    if (!$keptPosted && !$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
                         $currvalue = $default_value;
+                    }
+
+                    // A Write Once field is locked when its value is stored. Text put back after a refused
+                    // save is not stored yet, so leave it open, unless it is an accepted default value.
+                    if (is_array($frow) && $keptPosted && in_array($storedValue, ['', null], true)) {
+                        $frow['write_once_open'] = $keptRefused || $currvalue !== $default_value;
                     }
 
                     $this_levels = $this_group;
@@ -1400,7 +1775,23 @@ if (
                             echo generate_display_field($frow, $currvalue);
                         } else {
                             $frow['smallform'] = ' form-control-sm mw-100';
-                            generate_form_field($frow, $currvalue);
+                            if ($retainedDateText !== null) {
+                                // Draw an empty date control, then put the refused text back as typed.
+                                $dateFieldId = $field_id;
+                                $dateText = $retainedDateText;
+                                ob_start(static function (string $dateField) use ($dateFieldId, $dateText): string {
+                                    $emptyValue = "id='form_" . attr($dateFieldId) . "' value=''";
+                                    $emptyAt = strpos($dateField, $emptyValue);
+                                    if ($emptyAt === false) {
+                                        return $dateField;
+                                    }
+                                    return substr_replace($dateField, "id='form_" . attr($dateFieldId) . "' value='" . attr($dateText) . "'", $emptyAt, strlen($emptyValue));
+                                });
+                                generate_form_field($frow, '');
+                                ob_end_flush();
+                            } else {
+                                generate_form_field($frow, $currvalue);
+                            }
                         }
                     }
 
@@ -1428,8 +1819,22 @@ if (
 
                 $display_style = $LBF_SECTION_DISPLAY_STYLE;
 
+                // A refused clinical field skipped the fee sheet save. Show the lines
+                // that were posted, so the next save still sends them.
+                $keepPostedFeeSheet = ($layoutRuleRejected ?? false) === true && isset($fs) && $fs instanceof FeeSheet;
+                if ($keepPostedFeeSheet) {
+                    $postedRequest = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                    $lbfRestorePostedFeeSheet($fs, $postedRequest['form_fs_bill'] ?? null, $postedRequest['form_fs_prod'] ?? null);
+                    $postedPriceLevel = $postedRequest['form_fs_pricelevel'] ?? null;
+                    if (is_string($postedPriceLevel) && $postedPriceLevel !== '') {
+                        $fs->patient_pricelevel = $postedPriceLevel;
+                    }
+                }
+
                 if (isset($LBF_SERVICES_SECTION) || isset($LBF_DIAGS_SECTION)) {
-                    $fs->loadServiceItems();
+                    if (!$keepPostedFeeSheet) {
+                        $fs->loadServiceItems();
+                    }
                 }
 
                 if (isset($LBF_SERVICES_SECTION)) {
@@ -1629,7 +2034,9 @@ if (
                     echo "  <td class='border-top-0 font-weight-bold text-right'>" . xlt('Price') . "&nbsp;</td>\n";
                     echo "  <td class='border-top-0 font-weight-bold text-right'>" . xlt('Delete') . "</td>\n";
                     echo " </tr>\n";
-                    $fs->loadProductItems();
+                    if (!$keepPostedFeeSheet) {
+                        $fs->loadProductItems();
+                    }
                     foreach ($fs->productitems as $lino => $li) {
                         echo " <tr>\n";
                         echo "  <td class='border-top-0 text'>" . text($li['code_text']) . "&nbsp;</td>\n";
@@ -1795,7 +2202,6 @@ if (
                                 if ($codestring === '') {
                                     continue;
                                 }
-                                ++$svccount;
                                 [$codetype, $code] = explode(':', $codestring);
                                 $rrow = sqlQuery(
                                     "SELECT code_text FROM codes WHERE " .
@@ -1959,7 +2365,7 @@ if (
                                     document.forms[0].submit();
                                 } else {
                                     signerAlertMsg(<?php echo xlj("Form validation failed. Fix any errors and resubmit.") ?>);
-                                    return false;
+                                    parent.postMessage({lbfRefused: true}, window.location.origin); return false;
                                 }
                             } else if (e.data.submitForm === 'history') {
                                 e.preventDefault();
@@ -1978,9 +2384,9 @@ if (
                         });
                     });
                     <?php }
-                    if (empty($is_core) && !empty($_POST['bn_save_continue'])) { ?>
-                    /* post event to portal with current formid from save/edit action */
-                    parent.postMessage({formid:<?php echo attr($formid) ?>}, window.location.origin);
+                    if (empty($is_core) && !empty(\OpenEMR\Common\Http\CurrentRequest::get()->request->all()['bn_save_continue']) && (!$alertmsg || $formid || ($layoutRuleRejected ?? false) === true)) { ?>
+                    /* post event to portal with current formid; a refused save still sends its id so a retry reuses it */
+                    parent.postMessage({formid:<?php echo attr($formid) . (($layoutRuleRejected ?? false) === true ? ', lbfRefused: true' : ''); ?>}, window.location.origin);
                     <?php } ?>
                 </script>
 

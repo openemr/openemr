@@ -1017,7 +1017,7 @@ function writeFieldLine($linedata): void
     }
     //
     $extra_html .= "<div id='ext_" . attr($fld_line_no) . "' " .
-      "style='width: 750px; border: 1px solid var(--black);" .
+      "style='width: 750px; max-width: calc(100vw - 16px); box-sizing: border-box; overflow: auto; border: 1px solid var(--black);" .
       "padding: 2px; background-color: var(--gray300); visibility: hidden;" .
       "z-index: 1000; left:-1000px; top:0; font-size: 0.6875rem;' class='position-absolute'>\n" .
       "<table class='w-100'>\n" .
@@ -1186,7 +1186,7 @@ function genLayoutOptions($title = '?', $default = ''): string
 <!DOCTYPE HTML>
 <html>
 <head>
-  <?php Header::setupHeader(['select2']); ?>
+  <?php Header::setupHeader(['select2', 'layout-ext-panel']); ?>
   <title><?php echo xlt('Layout Editor'); ?></title>
   <style>
       .sticky-top {
@@ -1339,9 +1339,9 @@ function extShow(lino, show) {
  if (show && thisdiv != extdiv) {
   extdiv = thisdiv;
   var dw = window.innerWidth ? window.innerWidth - 20 : document.body.clientWidth;
-  x = dw - extdiv.offsetWidth;
-  if (x < 0) x = 0;
-  var y = extGetY(show) + show.offsetHeight;
+  var placed = oeLayoutExtPlace(extdiv, show, dw, extGetY);
+  x = placed.x;
+  var y = placed.y;
   extdiv.style.left = x + 'px';
   extdiv.style.top  = y + 'px';
   extdiv.style.visibility = 'visible';
