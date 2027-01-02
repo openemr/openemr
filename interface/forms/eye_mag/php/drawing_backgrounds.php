@@ -408,7 +408,7 @@ function eye_mag_drawing_background_upload(mixed $zone, mixed $providerId, mixed
 /** Normalize a saved-image name and reject invalid UTF-8, control characters, or excessive length. */
 function eye_mag_drawing_background_library_name(mixed $name): string
 {
-    if (!is_string($name) || !Preg::isMatch('//u', $name) || Preg::isMatch('/[\x00-\x1f\x7f]/', $name)) {
+    if (!is_string($name) || !mb_check_encoding($name, 'UTF-8') || Preg::isMatch('/[\x00-\x1f\x7f]/', $name)) {
         throw new InvalidArgumentException('Give this image a name of 1 to 80 characters.');
     }
 
