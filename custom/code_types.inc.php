@@ -210,7 +210,7 @@ function convert_type_id_to_key($id)
 /**
  * Checks to see if code allows justification (ct_just)
  */
-function check_is_code_type_justify(bool $key): bool
+function check_is_code_type_justify(string $key): bool
 {
     $code_types = CodeTypeRegistry::codeTypes();
     return !empty($code_types[$key]['just']);
