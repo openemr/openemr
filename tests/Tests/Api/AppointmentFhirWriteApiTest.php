@@ -38,6 +38,7 @@ final class AppointmentFhirWriteApiTest extends TestCase
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;
     private FacilityFixtureManager $facilityFixtureManager;
+    private string $facilityUuid;
     /** @var array<string, mixed> */
     private array $fhirFixture;
 
@@ -68,6 +69,7 @@ final class AppointmentFhirWriteApiTest extends TestCase
         );
         $this->assertIsArray($facilityRow);
         $facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
+        $this->facilityUuid = $facilityUuid;
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/appointment.json'),
@@ -149,6 +151,87 @@ final class AppointmentFhirWriteApiTest extends TestCase
             Response::HTTP_BAD_REQUEST,
             $response->getStatusCode(),
             'POST without participant should return 400. Body: ' . $response->getBody()->getContents()
+        );
+    }
+
+    public function testPostRejectsNonServiceLocation(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE facility SET service_location = 0 WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($this->facilityUuid)]
+        );
+
+        $validLocationRow = QueryUtils::querySingleRow(
+            "SELECT `uuid` FROM `facility` WHERE `name` LIKE 'test-fixture%' AND `uuid` <> ? "
+            . 'AND `service_location` = 1 AND `inactive` = 0 ORDER BY `id` ASC LIMIT 1',
+            [UuidRegistry::uuidToBytes($this->facilityUuid)]
+        );
+        $this->assertIsArray($validLocationRow);
+        $this->assertIsString($validLocationRow['uuid'] ?? null);
+        $invalid = $this->fhirFixture;
+        $this->assertIsArray($invalid['participant']);
+        $invalid['participant'][] = [
+            'actor' => ['reference' => 'Location/' . UuidRegistry::uuidToString($validLocationRow['uuid'])],
+            'status' => 'accepted',
+        ];
+
+        $response = $this->testClient->post(self::RESOURCE_URL, $invalid);
+        $body = $response->getBody()->getContents();
+        $this->assertSame(
+            Response::HTTP_BAD_REQUEST,
+            $response->getStatusCode(),
+            'POST with a non-service Location should return 400 even when another service Location is present. Body: ' . $body
+        );
+        $contents = json_decode($body, true);
+        $this->assertIsArray($contents);
+        $validationErrors = $contents['validationErrors'] ?? null;
+        $this->assertIsArray($validationErrors);
+        $this->assertStringContainsString(
+            'schedulable service location',
+            json_encode($validationErrors, JSON_THROW_ON_ERROR)
+        );
+    }
+
+    public function testPostRejectsMalformedLocationAlongsideValidLocation(): void
+    {
+        foreach (['Location/', 'Location', 'https://example.test/fhir/Location/'] as $reference) {
+            $invalid = $this->fhirFixture;
+            $this->assertIsArray($invalid['participant']);
+            $invalid['participant'][] = [
+                'actor' => ['reference' => $reference],
+                'status' => 'accepted',
+            ];
+
+            $response = $this->testClient->post(self::RESOURCE_URL, $invalid);
+            $this->assertSame(
+                Response::HTTP_BAD_REQUEST,
+                $response->getStatusCode(),
+                'POST with malformed Location ' . $reference . ' should return 400. Body: ' . $response->getBody()->getContents()
+            );
+        }
+    }
+
+    public function testPostRejectsInactiveServiceLocation(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE facility SET inactive = 1 WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($this->facilityUuid)]
+        );
+
+        $response = $this->testClient->post(self::RESOURCE_URL, $this->fhirFixture);
+        $body = $response->getBody()->getContents();
+        $this->assertSame(
+            Response::HTTP_BAD_REQUEST,
+            $response->getStatusCode(),
+            'POST with an inactive Location should return 400. Body: ' . $body
+        );
+        $contents = json_decode($body, true);
+        $this->assertIsArray($contents);
+        $validationErrors = $contents['validationErrors'] ?? null;
+        $this->assertIsArray($validationErrors);
+        $this->assertStringContainsString(
+            'schedulable service location',
+            json_encode($validationErrors, JSON_THROW_ON_ERROR)
         );
     }
 }
