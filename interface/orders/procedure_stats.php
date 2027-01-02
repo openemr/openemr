@@ -25,6 +25,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\ProcedureStatsDemographicsFilter;
 
 if (!AclMain::aclCheckCore('patients', 'lab')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Procedure Statistics Report", xl("Procedure Statistics Report"));
@@ -73,15 +74,17 @@ $arr_titles = []; // will contain column headers
 
 // Query layout_options table to generate the $arr_show table.
 // Table key is the field ID.
+$patientDataColumns = array_values(array_filter(
+    sqlListFields('patient_data'),
+    is_string(...)
+));
 $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " .
   "FROM layout_options WHERE " .
   "form_id = 'DEM' AND uor > 0 AND field_id NOT LIKE 'em%' " .
   "ORDER BY group_id, seq, title");
 while ($lrow = sqlFetchArray($lres)) {
-    $fid = $lrow['field_id'];
-    if (
-        in_array($fid, ['fname', 'mname', 'lname', 'additional_addresses'])
-    ) {
+    $fid = $lrow['field_id'] ?? null;
+    if (!is_string($fid) || !ProcedureStatsDemographicsFilter::isSelectablePatientColumn($fid, $patientDataColumns)) {
         continue;
     }
 
@@ -360,7 +363,7 @@ $(function () {
                 <?php
                 foreach ($arr_show as $key => $value) {
                     $title = $value['title'];
-                    if (empty($title) || $key == 'title') {
+                    if (empty($title) || $key === 'title') {
                         $title = $value['description'];
                     }
 
@@ -411,7 +414,7 @@ if (!empty($_POST['form_submit'])) {
 
     $pd_fields = '';
     foreach ($arr_show as $askey => $asval) {
-        if (str_starts_with((string) $askey, '.')) {
+        if (str_starts_with($askey, '.')) {
             continue;
         }
 
