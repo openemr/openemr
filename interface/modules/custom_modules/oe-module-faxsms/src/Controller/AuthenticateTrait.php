@@ -6,13 +6,16 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\SDK;
@@ -73,8 +76,35 @@ trait AuthenticateTrait
 
             return $this->loginWithJWT();
         } catch (\Throwable $e) {
-            return text($e->getMessage());
+            if ($this->isSignInFailure($e)) {
+                return $this->signInFailure($e);
+            }
+            throw $e;
         }
+    }
+
+    /**
+     * Whether a sign-in exception is a failure to report to the user. The
+     * SDK throws a plain \Exception for a non-JSON response, so the callers
+     * catch \Throwable and rethrow what this rejects: an \Error,
+     * \ErrorException or \LogicException is a defect, not a failed sign-in.
+     */
+    private function isSignInFailure(\Throwable $e): bool
+    {
+        return !($e instanceof \Error || $e instanceof \ErrorException || $e instanceof \LogicException);
+    }
+
+    /**
+     * Log a failed sign-in and return a message that is safe to show the user.
+     *
+     * The message keeps the untranslated "Error: " prefix: the appointment
+     * reminder runner and the contact dialog look for it to tell a failed
+     * send from a sent one.
+     */
+    private function signInFailure(\Throwable $e): string
+    {
+        ServiceContainer::getLogger()->error('RingCentral sign-in failed', ['exception' => $e]);
+        return 'Error: ' . xl('Could not sign in to the fax service. See the system log for details.');
     }
 
     private function getCachedAuth(string $file): array
@@ -141,13 +171,17 @@ trait AuthenticateTrait
                     sleep($delay);
                     continue;
                 }
-                return js_escape(['error' => "API Error: " . text($e->getMessage()) . " - " . text($e->getCode())]);
+                return $this->signInFailure($e);
             } catch (\Throwable $e) {
-                return js_escape(['error' => "Error: " . text($e->getMessage())]);
+                if ($this->isSignInFailure($e)) {
+                    return $this->signInFailure($e);
+                }
+                throw $e;
             }
         }
 
-        return js_escape(['error' => "Login with JWT failed after {$maxRetries} attempts."]);
+        ServiceContainer::getLogger()->error('RingCentral sign-in was rate limited', ['attempts' => $maxRetries]);
+        return 'Error: ' . xl('The fax service is busy. Try again in a few minutes.');
     }
 
     private function cacheAuthData($platform): void
