@@ -478,8 +478,27 @@ abstract class AppDispatch
         return $authUser;
     }
 
+    /**
+     * Whether the user may open and save the credentials the setup pages load.
+     * Users manage an account of their own. The shared account, the primary
+     * user's and any other user's take the Setup Services permission.
+     */
+    public function canManageCredentials(): bool
+    {
+        $userId = $this->getSession('authUserID');
+        $owner = $this->resolveCredentialOwner();
+        if ($owner > 0 && is_numeric($userId) && (int)$userId === $owner) {
+            return true;
+        }
+
+        return $this->verifyAcl('admin', 'docs');
+    }
+
     protected function saveSetup(array $setup = []): string
     {
+        if (!$this->canManageCredentials()) {
+            AccessDeniedHelper::deny('ACL check failed for admin/docs: save account credentials');
+        }
         if (empty($setup)) {
             $setup = $this->buildSetupFromRequest();
         }

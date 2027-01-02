@@ -41,6 +41,9 @@ $serviceType = match ($faxsmsServiceType) {
     default => '',
 };
 $clientApp = AppDispatch::getApiService($serviceType);
+if (!$clientApp instanceof AppDispatch) {
+    die("<h3>" . xlt("Service unavailable.") . "</h3>");
+}
 $service = $clientApp::getServiceType();
 $serviceEnum = ServiceType::fromValue($service);
 $title = $serviceEnum->getTranslatedDisplayName();
@@ -140,7 +143,9 @@ $site_id = $session->get('site_id');
                                 <?php echo xlt('Account Actions'); ?><span class="caret"></span>
                             </button>
                             <div class="dropdown-menu" role="menu">
-                                <a class="dropdown-item" href="#" onclick="doSetup(event)"><?php echo xlt('Account Credentials'); ?></a>
+                                <?php if ($clientApp->canManageCredentials()) { ?>
+                                    <a class="dropdown-item" href="#" onclick="doSetup(event)"><?php echo xlt('Account Credentials'); ?></a>
+                                <?php } ?>
                                 <?php if ($serviceType === 'sms') { ?>
                                     <a class="dropdown-item" href="#" onclick="popNotify('', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['dryrun' => 1, 'type' => 'sms', 'site' => $site_id])); ?>)"><?php echo xlt('Test SMS Reminders'); ?></a>
                                     <a class="dropdown-item" href="#" onclick="popNotify('live', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['type' => 'sms', 'site' => $site_id])); ?>)"><?php echo xlt('Send SMS Reminders'); ?></a>

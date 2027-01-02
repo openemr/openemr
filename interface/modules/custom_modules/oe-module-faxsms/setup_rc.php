@@ -14,6 +14,7 @@ namespace OpenEMR\Modules\FaxSMS\Controllers;
 
 require_once(__DIR__ . "/../../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -26,14 +27,14 @@ $serviceType = $_REQUEST['type'] ?? $session->get('oefax_current_module_type') ?
 $clientApp = AppDispatch::getApiService($serviceType);
 // getApiService() can return null for an unknown/unconfigured service type.
 // Narrow to a concrete AppDispatch here so the downstream helper calls
-// (defaultPhonePrefix(), getServiceType(), verifyAcl(), getCredentials())
+// (defaultPhonePrefix(), getServiceType(), canManageCredentials(), getCredentials())
 // resolve against a real object rather than the nullable union.
 if (!$clientApp instanceof AppDispatch) {
     die("<h3>" . xlt("Service unavailable.") . "</h3>");
 }
 $service = $clientApp::getServiceType();
-if (!$clientApp->verifyAcl()) {
-    die("<h3>" . xlt("Not Authorised!") . "</h3>");
+if (!$clientApp->canManageCredentials()) {
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for admin/docs: Setup Credentials', xl('Setup Credentials'));
 }
 $c = $clientApp->getCredentials();
 $module_config = $_REQUEST['module_config'] ?? 1;
