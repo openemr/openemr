@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\EhiExporter\Import\Pipeline;
 
 use OpenEMR\Modules\EhiExporter\Import\Batch\BatchStore;
-use OpenEMR\Modules\EhiExporter\Import\Source\EhiCsvReader;
+use OpenEMR\Modules\EhiExporter\Import\Source\SourceReader;
 
 /**
  * Decides what to do with each source row, without writing anything. This is
@@ -25,7 +25,7 @@ final readonly class ImportPlanner
     {
     }
 
-    public function plan(EhiCsvReader $reader, TableImporter $importer, string $sourceSystem): TablePlan
+    public function plan(SourceReader $reader, TableImporter $importer, string $sourceSystem): TablePlan
     {
         $table = $importer->table();
         $columns = $reader->columns($table);

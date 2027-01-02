@@ -27,6 +27,7 @@ use OpenEMR\Modules\EhiExporter\Import\Pipeline\ImportRunner;
 use OpenEMR\Modules\EhiExporter\Import\Pipeline\TablePlan;
 use OpenEMR\Modules\EhiExporter\Import\Source\CsvOptions;
 use OpenEMR\Modules\EhiExporter\Import\Source\EhiCsvReader;
+use OpenEMR\Modules\EhiExporter\Import\Source\SimpleTemplateReader;
 use OpenEMR\Modules\EhiExporter\Import\Source\SourceFormat;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -43,14 +44,14 @@ final class ImportCommand extends Command
     {
         $this
             ->setName('ehi:import')
-            ->setDescription('Import EHI tables from a directory of CSV files')
+            ->setDescription('Import EHI tables or a simple one-row-per-patient CSV template')
             ->setHelp(
-                "Reads <table>.csv files, as the EHI exporter writes them, and imports the tables this version supports.\n"
+                "Reads either a directory of <table>.csv files from the EHI exporter or a single simple patient CSV file.\n"
                 . "Always shows the plan first. With --preview it stops there; with --dry-run it writes everything and\n"
                 . "rolls it back. Otherwise it imports in one transaction and prints a batch id for ehi:rollback."
             )
             ->addArgument('format', InputArgument::REQUIRED, 'Source format: ' . implode(', ', array_map(static fn(SourceFormat $format): string => $format->value, SourceFormat::cases())))
-            ->addArgument('path', InputArgument::REQUIRED, 'Directory holding the CSV files')
+            ->addArgument('path', InputArgument::REQUIRED, 'EHI export directory for ehi-csv, or a patient CSV file for simple-csv')
             ->addOption('source-system', null, InputOption::VALUE_REQUIRED, 'Name for the system the data came from; re-runs with the same name skip rows already imported')
             ->addOption('user', null, InputOption::VALUE_REQUIRED, 'OpenEMR administrator to record the import under')
             ->addOption('preview', null, InputOption::VALUE_NONE, 'Show the plan and stop')
@@ -70,8 +71,13 @@ final class ImportCommand extends Command
             return Command::INVALID;
         }
         $path = realpath(self::stringArgument($input, 'path'));
-        if ($path === false || !is_dir($path)) {
-            $io->error('The path is not a directory');
+        if ($path === false
+            || ($format === SourceFormat::EhiCsv && !is_dir($path))
+            || ($format === SourceFormat::SimpleCsv && !is_file($path))
+        ) {
+            $io->error($format === SourceFormat::EhiCsv
+                ? 'The path for ehi-csv must be a directory'
+                : 'The path for simple-csv must be a CSV file');
             return Command::INVALID;
         }
         $sourceSystem = self::stringOption($input, 'source-system');
@@ -99,8 +105,25 @@ final class ImportCommand extends Command
             return Command::FAILURE;
         }
 
-        $reader = new EhiCsvReader(new Filesystem(new LocalFilesystemAdapter($path)), $options);
         $importers = Importers::all();
+        if ($format === SourceFormat::SimpleCsv && !isset($importers['patient_data'])) {
+            $io->error('The simple patient template produces patient_data rows, but this build does not yet include a patient_data importer.');
+            return Command::FAILURE;
+        }
+        try {
+            if ($format === SourceFormat::EhiCsv) {
+                $reader = new EhiCsvReader(new Filesystem(new LocalFilesystemAdapter($path)), $options);
+            } else {
+                $content = file_get_contents($path);
+                if ($content === false) {
+                    throw new \RuntimeException('Could not read the patient CSV file');
+                }
+                $reader = new SimpleTemplateReader($content, $options);
+            }
+        } catch (\Throwable $e) {
+            $io->error('Could not read the import source: ' . $e->getMessage());
+            return Command::INVALID;
+        }
         $batches = new DatabaseBatchStore();
         $planner = new ImportPlanner($batches);
 

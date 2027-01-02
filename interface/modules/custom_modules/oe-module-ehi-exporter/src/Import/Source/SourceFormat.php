@@ -20,4 +20,7 @@ enum SourceFormat: string
 {
     /** A directory of <table>.csv files as written by the EHI exporter */
     case EhiCsv = 'ehi-csv';
+
+    /** A single CSV row per patient, with friendly template column names */
+    case SimpleCsv = 'simple-csv';
 }

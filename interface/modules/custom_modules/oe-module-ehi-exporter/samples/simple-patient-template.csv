@@ -1,0 +1,2 @@
+source_id,first_name,middle_name,last_name,date_of_birth,sex,street,city,state,postal_code,country_code,phone,email,language,race,ethnicity,preferred_name
+EXAMPLE-001,Amira,,Rahman,1984-03-12,Female,101 Example Avenue,Testville,MA,02110,US,555-0101,amira.rahman@example.invalid,English,asian,not_hispanic_or_latino,Amira

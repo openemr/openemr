@@ -18,7 +18,7 @@ namespace OpenEMR\Modules\EhiExporter\Import\Source;
 use League\Csv\Reader;
 use League\Flysystem\FilesystemOperator;
 
-final class EhiCsvReader
+final class EhiCsvReader implements SourceReader
 {
     private const UTF8_BOM = "\xEF\xBB\xBF";
 
