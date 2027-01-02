@@ -538,7 +538,7 @@ if ($saveJustification || $saveFeeSheet) {
             unset($billToSave[$index]);
             continue;
         }
-        if (($line['billed'] ?? false) || (($line['del'] ?? false) && $type !== 'COPAY') || ($type !== 'COPAY' && !$hasFee)) {
+        if (($line['billed'] ?? false) || ($line['del'] ?? false) || ($type !== 'COPAY' && !$hasFee)) {
             continue;
         }
 
