@@ -33,7 +33,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class AuditAccountNarrowCommand extends Command
 {
     /**
-     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>}, execute: \Closure(string): void, close: \Closure(): void} $connector
+     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>, inactiveRoles?: list<string>}, execute: \Closure(string): void, close: \Closure(): void} $connector
      * @param ?\Closure(string): DatabaseConnectionOptions $optionsReader
      */
     public function __construct(
@@ -109,7 +109,7 @@ final class AuditAccountNarrowCommand extends Command
         if ($existingCredentialPath !== null && !$auditCredential instanceof AuditDatabaseCredential) {
             $owner = AuditDatabaseCredential::ownerName($existingCredentialPath);
             $io->error(sprintf(
-                'Audit database credential file %s exists but could not be read by this process (owned by %s). Re-run this command as %s so the audit account grants are updated.',
+                'Audit database credential file %s exists but could not be read by this process (owned by %s), or it does not hold a valid user and password. Re-run this command as %s so the audit account grants are updated. If that does not help, repair the file.',
                 $existingCredentialPath,
                 $owner,
                 $owner,
@@ -260,6 +260,15 @@ final class AuditAccountNarrowCommand extends Command
 
                     return Command::FAILURE;
                 }
+                $inactiveRoles = $verification['inactiveRoles'] ?? [];
+                if ($inactiveRoles !== []) {
+                    $io->warning(sprintf(
+                        "'%s'@'%s' has roles that are not active: %s. SHOW GRANTS does not list their privileges, and the account can run SET ROLE to use them. Revoke these roles or check that they cannot modify audit tables.",
+                        $options->user,
+                        $appHost,
+                        implode(', ', $inactiveRoles),
+                    ));
+                }
             }
 
             if ($existingCredentialPath === null) {
@@ -295,7 +304,7 @@ final class AuditAccountNarrowCommand extends Command
     }
 
     /**
-     * @return array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>}, execute: \Closure(string): void, close: \Closure(): void}
+     * @return array{tables: list<string>, grantedTables?: list<string>, auditHosts?: list<string>, checkGlobalPrivileges?: \Closure(): list<string>, verifyEffectiveNarrowing?: \Closure(list<string>): array{currentUser: string, violations: list<string>, inactiveRoles?: list<string>}, execute: \Closure(string): void, close: \Closure(): void}
      */
     private function openSession(
         DatabaseConnectionOptions $options,
@@ -420,10 +429,15 @@ final class AuditAccountNarrowCommand extends Command
                         }
                     }
                     array_push($violations, ...self::findForbiddenGrants($grantLines, $options->dbname, $presentAuditTables));
+                    $rawActive = $appConn->fetchOne('SELECT CURRENT_ROLE()');
 
                     return [
                         'currentUser' => $currentUser,
                         'violations' => $violations,
+                        'inactiveRoles' => self::findInactiveRoles(
+                            self::findGrantedRoles($grantLines),
+                            is_string($rawActive) ? $rawActive : '',
+                        ),
                     ];
                 } finally {
                     $appConn->close();
@@ -502,6 +516,64 @@ final class AuditAccountNarrowCommand extends Command
         }
 
         return array_values(array_unique($violations));
+    }
+
+    /**
+     * Roles granted to the account. SHOW GRANTS lists a role grant as a line
+     * with no ON clause.
+     *
+     * @param list<string> $grantLines
+     * @return list<string>
+     */
+    public static function findGrantedRoles(array $grantLines): array
+    {
+        $roles = [];
+        foreach ($grantLines as $line) {
+            if (Preg::match('/\AGRANT\s+(.+?)\s+TO\s+/i', trim($line), $match) !== 1) {
+                continue;
+            }
+            $granted = $match[1] ?? '';
+            if (Preg::isMatch('/\sON\s/i', ' ' . $granted . ' ')) {
+                continue;
+            }
+            foreach (explode(',', $granted) as $role) {
+                $role = trim($role);
+                if ($role !== '') {
+                    $roles[] = $role;
+                }
+            }
+        }
+
+        return array_values(array_unique($roles));
+    }
+
+    /**
+     * Granted roles that CURRENT_ROLE() does not name. MySQL reports
+     * `role`@`%`, MariaDB reports the bare role name, and both report
+     * nothing or NONE when no role is active.
+     *
+     * @param list<string> $grantedRoles
+     * @return list<string>
+     */
+    public static function findInactiveRoles(array $grantedRoles, string $currentRole): array
+    {
+        $normalize = static function (string $role): string {
+            $name = explode('@', $role, 2)[0];
+
+            return strtolower(trim($name, " \t`'\""));
+        };
+        $active = [];
+        foreach (explode(',', $currentRole) as $role) {
+            $name = $normalize($role);
+            if ($name !== '' && $name !== 'none') {
+                $active[] = $name;
+            }
+        }
+
+        return array_values(array_filter(
+            $grantedRoles,
+            static fn (string $role): bool => !in_array($normalize($role), $active, true),
+        ));
     }
 
     /**

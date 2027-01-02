@@ -496,6 +496,31 @@ final class AuditAccountNarrowCommandTest extends TestCase
         ];
     }
 
+    public function testFindGrantedRolesListsOnlyRoleGrants(): void
+    {
+        $to = ' TO `app`@`localhost`';
+        $lines = [
+            'GRANT USAGE ON *.*' . $to,
+            'GRANT `ops`,`audit_reader`@`%`' . $to,
+            "GRANT PROXY ON ''@'%'" . $to . ' WITH GRANT OPTION',
+            'GRANT SELECT ON `open_emr`.*' . $to,
+        ];
+
+        self::assertSame(['`ops`', '`audit_reader`@`%`'], AuditAccountNarrowCommand::findGrantedRoles($lines));
+    }
+
+    public function testFindInactiveRolesComparesRoleNamesOnBothServers(): void
+    {
+        $granted = ['`ops`', '`audit_reader`@`%`'];
+
+        self::assertSame($granted, AuditAccountNarrowCommand::findInactiveRoles($granted, ''));
+        self::assertSame($granted, AuditAccountNarrowCommand::findInactiveRoles($granted, 'NONE'));
+        // MariaDB names the bare role, MySQL the quoted role and host.
+        self::assertSame(['`audit_reader`@`%`'], AuditAccountNarrowCommand::findInactiveRoles($granted, 'ops'));
+        self::assertSame(['`ops`'], AuditAccountNarrowCommand::findInactiveRoles($granted, '`audit_reader`@`%`'));
+        self::assertSame([], AuditAccountNarrowCommand::findInactiveRoles($granted, '`ops`@`%`,`audit_reader`@`%`'));
+    }
+
     /**
      * @param list<string> $privileges
      */

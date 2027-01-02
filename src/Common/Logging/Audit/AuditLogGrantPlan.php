@@ -158,10 +158,12 @@ final readonly class AuditLogGrantPlan
         $schema = '`' . $database . '`';
         $statements = [];
         foreach ($tables as $table) {
-            if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, self::AUDIT_TABLES, true)) {
+            // Any name information_schema lists is quoted, so a table such as
+            // module-data keeps its update and delete grants.
+            if ($table === '' || str_contains($table, "\0") || in_array($table, self::AUDIT_TABLES, true)) {
                 continue;
             }
-            $statements[] = 'GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON ' . $schema . '.`' . $table . '` TO ' . $account;
+            $statements[] = 'GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON ' . $schema . '.`' . str_replace('`', '``', $table) . '` TO ' . $account;
         }
 
         return $statements;

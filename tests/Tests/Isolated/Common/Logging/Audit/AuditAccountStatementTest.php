@@ -70,6 +70,14 @@ final class AuditAccountStatementTest extends TestCase
             ["GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`users` TO 'app'@'localhost'"],
             $tables,
         );
+        // A table whose name needs quoting keeps its grants.
+        $this->assertSame(
+            [
+                "GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`module-data` TO 'app'@'localhost'",
+                "GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`odd``name` TO 'app'@'localhost'",
+            ],
+            AuditLogGrantPlan::tablePrivilegeStatements('openemr', 'app', 'localhost', ['module-data', 'odd`name', 'log']),
+        );
     }
 
     public function testAuditGrantsGateLogChainAnchorOnTablePresence(): void
