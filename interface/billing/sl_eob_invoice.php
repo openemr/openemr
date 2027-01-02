@@ -26,6 +26,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\SLEOBFormLineValidator;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -38,6 +39,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\Globals\UserSettingsService;
+use Symfony\Component\HttpFoundation\Request;
 
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob: EOB Posting - Invoice", xl("EOB Posting - Invoice"));
@@ -290,48 +292,60 @@ if (empty($ferow)) {
 $patient_id = (int) $ferow['pid'];
 $encounter_id = (int) $ferow['encounter'];
 $svcdate = substr((string) $ferow['date'], 0, 10);
-$form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
-$form_reference = $_POST['form_reference'] ?? null;
-$form_check_date   = fixDate(($_POST['form_check_date'] ?? ''), date('Y-m-d'));
-$form_deposit_date = fixDate(($_POST['form_deposit_date'] ?? ''), $form_check_date);
-$form_pay_total = (!empty($_POST['form_pay_total'])) ? (0 + $_POST['form_pay_total']) : 0;
+$post = Request::createFromGlobals()->request;
+$form_payer_id = $post->getInt('form_payer_id');
+$form_reference = $post->has('form_reference') ? $post->getString('form_reference') : null;
+$form_check_date   = fixDate($post->getString('form_check_date'), date('Y-m-d'));
+$form_deposit_date = fixDate($post->getString('form_deposit_date'), $form_check_date);
+$formPayTotal = $post->getString('form_pay_total');
+$form_pay_total = $formPayTotal === '' ? 0 : 0 + $formPayTotal;
 
 $payer_type = 0;
-if (preg_match('/^Ins(\d)/i', ($_POST['form_insurance'] ?? ''), $matches)) {
+$formInsurance = $post->getString('form_insurance');
+if (preg_match('/^Ins(\d)/i', $formInsurance, $matches)) {
     $payer_type = $matches[1];
 }
 
+$formDone = $post->getString('form_done');
+$formSaveValue = $post->getString('form_save');
+$formSave = $formSaveValue !== '' && $formSaveValue !== '0';
+$formCancelValue = $post->getString('form_cancel');
+$formCancel = $formCancelValue !== '' && $formCancelValue !== '0';
+$lastClosedValue = $post->getString('isLastClosed');
+$isLastClosed = $lastClosedValue !== '' && $lastClosedValue !== '0';
+$formSecondaryValue = $post->getString('form_secondary');
+$formSecondary = $formSecondaryValue !== '' && $formSecondaryValue !== '0';
+$encBillingNote = $post->getString('enc_billing_note');
+$hasBillingNote = $encBillingNote !== '' && $encBillingNote !== '0';
+
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note'])) {
-    if (isset($_POST['form_done']) && (!is_string($_POST['form_done']) || !is_numeric($_POST['form_done']))) {
+if ($formSave || $formCancel || $isLastClosed || $hasBillingNote) {
+    if ($post->has('form_done') && !is_numeric($formDone)) {
         throw new \UnexpectedValueException('An EOB needs a valid insurance level');
     }
-    if (isset($_POST['enc_billing_note']) && !is_string($_POST['enc_billing_note'])) {
-        throw new \UnexpectedValueException('An EOB billing note must be a string');
-    }
-    $saveAdditionalFields = static function () use ($patient_id, $encounter_id, $form_deposit_date, $debug, $save_stay): void {
-        if ($debug || !($save_stay || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note']))) {
+    $saveAdditionalFields = static function () use ($patient_id, $encounter_id, $form_deposit_date, $debug, $save_stay, $isLastClosed, $hasBillingNote, $formDone, $formSecondary, $encBillingNote): void {
+        if ($debug || !($save_stay || $isLastClosed || $hasBillingNote)) {
             return;
         }
-        if (!empty($_POST['isLastClosed'])) {
-            $form_done = 0 + ($_POST['form_done'] ?? 0);
+        if ($isLastClosed) {
+            $form_done = $formDone === '' ? 0 : (int) $formDone;
             InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
             QueryUtils::sqlStatementThrowException(
                 "UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?",
                 [$form_deposit_date, $patient_id, $encounter_id]
             );
-            if (!empty($_POST['form_secondary'])) {
+            if ($formSecondary) {
                 SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
             }
         }
-        if (!empty($_POST['enc_billing_note'])) {
+        if ($hasBillingNote) {
             QueryUtils::sqlStatementThrowException(
                 "UPDATE form_encounter SET billing_note = ? WHERE pid = ? AND encounter = ?",
-                [$_POST['enc_billing_note'], $patient_id, $encounter_id]
+                [$encBillingNote, $patient_id, $encounter_id]
             );
         }
     };
-    if (!empty($_POST['form_save'])) {
+    if ($formSave) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         if ($debug) {
@@ -342,26 +356,11 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         if (!is_int($postUser) && !is_string($postUser)) {
             throw new \UnexpectedValueException('EOB posting needs a signed-in user id');
         }
-        $formLines = $_POST['form_line'] ?? [];
-        if (!is_array($formLines)) {
-            throw new \UnexpectedValueException('EOB lines must be an array');
-        }
-        foreach ($formLines as $cdata) {
-            if (!is_array($cdata)) {
-                throw new \UnexpectedValueException('An EOB line must be an array');
-            }
-            foreach (['pay', 'adj', 'ins', 'code_type', 'reason'] as $field) {
-                if (!isset($cdata[$field]) || !is_string($cdata[$field])) {
-                    throw new \UnexpectedValueException('An EOB line has an invalid field');
-                }
-            }
-            if (!is_numeric(trim($cdata['pay'])) || !is_numeric(trim($cdata['adj']))) {
-                throw new \UnexpectedValueException('EOB payment and adjustment amounts must be numeric');
-            }
-        }
+        $formDeletes = $post->all('form_del');
+        $formLines = SLEOBFormLineValidator::parse($post->all('form_line'));
         $auditEvents = [];
         $paytotal = 0;
-        QueryUtils::inOuterTransaction(function () use ($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total, $formLines, $session, $ALLOW_DELETE, $debug, $patient_id, $encounter_id, $payer_type, $saveAdditionalFields, &$info_msg, &$paytotal, &$auditEvents): void {
+        QueryUtils::inOuterTransaction(function () use ($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total, $formLines, $formDeletes, $session, $ALLOW_DELETE, $debug, $patient_id, $encounter_id, $payer_type, $saveAdditionalFields, $formInsurance, $formDone, $formSecondary, &$info_msg, &$paytotal, &$auditEvents): void {
             $session_id = SLEOB::arGetSession($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total);
             $postUser = $session->get('authUserID');
             if ((!is_int($session_id) && !is_string($session_id)) || (!is_int($postUser) && !is_string($postUser))) {
@@ -375,8 +374,8 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             // the source input fields from row level to header level.
 
             // Handle deletes. row_delete() is borrowed from deleter.php.
-            if ($ALLOW_DELETE && !$debug && !empty($_POST['form_del']) && is_array($_POST['form_del'])) {
-                foreach ($_POST['form_del'] as $arseq => $dummy) {
+            if ($ALLOW_DELETE && !$debug && $formDeletes !== []) {
+                foreach ($formDeletes as $arseq => $dummy) {
                     $where = "pid = '" . add_escape_custom($patient_id) .
                         "' AND encounter = '" . add_escape_custom($encounter_id) .
                         "' AND sequence_no = '" . add_escape_custom($arseq) . "' AND deleted IS NULL";
@@ -392,13 +391,10 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 
             $paytotal = 0;
             foreach ($formLines as $code => $cdata) {
-                if (!is_int($code) && !is_string($code)) {
-                    throw new \UnexpectedValueException('An EOB line key must be an int or a string');
-                }
-                $thispay = trim((string) $cdata['pay']);
-                $thisadj = trim((string) $cdata['adj']);
-                $thisins = trim((string) $cdata['ins']);
-                $thiscodetype = trim((string) $cdata['code_type']);
+                $thispay = trim($cdata['pay']);
+                $thisadj = trim($cdata['adj']);
+                $thisins = trim($cdata['ins']);
+                $thiscodetype = trim($cdata['code_type']);
                 $reason = $cdata['reason'];
 
             // Get the adjustment reason type.  Possible values are:
@@ -442,29 +438,24 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             // "To copay" and "To ded'ble" need to become a comment in a zero
             // adjustment, formatted just like sl_eob_process.php.
                     if ($reason_type == '2') {
-                        $reason = $_POST['form_insurance'] . " coins: $thisadj";
+                        $reason = $formInsurance . " coins: $thisadj";
                         $thisadj = 0;
                     } elseif ($reason_type == '3') {
-                        $reason = $_POST['form_insurance'] . " dedbl: $thisadj";
+                        $reason = $formInsurance . " dedbl: $thisadj";
                         $thisadj = 0;
                     } elseif ($reason_type == '4') {
-                        $reason = $_POST['form_insurance'] . " ptresp: $thisadj $reason";
+                        $reason = $formInsurance . " ptresp: $thisadj $reason";
                         $thisadj = 0;
                     } elseif ($reason_type == '5') {
-                        $reason = $_POST['form_insurance'] . " note: $thisadj $reason";
+                        $reason = $formInsurance . " note: $thisadj $reason";
                         $thisadj = 0;
                     } else {
             // An adjustment reason including "Ins" is assumed to be assigned by
             // insurance, and in that case we identify which one by appending
             // Ins1, Ins2 or Ins3.
                         if (str_contains(strtolower((string) $reason), 'ins')) {
-                            $reason .= ' ' . $_POST['form_insurance'];
+                            $reason .= ' ' . $formInsurance;
                         }
-                    }
-                    // Store an absent reason as an empty memo, as arPostAdjustment() did.
-                    $reason ??= '';
-                    if (!is_string($reason)) {
-                        throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
                     }
                     (new Recorder())->recordActivity(LinePosting::adjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype, $postUser));
                 }
@@ -472,10 +463,10 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 
             // Maintain which insurances are marked as finished.
 
-            $form_done = 0 + ($_POST['form_done'] ?? 0);
+            $form_done = $formDone === '' ? 0 : (int) $formDone;
             InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
 
-            if (!empty($_POST['form_secondary'])) {
+            if ($formSecondary) {
                 SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
             }
             $saveAdditionalFields();
@@ -508,15 +499,15 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
     if ($info_msg) {
         echo " alert(" . js_escape($info_msg) . ");\n";
     }
-    if (!$debug && !$save_stay && !$_POST['isLastClosed']) {
+    if (!$debug && !$save_stay && !$isLastClosed) {
         echo "doClose();\n";
     }
-    if (!$debug && ($save_stay || $_POST['isLastClosed'] || $_POST['enc_billing_note'])) {
+    if (!$debug && ($save_stay || $isLastClosed || $hasBillingNote)) {
         // will reload page w/o reposting
         echo "location.replace(location)\n";
     }
     echo "</script>\n";
-    if (!$save_stay && !$_POST['isLastClosed']) {
+    if (!$save_stay && !$isLastClosed) {
         exit();
     }
 }

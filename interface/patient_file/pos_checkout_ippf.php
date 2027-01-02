@@ -58,6 +58,7 @@ require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\IppfCheckoutLineValidator;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -70,6 +71,7 @@ use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\HttpFoundation\Request;
 
 $recorder = new Recorder();
 
@@ -1477,9 +1479,12 @@ $aCellHTML[] = "<input type='text' name='payment[%d][amount]' size='6' style='te
 $alertmsg = ''; // anything here pops up in an alert box
 
 // Make sure we have the encounter ID applicable to this request.
-if (!empty($_POST['form_save'])) {
-    $patient_id = (int) $_POST['form_pid'];
-    $encounter_id = (int) $_POST['form_encounter'];
+$post = Request::createFromGlobals()->request;
+$formSaveValue = $post->getString('form_save');
+$formSave = $formSaveValue !== '' && $formSaveValue !== '0';
+if ($formSave) {
+    $patient_id = $post->getInt('form_pid');
+    $encounter_id = $post->getInt('form_encounter');
 } else {
     foreach (['regen', 'enc', 'void', 'voidall'] as $key) {
         if (!empty($_GET[$key])) {
@@ -1502,7 +1507,7 @@ if ($patient_id && $encounter_id) {
 
 // If the Save button was clicked...
 //
-if (!empty($_POST['form_save']) && !$alertmsg) {
+if ($formSave && !$alertmsg) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     // On a save, do the following:
@@ -1523,7 +1528,7 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
     // Get the posting date from the form as yyyy-mm-dd.
     $postdate = substr($this_bill_date, 0, 10);
-    if (preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", (string) $_POST['form_date'], $matches)) {
+    if (preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", $post->getString('form_date'), $matches)) {
         $postdate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
     }
     $dosdate = $postdate; // not sure if this is appropriate
@@ -1532,49 +1537,20 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
         die("Internal error: Encounter ID is missing!");
     }
 
-    if (isset($_POST['line']) && (!is_array($_POST['line']) || !array_is_list($_POST['line']))) {
-        throw new \UnexpectedValueException('Checkout lines must be a list');
-    }
-    foreach ($_POST['line'] ?? [] as $line) {
-        if (!is_array($line)) {
-            throw new \UnexpectedValueException('A checkout line must be an array');
-        }
-        foreach (['code_type', 'code', 'id', 'amount'] as $field) {
-            if (!isset($line[$field]) || !is_string($line[$field])) {
-                throw new \UnexpectedValueException('A checkout line has an invalid field');
-            }
-        }
-        if (!is_numeric(trim($line['amount'])) || (isset($line['chargecat']) && !is_string($line['chargecat']))) {
-            throw new \UnexpectedValueException('A checkout line has an invalid amount or charge category');
-        }
-        if ($line['code_type'] === '') {
-            throw new \UnexpectedValueException('A checkout line needs a code type');
-        }
-        if (empty($line['billtime']) && count($taxes) > 0 && !isset($line['tax'])) {
-            throw new \UnexpectedValueException('A checkout line is missing taxes');
-        }
-        if (isset($line['tax'])) {
-            if (!is_array($line['tax']) || !array_is_list($line['tax']) || count($line['tax']) < count($taxes)) {
-                throw new \UnexpectedValueException('A checkout line has invalid taxes');
-            }
-            foreach ($line['tax'] as $tax) {
-                if (!is_string($tax) || !is_numeric(trim($tax))) {
-                    throw new \UnexpectedValueException('A checkout tax must be numeric');
-                }
-            }
-        }
-        if (empty($line['billtime']) && !empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) {
-            if (!isset($line['adjust'], $line['memo']) || !is_string($line['adjust']) || !is_numeric(trim($line['adjust'])) || !is_string($line['memo'])) {
-                throw new \UnexpectedValueException('A checkout line has an invalid adjustment');
-            }
-        }
-    }
+    $lineAdjustmentsEnabled = OEGlobalsBag::getInstance()->getBoolean('gbl_checkout_line_adjustments');
+    $chargeCategoriesEnabled = OEGlobalsBag::getInstance()->getBoolean('gbl_charge_categories');
+    $lines = IppfCheckoutLineValidator::parse(
+        $post->all('line'),
+        count($taxes),
+        $lineAdjustmentsEnabled
+    );
 
     $payments = [];
-    if (isset($_POST['payment']) && (!is_array($_POST['payment']) || !array_is_list($_POST['payment']))) {
+    $submittedPayments = $post->all('payment');
+    if (!array_is_list($submittedPayments)) {
         throw new \UnexpectedValueException('Checkout payments must be a list');
     }
-    foreach ($_POST['payment'] ?? [] as $line) {
+    foreach ($submittedPayments as $line) {
         if (!is_array($line) || !isset($line['amount']) || !is_string($line['amount'])) {
             throw new \UnexpectedValueException('A checkout payment needs an amount');
         }
@@ -1596,14 +1572,19 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
         }
     }
 
-    foreach (['form_totalpay', 'form_discount'] as $field) {
-        if (!isset($_POST[$field]) || !is_string($_POST[$field]) || (trim($_POST[$field]) !== '' && !is_numeric(trim($_POST[$field])))) {
+    $formAmount = $post->getString('form_totalpay');
+    $formDiscount = $post->getString('form_discount');
+    $formDiscountType = $post->getString('form_discount_type');
+    foreach (['form_totalpay' => $formAmount, 'form_discount' => $formDiscount] as $field => $value) {
+        if (!$post->has($field) || (trim($value) !== '' && !is_numeric(trim($value)))) {
             throw new \UnexpectedValueException('Checkout totals must be numeric');
         }
     }
+    $hasInvoiceRef = $post->has('form_irnumber');
+    $formInvoiceRef = $post->getString('form_irnumber');
 
     // Recorder starts transactions of its own; join them to this save.
-    QueryUtils::inOuterTransaction(function () use ($patient_id, $encounter_id, $this_bill_date, $postdate, $dosdate, $current_irnumber, $session, $taxes, $payments, $recorder): void {
+    QueryUtils::inOuterTransaction(function () use ($patient_id, $encounter_id, $this_bill_date, $postdate, $dosdate, $current_irnumber, $session, $taxes, $payments, $lines, $formAmount, $formDiscount, $formDiscountType, $hasInvoiceRef, $formInvoiceRef, $lineAdjustmentsEnabled, $chargeCategoriesEnabled, $recorder): void {
         // Delete unbilled TAX rows from billing because they will be recalculated.
         // Do not delete already-billed taxes; we must not touch billed stuff.
         QueryUtils::sqlStatementThrowException(
@@ -1613,27 +1594,25 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
             [$patient_id, $encounter_id]
         );
 
-        $form_amount = $_POST['form_totalpay'];
-        $lines = $_POST['line'] ?? [];
-
-        for ($lino = 0; !empty($lines[$lino]['code_type']); ++$lino) {
+        $form_amount = $formAmount;
+        for ($lino = 0; isset($lines[$lino]['code_type']) && $lines[$lino]['code_type'] !== ''; ++$lino) {
             $line = $lines[$lino];
             $code_type = $line['code_type'];
             $code      = $line['code'];
             $id        = $line['id'];
             $chargecat = $line['chargecat'] ?? '';
-            $amount    = formatMoneyNumber(trim((string) $line['amount']));
+            $amount    = formatMoneyNumber(trim($line['amount']));
             $linetax   = 0;
 
             // Skip saving taxes and adjustments for billed items.
-            if (!empty($line['billtime'])) {
+            if (($line['billtime'] ?? '') !== '' && $line['billtime'] !== '0') {
                 continue;
             }
 
             // Insert any taxes for this line.
             // There's a chance of input data and the $taxes array being out of sync if someone
             // updates the taxrate list during data entry... we oughta do something about that.
-            if (isset($line['tax']) && is_array($line['tax'])) {
+            if (isset($line['tax'])) {
                 // For tax rows the ndc_info field is used to identify the charge item that is taxed.
                 // P indicates drug_sales.sale_id, S indicates billing.id.
                 $ndc_info = $code_type == 'PROD' ? "P:$id" : "S:$id";
@@ -1663,13 +1642,13 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
             }
 
             // If there is an adjustment for this line, insert it.
-            if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) {
-                $adjust = 0.00 + trim((string) $line['adjust']);
+            if ($lineAdjustmentsEnabled) {
+                $adjust = 0.00 + trim($line['adjust']);
                 $memo = $line['memo'];
                 if ($adjust != 0 || $memo !== '') {
                     // $memo = xl('Discount');
                     if ($memo === '') {
-                        $memo = trimPost('form_discount_type');
+                        $memo = trim($formDiscountType);
                     }
                     $recorder = new Recorder();
                     $recorder->recordActivity([
@@ -1689,7 +1668,7 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 }
             }
 
-            if (!empty(OEGlobalsBag::getInstance()->get('gbl_charge_categories'))) {
+            if ($chargeCategoriesEnabled) {
                 // Update charge category for this line item.
                 if ($code_type == 'PROD') {
                     $query = "UPDATE drug_sales SET chargecat = ? WHERE sale_id = ?";
@@ -1710,14 +1689,14 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
         QueryUtils::sqlStatementThrowException($query, [$this_bill_date, $patient_id, $encounter_id]);
 
         // Post discount.
-        if ($_POST['form_discount'] != 0) {
-            $discount = trim((string) $_POST['form_discount']);
+        if ((float) $formDiscount !== 0.0) {
+            $discount = trim($formDiscount);
             if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
                 $amount  = formatMoneyNumber($discount);
             } else {
                 $amount  = formatMoneyNumber($discount * $form_amount / 100);
             }
-            $memo = trimPost('form_discount_type');
+            $memo = trim($formDiscountType);
             $recorder = new Recorder();
             $recorder->recordActivity([
                 'patientId' => $patient_id,
@@ -1742,8 +1721,8 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
         // If applicable, set the invoice reference number.
         if (!$current_irnumber) {
-            if (isset($_POST['form_irnumber'])) {
-                $invoice_refno = trimPost('form_irnumber');
+            if ($hasInvoiceRef) {
+                $invoice_refno = trim($formInvoiceRef);
             } else {
                 $invoice_refno = BillingUtilities::updateInvoiceRefNumber();
             }
