@@ -448,16 +448,7 @@ final class EventAuditLoggerTest extends TestCase
         ];
     }
 
-    /**
-     * A logger with patient-record and security-administration events on that
-     * appends every recorded event to $events.
-     *
-     * Statement detail is required. The branch default summarizes selects and
-     * would leave these assertions with an empty event list.
-     *
-     * @param list<Event> $events
-     */
-    public function testAnOpenWriteContinuesWhenTheAuditInsertFails(): void
+    public function testConstructorRejectsSqlWriteFailOpenWithoutFailureLogger(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         new EventAuditLogger(
@@ -469,6 +460,8 @@ final class EventAuditLoggerTest extends TestCase
                 queryEvents: true,
                 httpRequestEvents: false,
                 enabledEventTypes: [EventCategory::PatientRecord],
+                // One row per statement, so a read reaches the sink right away.
+                queryDetail: AuditQueryDetail::Statement,
             ),
             breakglassChecker: $this->breakglassChecker,
             clock: $this->clock,
@@ -719,6 +712,8 @@ final class EventAuditLoggerTest extends TestCase
                 queryEvents: true,
                 httpRequestEvents: false,
                 enabledEventTypes: [EventCategory::PatientRecord],
+                // One row per statement, so a read reaches the sink right away.
+                queryDetail: AuditQueryDetail::Statement,
             ),
             breakglassChecker: $this->breakglassChecker,
             clock: $this->clock,
@@ -730,6 +725,9 @@ final class EventAuditLoggerTest extends TestCase
     /**
      * A logger with patient-record and security-administration events on that
      * appends every recorded event to $events.
+     *
+     * Statement detail is required. The branch default summarizes selects and
+     * would leave these assertions with an empty event list.
      *
      * @param list<Event> $events
      */
@@ -2659,5 +2657,43 @@ final class EventAuditLoggerTest extends TestCase
             'local:security-administration-select',
             'forward:security-administration-select',
         ], $order);
+    }
+
+    public function testDashDashNewlineCommentDoesNotSwallowNextSqlLine(): void
+    {
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'operationAfterLeadingComments');
+        self::assertSame('update', $method->invoke(null, "--\nUPDATE patient_data SET fname = ?"));
+        self::assertSame('select', $method->invoke(null, "--\nSELECT id,\nupdated_at\nFROM patient_data"));
+    }
+
+    public function testAWithClauseIsSkippedToTheOuterVerb(): void
+    {
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'operationAfterLeadingComments');
+        self::assertSame('update', $method->invoke(null, "with x as (select 1) /* c */ -- d\n update patient_data set fname = 'a'"));
+        self::assertSame('update', $method->invoke(null, "WITH t AS (SELECT 'a\\') ', \"(\", `)`) UPDATE patient_data SET fname = 1"));
+        self::assertSame('delete', $method->invoke(null, "WITH `a``b` (n) AS (SELECT 5--1) DELETE FROM patient_data"));
+        self::assertSame('select', $method->invoke(null, 'WITHx AS (SELECT 1) UPDATE patient_data SET fname = 1'));
+        self::assertSame('select', $method->invoke(null, 'WITH t AS (SELECT 1) /* UPDATE */ SELECT * FROM t'));
+    }
+
+    public function testLargeLeadingBlockCommentDoesNotExhaustPcreStack(): void
+    {
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'operationAfterLeadingComments');
+        $sql = '/*' . str_repeat('a', 20000) . '*/ UPDATE patient_data SET fname = ?';
+        self::assertSame('update', $method->invoke(null, $sql));
+    }
+
+    public function testMariaDbExecutableCommentIsPreservedAsSelect(): void
+    {
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'operationAfterLeadingComments');
+        self::assertSame('select', $method->invoke(null, '/*M!100000 EXPLAIN */ UPDATE patient_data SET fname = ?'));
+    }
+
+    public function testFormFeedWhitespaceAndWordBoundaryVerbMatching(): void
+    {
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'operationAfterLeadingComments');
+        self::assertSame('update', $method->invoke(null, "\fUPDATE patient_data SET fname = ?"));
+        self::assertSame('select', $method->invoke(null, "\x00UPDATE patient_data SET fname = ?"));
+        self::assertSame('select', $method->invoke(null, 'updated_at FROM patient_data'));
     }
 }

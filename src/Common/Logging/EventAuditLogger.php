@@ -145,6 +145,7 @@ class EventAuditLogger implements AuditLoggerInterface
         if (!$bag->has('enable_auditlog')) {
             self::loadAuditGlobalsFromSite($bag, $auditConn);
         }
+        $failOpen = self::sqlWriteFailOpenFromEnvironmentAndGlobal($bag);
 
         $sinks = [];
         $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
@@ -191,6 +192,7 @@ class EventAuditLogger implements AuditLoggerInterface
             config: $auditConfig,
             breakglassChecker: new BreakglassChecker($auditConn),
             clock: ServiceContainer::getClock(),
+            sqlWriteFailOpen: $failOpen,
             failureLogger: ServiceContainer::getLogger(),
             forwarder: $forwarder,
         );
@@ -208,6 +210,31 @@ class EventAuditLogger implements AuditLoggerInterface
     private array $unforwarded = [];
 
     private bool $forwarding = false;
+    /**
+     * One fail-open decision for the container logger and the legacy singleton.
+     * $_ENV is checked before getenv(), matching Firehed EnvReader, because
+     * Dotenv loads .env into $_ENV without putenv().
+     * A non-empty AUDIT_LOG_ON_FAILURE wins over the global: only "open" enables
+     * fail-open. An unset or empty environment value falls back to the global.
+     */
+    public static function sqlWriteFailOpenFromEnvironmentAndGlobal(OEGlobalsBag $bag): bool
+    {
+        $env = null;
+        if (array_key_exists('AUDIT_LOG_ON_FAILURE', $_ENV) && is_string($_ENV['AUDIT_LOG_ON_FAILURE'])) {
+            $env = $_ENV['AUDIT_LOG_ON_FAILURE'];
+        } else {
+            $fromGetenv = getenv('AUDIT_LOG_ON_FAILURE');
+            if (is_string($fromGetenv)) {
+                $env = $fromGetenv;
+            }
+        }
+        if ($env !== null && $env !== '') {
+            return $env === 'open';
+        }
+
+        return $bag->has('audit_log_on_failure')
+            && $bag->getString('audit_log_on_failure') === 'open';
+    }
 
     public function __construct(
         private readonly Audit\SinkInterface $sink,
@@ -215,6 +242,7 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly AuditConfig $config,
         private readonly BreakglassCheckerInterface $breakglassChecker,
         private readonly ClockInterface $clock,
+        private readonly bool $sqlWriteFailOpen = false,
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
@@ -701,7 +729,14 @@ class EventAuditLogger implements AuditLoggerInterface
 
         // Now that we know _what_ to log, check _if_ it should be logged
         $user = (string) ($this->session->get('authUser') ?? '');
-        if (!$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
+        $event = $eventCategory->value . "-" . $querytype;
+        // Resolve breakglass outside the fail-open try block so an outage while
+        // checking breakglass status fails closed instead of suppressing the write
+        // or skipping secondary sinks.
+        $forcedByBreakglass = $this->config->forceBreakglass
+            && ($querytype !== 'select' || $eventCategory !== EventCategory::Other)
+            && $this->breakglassChecker->isBreakglassUser($user);
+        if (!$forcedByBreakglass && !$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
             $this->forwardUnforwarded();
             return;
         }
@@ -719,8 +754,8 @@ class EventAuditLogger implements AuditLoggerInterface
             $pid = $this->patientRecordPatientId();
         }
 
-        $breakglass = $this->config->forceBreakglass
-            && $this->breakglassChecker->isBreakglassUser($user);
+        $breakglass = $forcedByBreakglass
+            || ($this->config->forceBreakglass && $this->breakglassChecker->isBreakglassUser($user));
         // A request summary is only a statement whose first word is SELECT.
         // Anything else this logger records is its own row.
         if (
@@ -763,8 +798,6 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         $this->flushPendingQuerySummary();
-
-        $event = $eventCategory->value . "-" . $querytype;
 
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
