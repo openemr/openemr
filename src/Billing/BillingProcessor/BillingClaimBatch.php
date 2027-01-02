@@ -20,7 +20,11 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use League\Flysystem\FilesystemException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Storage\Location;
+use OpenEMR\Services\Storage\ManagerInterface;
 
 class BillingClaimBatch
 {
@@ -35,9 +39,15 @@ class BillingClaimBatch
     protected $bat_yymmdd;
     protected $bat_yyyymmdd;
     protected $bat_icn;
-    protected $bat_filename;
+    protected string $bat_filename;
     protected $bat_filedir;
     protected $bat_gs06;
+
+    private const EDI_PREFIX = 'edi/';
+    private const EDI_TMP_PREFIX = 'edi/tmp/';
+
+    private ?ManagerInterface $storageManager;
+    private ?string $exportError = null;
 
     /**
      * Array of claims contained in this batch
@@ -48,8 +58,10 @@ class BillingClaimBatch
 
     public function __construct(
         protected string $ext = '.txt',
-        private readonly array $context = []
+        private readonly array $context = [],
+        ?ManagerInterface $storageManager = null
     ) {
+        $this->storageManager = $storageManager;
         $this->bat_type = ''; // will be edi or hcfa
         $this->bat_sendid = '';
         $this->bat_recvid = '';
@@ -61,8 +73,8 @@ class BillingClaimBatch
         $this->bat_yymmdd = date('ymd', $this->bat_time);
         $this->bat_yyyymmdd = date('Ymd', $this->bat_time);
         $this->bat_icn = (str_contains($this->context['claims'][0]->action ?? '', 'validate')) ? '000000001' : BillingClaimBatchControlNumber::getIsa13();
-        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch" . $this->ext;
-        $this->bat_filedir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DIRECTORY_SEPARATOR . "documents" . DIRECTORY_SEPARATOR . "edi";
+        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch-" . bin2hex(random_bytes(4)) . $this->ext;
+        $this->bat_filedir = '';
         $this->bat_gs06 = (str_contains($this->context['claims'][0]->action ?? '', 'validate')) ? '2' : BillingClaimBatchControlNumber::getGs06();
     }
 
@@ -87,6 +99,26 @@ class BillingClaimBatch
     public function getBatContent(): string
     {
         return $this->bat_content;
+    }
+
+    public function setBatContent(string $bat_content): void
+    {
+        $this->bat_content = $bat_content;
+    }
+
+    public function setStorageManager(ManagerInterface $storageManager): void
+    {
+        $this->storageManager = $storageManager;
+    }
+
+    protected function getStorageManager(): ManagerInterface
+    {
+        return $this->storageManager ??= ServiceContainer::getStorageManager();
+    }
+
+    public function getExportError(): ?string
+    {
+        return $this->exportError;
     }
 
     public function getBatFiledir(): string
@@ -124,38 +156,46 @@ class BillingClaimBatch
     }
 
     /**
-     * Write the batch file to disk, and if enabled, queue the file
-     * to be written to remote SFTP server.
+     * Write the batch file to shared site storage (edi/ under Location::Documents),
+     * optionally write an export copy to bat_filedir, and if enabled, queue the
+     * file to be sent to remote SFTP servers.
      *
-     * In the case of the "normal" generate x12 (not per-insco) we
-     * only generate one batch file, so we need to send it to all
-     * of the x-12 partners that were found during billing process.
-     * This will usually only ever have one element, but just in case
-     * There are more than one x-12 partner configured and input through
-     * billing manager, we handle the array case.
+     * Never overwrites or merges an existing batch file.
      */
-    public function write_batch_file()
+    public function write_batch_file(bool $queueSftp = true): bool
     {
-        $success = true;
-        // If a writable edi directory exists, log the batch to it.
-        // I guarantee you'll be glad we did this. :-)
-        if ($this->bat_filedir !== false) {
-            $fh = fopen($this->bat_filedir . DIRECTORY_SEPARATOR . $this->bat_filename, 'a');
-            if ($fh) {
-                $content = (string) $this->bat_content;
-                $success = fwrite($fh, $content) === strlen($content);
-                fclose($fh);
-            } else {
-                $success = false;
+        $this->exportError = null;
+        $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
+        $storagePath = self::EDI_PREFIX . $this->bat_filename;
+        $content = $this->getBatContent();
+
+        try {
+            if ($filesystem->fileExists($storagePath)) {
+                ServiceContainer::getLogger()->error(
+                    'Refusing to overwrite existing claim batch file in shared storage',
+                    ['filename' => $this->bat_filename]
+                );
+                return false;
             }
+            $filesystem->write($storagePath, $content);
+        } catch (FilesystemException $e) {
+            ServiceContainer::getLogger()->error(
+                'Failed to write claim batch file to shared storage',
+                ['filename' => $this->bat_filename, 'exception' => $e]
+            );
+            return false;
+        }
+
+        // Optional local directory export copy (e.g. X12 Partner's SFTP Local Directory).
+        // Skip if bat_filedir points to the site's documents/edi directory where Location::Documents already wrote it.
+        // Failure here does not invalidate the stored batch or block SFTP sending.
+        if (is_string($this->bat_filedir) && $this->bat_filedir !== '' && !$this->isSiteEdiDirectoryWithFile($this->bat_filedir, $this->bat_filename)) {
+            $this->writeExportCopy($this->bat_filedir, $this->bat_filename, $content);
         }
 
         // If we are automatically uploading claims to X12 partners, do that here right after we
-        // write the 'official' batch file
-        if (
-            $success &&
-            OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')
-        ) {
+        // write the 'official' batch file. Paper claims (e.g. HCFA text/PDF) are never queued for SFTP.
+        if ($queueSftp && $this->ext !== '.pdf' && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);
             // Queue the batchfile to send to all x-12 partners
             foreach ($unique_x12_partners as $x12_partner_id) {
@@ -168,7 +208,79 @@ class BillingClaimBatch
             }
         }
 
-        return $success;
+        return true;
+    }
+
+    /**
+     * Write a temporary preview file (e.g. CMS-1500 PDF preview) to shared site
+     * storage under edi/tmp/ so any app server can serve and delete it.
+     */
+    public function writeTempPreview(string $content): bool
+    {
+        $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
+        $storagePath = self::EDI_TMP_PREFIX . $this->bat_filename;
+        try {
+            if ($filesystem->fileExists($storagePath)) {
+                return false;
+            }
+            $filesystem->write($storagePath, $content);
+            return true;
+        } catch (FilesystemException $e) {
+            ServiceContainer::getLogger()->error(
+                'Failed to write temporary claim preview to shared storage',
+                ['filename' => $this->bat_filename, 'exception' => $e]
+            );
+            return false;
+        }
+    }
+
+    private function isSiteEdiDirectoryWithFile(string $directory, string $filename): bool
+    {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            return false;
+        }
+        $siteEdiDir = rtrim($siteDir, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'edi';
+        $normalizedDir = rtrim($directory, '/' . DIRECTORY_SEPARATOR);
+        $realDir = realpath($normalizedDir);
+        $realSiteEdi = realpath($siteEdiDir);
+        $matches = $realDir !== false && $realSiteEdi !== false
+            ? $realDir === $realSiteEdi
+            : $normalizedDir === $siteEdiDir;
+
+        return $matches && is_file(self::directoryPrefix($directory) . $filename);
+    }
+
+    private function writeExportCopy(string $directory, string $filename, string $content): void
+    {
+        $exportPath = self::directoryPrefix($directory) . $filename;
+        $fh = @fopen($exportPath, 'xb');
+        if ($fh === false) {
+            $this->exportError = "Could not write export copy to local directory: `$exportPath`";
+            ServiceContainer::getLogger()->warning(
+                'Failed to write optional claim batch export copy',
+                ['path' => $exportPath]
+            );
+            return;
+        }
+
+        $failed = false;
+        try {
+            $written = fwrite($fh, $content);
+            if ($written === false || $written < strlen($content)) {
+                $failed = true;
+                $this->exportError = "Could not write export copy to local directory: `$exportPath`";
+                ServiceContainer::getLogger()->warning(
+                    'Incomplete write for optional claim batch export copy',
+                    ['path' => $exportPath]
+                );
+            }
+        } finally {
+            fclose($fh);
+            if ($failed) {
+                @unlink($exportPath);
+            }
+        }
     }
 
     protected function extractUniqueX12PartnersFromClaims($claims): array

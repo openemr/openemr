@@ -67,6 +67,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
         $this->batch->append_claim($lines, true);
+        $this->batch->addClaim($claim);
     }
 
     /**
@@ -151,7 +152,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      */
     public function completeToFile(array $context)
     {
-        $success = $this->batch->write_batch_file();
+        $success = $this->batch->write_batch_file(false);
         if ($success) {
             $this->printToScreen(xl('HCFA Generated Successfully'));
         } else {

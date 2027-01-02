@@ -12,6 +12,14 @@
 
 namespace OpenEMR\Tests\Isolated\Billing;
 
+use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToCheckExistence;
+use League\Flysystem\UnableToWriteFile;
+use OpenEMR\Services\Storage\Location;
+use OpenEMR\Services\Storage\ManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -114,8 +122,8 @@ final class BillingClaimBatchTest extends TestCase
 
         $filename = $batch->getBatFilename();
 
-        // Filename should match pattern: YYYY-mm-dd-HHiiss-batch.txt
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}-\d{6}-batch\.txt$/', $filename);
+        // Filename should match pattern: YYYY-mm-dd-HHiiss-batch-<8hex>.txt
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}-\d{6}-batch-[a-f0-9]{8}\.txt$/', $filename);
     }
 
     public function testBatchWithValidateAction(): void
@@ -186,5 +194,200 @@ final class BillingClaimBatchTest extends TestCase
 
         $this->assertIsArray($unique);
         $this->assertEmpty($unique);
+    }
+
+    public function testWriteBatchFileStoresInSharedStorageUnderEdi(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatContent('ISA*00*BATCH~');
+
+        $this->assertTrue($batch->write_batch_file());
+        $this->assertNull($batch->getExportError());
+        $this->assertTrue($flysystem->fileExists('edi/' . $batch->getBatFilename()));
+        $this->assertSame('ISA*00*BATCH~', $flysystem->read('edi/' . $batch->getBatFilename()));
+    }
+
+    public function testWriteBatchFileReturnsFalseAndDoesNotOverwriteExistingFile(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $flysystem->write('edi/2026-12-29-120000-batch.txt', 'EXISTING-BATCH');
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatFilename('2026-12-29-120000-batch.txt');
+        $batch->setBatContent('NEW-BATCH');
+
+        $this->assertFalse($batch->write_batch_file());
+        $this->assertSame('EXISTING-BATCH', $flysystem->read('edi/2026-12-29-120000-batch.txt'));
+    }
+
+    public function testWriteBatchFileFailureReturnsFalse(): void
+    {
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->method('fileExists')->willReturn(false);
+        $filesystem->method('write')->willThrowException(UnableToWriteFile::atLocation('edi/test.txt', 'disk full'));
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($filesystem);
+
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatContent('ISA*00*FAIL~');
+
+        $this->assertFalse($batch->write_batch_file());
+    }
+
+    public function testWriteBatchFileOptionalExportFailureKeepsStoredBatch(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatFiledir(sys_get_temp_dir() . '/nonexistent-dir-' . bin2hex(random_bytes(6)));
+        $batch->setBatContent('ISA*00*EXPORT-WARN~');
+
+        $this->assertTrue($batch->write_batch_file());
+        $this->assertNotNull($batch->getExportError());
+        $this->assertSame('ISA*00*EXPORT-WARN~', $flysystem->read('edi/' . $batch->getBatFilename()));
+    }
+
+    public function testWriteTempPreviewStoresPdfUnderEdiTmp(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $batch = new BillingClaimBatchStub('.pdf', []);
+        $batch->setStorageManager($storageManager);
+
+        $this->assertTrue($batch->writeTempPreview('%PDF-1.4 preview'));
+        $this->assertTrue($flysystem->fileExists('edi/tmp/' . $batch->getBatFilename()));
+        $this->assertSame('%PDF-1.4 preview', $flysystem->read('edi/tmp/' . $batch->getBatFilename()));
+    }
+
+    public function testPaperClaimsAreNeverQueuedForSftp(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $previousAutoSftp = $GLOBALS['auto_sftp_claims_to_x12_partner'] ?? null;
+        $GLOBALS['auto_sftp_claims_to_x12_partner'] = true;
+        try {
+            $pdfBatch = new BillingClaimBatchStub('.pdf', []);
+            $pdfBatch->setStorageManager($storageManager);
+            $pdfBatch->addClaim(new SimpleBillingClaimMock(['partner' => '999', 'payer' => 'P1'], 'generate'));
+            $pdfBatch->setBatContent('%PDF-PAPER');
+            $this->assertTrue($pdfBatch->write_batch_file());
+
+            $hcfaTxtBatch = new BillingClaimBatchStub('.txt', []);
+            $hcfaTxtBatch->setStorageManager($storageManager);
+            $hcfaTxtBatch->addClaim(new SimpleBillingClaimMock(['partner' => '999', 'payer' => 'P1'], 'generate'));
+            $hcfaTxtBatch->setBatContent('HCFA TEXT');
+            $this->assertTrue($hcfaTxtBatch->write_batch_file(false));
+        } finally {
+            if ($previousAutoSftp === null) {
+                unset($GLOBALS['auto_sftp_claims_to_x12_partner']);
+            } else {
+                $GLOBALS['auto_sftp_claims_to_x12_partner'] = $previousAutoSftp;
+            }
+        }
+    }
+
+    public function testWriteTempPreviewReturnsFalseWhenFileAlreadyExists(): void
+    {
+        $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $flysystem->write('edi/tmp/2026-12-29-120000-batch.pdf', 'EXISTING-PREVIEW');
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $batch = new BillingClaimBatchStub('.pdf', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatFilename('2026-12-29-120000-batch.pdf');
+
+        $this->assertFalse($batch->writeTempPreview('%PDF-NEW'));
+        $this->assertSame('EXISTING-PREVIEW', $flysystem->read('edi/tmp/2026-12-29-120000-batch.pdf'));
+    }
+
+    public function testNoFalseExportErrorWhenExportFolderIsSiteDocumentsEdi(): void
+    {
+        $siteDir = sys_get_temp_dir() . '/openemr-site-' . bin2hex(random_bytes(6));
+        $ediDir = $siteDir . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'edi';
+        mkdir($ediDir, 0770, true);
+
+        $flysystem = new Filesystem(new LocalFilesystemAdapter($siteDir . DIRECTORY_SEPARATOR . 'documents'));
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $previousSiteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+        $GLOBALS['OE_SITE_DIR'] = $siteDir;
+        $batch = null;
+        try {
+            $batch = new BillingClaimBatchStub('.txt', []);
+            $batch->setStorageManager($storageManager);
+            $batch->setBatFiledir($ediDir);
+            $batch->setBatContent('ISA*00*EDI~');
+
+            $this->assertTrue($batch->write_batch_file());
+            $this->assertNull($batch->getExportError());
+            $this->assertSame('ISA*00*EDI~', file_get_contents($ediDir . DIRECTORY_SEPARATOR . $batch->getBatFilename()));
+        } finally {
+            if ($previousSiteDir === null) {
+                unset($GLOBALS['OE_SITE_DIR']);
+            } else {
+                $GLOBALS['OE_SITE_DIR'] = $previousSiteDir;
+            }
+            if ($batch !== null) {
+                @unlink($ediDir . DIRECTORY_SEPARATOR . $batch->getBatFilename());
+            }
+            @rmdir($ediDir);
+            @rmdir($siteDir . DIRECTORY_SEPARATOR . 'documents');
+            @rmdir($siteDir);
+        }
+    }
+
+    public function testStorageExceptionDuringFilenameLookupReturnsFalse(): void
+    {
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->method('fileExists')->willThrowException(UnableToCheckExistence::forLocation('edi/test.txt'));
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($filesystem);
+
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $batch->setStorageManager($storageManager);
+        $batch->setBatContent('ISA*00*ERR~');
+
+        $this->assertFalse($batch->write_batch_file());
+        $this->assertFalse($batch->writeTempPreview('%PDF-ERR'));
     }
 }

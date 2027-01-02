@@ -35,6 +35,9 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
     protected $template = [];
     protected $ub04id = [];
 
+    /**
+     * @var BillingClaimBatch
+     */
     protected $batch;
 
     protected function updateBatch(BillingClaim $claim)

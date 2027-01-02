@@ -24,6 +24,7 @@ class BillingClaimBatchStub extends BillingClaimBatch
     public function __construct(string $ext = '.txt', array $context = [])
     {
         // Set basic properties manually to avoid calling parent and GLOBALS dependencies
+        $this->ext = $ext;
         $this->bat_content = '';
         $this->bat_gscount = 0;
         $this->bat_stcount = 0;
@@ -48,8 +49,8 @@ class BillingClaimBatchStub extends BillingClaimBatch
             $this->bat_gs06 = '12345';
         }
 
-        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch" . $ext;
-        $this->bat_filedir = '/tmp/edi';
+        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch-" . bin2hex(random_bytes(4)) . $ext;
+        $this->bat_filedir = '';
     }
 
     // Expose protected method for testing

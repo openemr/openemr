@@ -128,7 +128,7 @@ final class GeneratorRefusalTest extends TestCase
         $this->assertNotNull($generator->refusalReason([$this->claim('1')]));
     }
 
-    public function testAPartnerDirectoryThatCannotBeCreatedFallsBackToTheEdiDirectory(): void
+    public function testAPartnerDirectoryThatCannotBeCreatedStillUsesEdiDirectory(): void
     {
         $generator = new class (BillingProcessor::NORMAL) extends GeneratorX12Direct {
             public string $directory = '';
@@ -138,11 +138,21 @@ final class GeneratorRefusalTest extends TestCase
                 return [['id' => '1', 'name' => 'First Partner', 'x12_sftp_local_dir' => $this->directory]];
             }
         };
-        // A directory below a file can never be created.
+        // A bad optional partner export folder must not refuse the run when edi/ is writable.
         (new Filesystem())->dumpFile($this->site . '/not-a-directory', '');
         $generator->directory = $this->site . '/not-a-directory/claims';
 
         $this->assertNull($generator->refusalReason([$this->claim('1')]));
+
+        // Even an existing unwritable partner folder must not refuse the run when edi/ is writable.
+        $unwritableDir = $this->site . '/readonly-partner';
+        (new Filesystem())->mkdir($unwritableDir, 0500);
+        try {
+            $generator->directory = $unwritableDir;
+            $this->assertNull($generator->refusalReason([$this->claim('1')]));
+        } finally {
+            chmod($unwritableDir, 0700);
+        }
 
         (new Filesystem())->remove($this->site . '/documents/edi');
 

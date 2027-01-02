@@ -25,7 +25,6 @@ use OpenEMR\Billing\BillingProcessor\LoggerInterface;
 use OpenEMR\Billing\BillingProcessor\Traits\WritesToBillingLog;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Hcfa1500;
-use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorHcfaPdf extends AbstractGenerator implements
     GeneratorInterface,
@@ -45,7 +44,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      * Our billing claim batch for tracking the filename and other
      * generic claim batch things
      *
-     * @BillingClaimBatch
+     * @var BillingClaimBatch
      */
     protected $batch;
 
@@ -97,6 +96,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
         $hcfa = new Hcfa1500();
         $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
+        $this->batch->addClaim($claim);
         $alines = explode("\014", $lines); // form feeds may separate pages
         foreach ($alines as $tmplines) {
             // The first claim we don't create a new page.
@@ -179,22 +179,18 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      */
     public function completeToScreen(array $context)
     {
-        // If we are just validating, make a temp file
-        $tmp_claim_file = OEGlobalsBag::getInstance()->getString('temporary_files_dir') .
-            DIRECTORY_SEPARATOR .
-            $this->batch->getBatFilename();
-        file_put_contents($tmp_claim_file, $this->pdf->ezOutput());
+        // Write preview PDF to temporary shared storage so any server can serve
+        // and delete it after download.
+        $pdfOutput = $this->pdf->ezOutput();
+        if (!is_string($pdfOutput) || !$this->batch->writeTempPreview($pdfOutput)) {
+            $this->printToScreen(xl('Error Generating Batch File'));
+            return;
+        }
 
         // If we are just validating, the output should be a PDF presented
         // to the user, but we don't save to the edi/ directory.
-        // This just writes to a tmp file, serves to user and then removes tmp file
+        // This just writes to temporary shared storage, serves to user and then removes it.
         $this->logger->setLogCompleteCallback(function (): void {
-            // This is the callback function passed to the logger, called when the
-            // result screen is finished rendering. This prints some JS that will
-            // start the download of the 'temporary' HCFA pdf after messages have been printed to the
-            // screen. The delete flag tells get_claim_file.php endpoint to delete the file after
-            // download. The location string tells get_claim_file.php that the file is in
-            // the globally-configured tmp directory.
             $this->printDownloadClaimFileJS($this->batch->getBatFilename(), 'tmp', true);
         });
     }
@@ -203,23 +199,19 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      * This method is called when the user clicks "continue" and initiates
      * 'normal' operation.
      *
-     * Write the HCFA file to the edi directory.
+     * Write the HCFA file to shared storage (edi/).
      */
     public function completeToFile(array $context)
     {
-        // If a writable edi directory exists (and it should), write the pdf to it.
-        $fh = @fopen(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/{$this->batch->getBatFilename()}", 'a');
-        $written = false;
-        if ($fh) {
-            $content = (string) $this->pdf->ezOutput();
-            $written = fwrite($fh, $content) === strlen($content);
-            fclose($fh);
-        }
+        $pdfOutput = $this->pdf->ezOutput();
+        $this->batch->setBatContent(is_string($pdfOutput) ? $pdfOutput : '');
+        $written = $this->batch->write_batch_file(false);
 
         if (!$written) {
             $this->printToScreen($this->batchFailureMessage($this->batch));
             return;
         }
+        $this->printToScreen(xl('HCFA PDF Generated Successfully'));
 
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory

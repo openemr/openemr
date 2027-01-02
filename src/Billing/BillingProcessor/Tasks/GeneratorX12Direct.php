@@ -93,33 +93,9 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             return null;
         }
 
-        $selected = [];
-        foreach ($claims as $claim) {
-            $partnerId = $claim->getPartner();
-            if (is_int($partnerId) || is_string($partnerId)) {
-                $selected[$partnerId] = true;
-            }
-        }
-
-        foreach ($this->partnerRecords() as $partner) {
-            $id = $partner['id'] ?? null;
-            if ((!is_int($id) && !is_string($id)) || !isset($selected[$id])) {
-                continue;
-            }
-
-            // A partner with no local directory, or one that does not exist yet and may not be
-            // creatable, has its file saved in the site's EDI directory.
-            $directory = $partner['x12_sftp_local_dir'] ?? null;
-            $reason = is_string($directory) && is_dir($directory)
-                ? $this->unwritableReason($directory)
-                : $this->unwritableReason($this->ediDirectory());
-            if ($reason !== null) {
-                $name = $partner['name'] ?? null;
-                return is_string($name) ? $reason . ' (' . $name . ')' : $reason;
-            }
-        }
-
-        return null;
+        // Batches are stored in shared site storage (documents/edi), so a bad
+        // optional partner export folder must not refuse the run.
+        return $this->unwritableReason($this->ediDirectory());
     }
 
     /**
@@ -140,11 +116,10 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         while ($row = sqlFetchArray($result)) {
             $partnerDir = $row['x12_sftp_local_dir'];
             if (!is_string($partnerDir) || $partnerDir === '') {
-                // Local Directory not set
+                // Local Directory is optional
                 $partnerDir = null;
-                $this->printToScreen(xl("No directory for X12 partner " . $row['name']));
             } elseif (!is_dir($partnerDir)) {
-                // If the local directory doesn't exist, attempt to create it.
+                // If the optional local directory doesn't exist, attempt to create it.
                 // Claim files hold patient data, so other users get no access.
                 try {
                     $this->filesystem->mkdir($partnerDir, 0750);
@@ -318,19 +293,21 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $this->finish($context, function ($context): void {
 
             // Get the created_batches from the finish method
+            /** @var array<int|string, BillingClaimBatch> $created_batches */
             $created_batches = $context['created_batches'];
 
-            // In the "normal" operation, we have written the batch files to disk above, and
-            // need to build a presentation for the user to download them.
+            // In the "normal" operation, we have written the batch files to shared storage above,
+            // and need to build a presentation for the user to download them.
             $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
             $queued = false;
 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // Build the download URLs for our claim files so we can present them to the
             // user for download.
+            $warningsHtml = '';
             $list = "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
-                // This is the final, validated claim, write to the edi location for this x12 partner
+                // This is the final, validated claim, write to shared storage for this x12 partner
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
                 if (!$created_batch->write_batch_file()) {
                     $list .= "<li class='list-group-item list-group-item-danger'>" .
@@ -339,6 +316,12 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                     continue;
                 }
                 $queued = true;
+                if ($created_batch->getExportError() !== null) {
+                    $warningsHtml .= "<div class='alert alert-warning' role='alert'>"
+                        . xlt("Optional local export copy failed; the batch file was saved to shared storage.")
+                        . " (" . $x12_partner_name . ")"
+                        . "</div>";
+                }
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
                 $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
@@ -349,14 +332,14 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                 $list .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>
-                        <span class='badge badge-primary badge-pill'>" . text($x12_partner_name) . "</span>
+                        <span class='badge badge-primary badge-pill'>" . $x12_partner_name . "</span>
                     </li>";
             }
             // Only a file that was written is queued, so only then say that claims are being sent
             if ($queued && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
                 $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
             }
-            $html .= $list . "</ul>";
+            $html .= $warningsHtml . $list . "</ul>";
             $html .= "</div></body></html>";
 
             echo $html;

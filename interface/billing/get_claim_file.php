@@ -15,12 +15,13 @@
 require_once(__DIR__ . "/../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
+use OpenEMR\Billing\BillingProcessor\ClaimFileLocator;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
@@ -29,98 +30,32 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$content_type = "text/plain";
-
 // The key contains the filename
-$fname = convert_safe_file_dir_name($_GET['key']);
+$query = CurrentRequest::get()->query;
+$rawKey = $query->getString('key');
+$fname = convert_safe_file_dir_name($rawKey);
+$location = $query->getString('location');
+$partnerId = $query->get('partner');
+$deleteTemp = $query->get('delete') == 1;
 
-// Because of the way the billing tables are constructed (as of 2021)
-// We may not know exactly where the file is, so we need to try a couple
-// different places. This is mainly because the full path is not stored
-// in the database. Also, the file could have been generated with the
-// 'gen_x12_based_on_ins_co' global set to 'on' but if it was turned off,
-// we still want to be able to download the file. So, we have to do a bit
-// of searching.
-// The edi directory is the default location.
+$locator = new ClaimFileLocator();
+$result = $locator->read($fname, $location, $partnerId);
 
-// the loc, if set, may tell us where the file is
-$location = $_GET['location'] ?? '';
-$claim_file_found = false;
-$claim_file_dir = '';
-$is_temporary = false;
-if ($location === 'tmp') {
-    // The temporary files directory is shared with other features (CCDA export,
-    // statement PDFs, mPDF scratch output, fax scratch output). Only serve
-    // filenames that match the batch-file pattern produced by
-    // BillingClaimBatch::__construct — `YYYY-MM-DD-HHMMSS-batch.{pdf,txt}` —
-    // so a billing user cannot pull unrelated tmp artifacts by basename.
-    if (preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}-batch\.(pdf|txt)$/', $fname) === 1) {
-        $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-        if (file_exists($claim_file_dir . $fname)) {
-            $claim_file_found = true;
-            $is_temporary = true;
-        }
-    }
-}
-
-// See if the file exists in the x-12 partner's SFTP directory
-// If it's not there, try the edi directory
-if (
-    false === $claim_file_found &&
-    isset($_GET['partner'])
-) {
-    $x12_partner_id = $_GET['partner'];
-    // First look in the database for the file so we know
-    // which partner directory to check
-    $sql = "SELECT `X`.`id`, `X`.`x12_sftp_local_dir`
-        FROM `x12_partners` `X`
-        WHERE `X`.`id` = ?
-        LIMIT 1";
-    $row = sqlQuery($sql, [$x12_partner_id]);
-    if ($row) {
-        $partner_dir = $row['x12_sftp_local_dir'];
-        $claim_file_dir = is_string($partner_dir) && $partner_dir !== '' ? BillingClaimBatch::directoryPrefix($partner_dir) : '';
-    }
-
-    if (file_exists($claim_file_dir . $fname)) {
-        $claim_file_found = true;
-    }
-}
-
-if ($claim_file_found === false) {
-    $claim_file_dir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/";
-}
-
-$fname = $claim_file_dir . $fname;
-
-if (strtolower(substr($fname, (strlen($fname) - 4))) === ".pdf") {
-    $content_type = "application/pdf";
-}
-
-if (!file_exists($fname)) {
-    echo xlt("The claim file: ") . text($_GET['key']) . xlt(" could not be accessed.");
+if ($result === null) {
+    echo xlt("The claim file: ") . text($rawKey) . xlt(" could not be accessed.");
 } else {
-    $fp = fopen($fname, 'r');
+    $response = new Response($result['contents'], Response::HTTP_OK, [
+        'Pragma' => 'public',
+        'Expires' => '0',
+        'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+        'Content-Type' => $result['contentType'],
+        'Content-Length' => (string) strlen($result['contents']),
+        'Content-Disposition' => 'attachment; filename=' . basename($fname),
+    ]);
+    $response->send();
 
-    header("Pragma: public");
-    header("Expires: 0");
-    header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-    header("Content-Type: $content_type");
-    header("Content-Length: " . filesize($fname));
-    header("Content-Disposition: attachment; filename=" . basename($fname));
-
-    // dump the picture and stop the script
-    fpassthru($fp);
-
-    // If the caller sets the delete flag, delete a temporary file when we're done serving it
-    // (the CMS-1500 PDF made when claims are only validated). A batch in a partner or edi
-    // directory is the claim file of record, and may still be waiting to be sent.
-    if (
-        $is_temporary &&
-        isset($_GET['delete']) &&
-        $_GET['delete'] == 1
-    ) {
-        unlink($fname);
+    if ($deleteTemp && $result['cleanup'] !== null) {
+        ($result['cleanup'])();
     }
 }
 

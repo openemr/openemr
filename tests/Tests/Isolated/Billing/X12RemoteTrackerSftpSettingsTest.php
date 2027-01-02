@@ -96,6 +96,14 @@ final class X12RemoteTrackerSftpSettingsTest extends TestCase
         );
     }
 
+    public function testAPartnerWithoutLocalDirIsUsable(): void
+    {
+        $partner = $this->partner();
+        $partner['x12_sftp_local_dir'] = '';
+
+        $this->assertSame([], X12RemoteTracker::sftpSettingProblems($partner));
+    }
+
     public function testTheOtherSettingsAreStillRequired(): void
     {
         $this->assertSame(
@@ -104,7 +112,6 @@ final class X12RemoteTrackerSftpSettingsTest extends TestCase
                 '`X12 SFTP Login` is required',
                 '`X12 SFTP Password` is required',
                 '`X12 SFTP Remote Dir` is required',
-                '`X12 SFTP Local Dir` is required',
             ],
             X12RemoteTracker::sftpSettingProblems(['x12_sftp_port' => '22'])
         );
