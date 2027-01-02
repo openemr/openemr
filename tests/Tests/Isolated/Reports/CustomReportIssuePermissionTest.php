@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Source check that the custom report requires patients/med before it renders any posted issue, and keeps the medication issue permission for medication rows.
+ * Source check that the custom report requires patients/med before it renders any posted issue, and the issue ACL of each issue type.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -70,13 +70,16 @@ final class CustomReportIssuePermissionTest extends TestCase
     }
 
     #[Test]
-    public function medicationRowsStillNeedTheMedicationIssuePermission(): void
+    public function everyIssueTypeStillNeedsItsOwnIssuePermission(): void
     {
         $branch = self::issueBranch();
+        $type = strpos($branch, "\$issueType = is_string(\$irow['type'] ?? null) ? \$irow['type'] : '';");
+        $this->assertIsInt($type, 'the issue type comes from the issue row');
         $guard = $this->assertGuardSkipsTheIssue(
             $branch,
-            "(\$irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')"
+            "\$issueType !== '' && !AclMain::aclCheckIssue(\$issueType)"
         );
-        $this->assertLessThan($this->renderOffset($branch), $guard, 'the medication check runs before the issue is rendered');
+        $this->assertLessThan($guard, $type, 'the issue type is read before its permission is checked');
+        $this->assertLessThan($this->renderOffset($branch), $guard, 'the issue type check runs before the issue is rendered');
     }
 }
