@@ -671,3 +671,171 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I10
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I10');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I11
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I11');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I12
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I12');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I13
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I13');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I15
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I15');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_htn_bp_measure value ICD10::I16
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_htn_bp_measure', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::I16');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::E08
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E08');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::E09
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E09');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::E10
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E10');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::E11
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E11');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::E13
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E13');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::O24.0
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.0');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::O24.1
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.1');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::O24.3
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.3');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_hemo_a1c value ICD10::O24.8
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_hemo_a1c', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.8');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::E08
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E08');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::E09
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E09');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::E10
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E10');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::E11
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E11');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::E13
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E13');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::O24.0
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.0');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::O24.1
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.1');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::O24.3
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.3');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_urine_alb value ICD10::O24.8
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_urine_alb', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.8');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::E08
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E08');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::E09
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E09');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::E10
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E10');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::E11
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E11');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::E13
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E13');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::O24.0
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.0');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::O24.1
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.1');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::O24.3
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.3');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_eye value ICD10::O24.8
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_eye', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.8');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::E08
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E08');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::E09
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E09');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::E10
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E10');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::E11
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E11');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::E13
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::E13');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::O24.0
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.0');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::O24.1
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.1');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::O24.3
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.3');
+#EndIf
+
+#IfNotRow2D rule_filter id rule_dm_foot value ICD10::O24.8
+INSERT INTO `rule_filter` ( `id`, `include_flag`, `required_flag`, `method`, `method_detail`, `value` ) VALUES ('rule_dm_foot', 1, 0, 'filt_lists', 'medical_problem', 'ICD10::O24.8');
+#EndIf
