@@ -107,7 +107,7 @@ class EmployerService extends BaseService
         return $processingResult;
     }
 
-    public function updateEmployerData($pid, $new, $create = false, ?array $patientData = null)
+    public function updateEmployerData($pid, array $new, $create = false, ?array $patientData = null)
     {
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
@@ -115,7 +115,7 @@ class EmployerService extends BaseService
         if ($patientData !== null) {
             foreach (['occupation', 'industry'] as $key) {
                 if (array_key_exists($key, $patientData)) {
-                    $new[$key] = $patientData[$key] === null ? '' : $patientData[$key];
+                    $new[$key] = $patientData[$key] ?? '';
                 }
             }
         }
