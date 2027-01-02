@@ -1090,7 +1090,8 @@ class EventAuditLogger implements AuditLoggerInterface
             if (($ch === $firstLower || $ch === $firstUpper) && $i + $kwLen <= $len && strncasecmp(substr($sql, $i, $kwLen), $keyword, $kwLen) === 0) {
                 $prev = $i > 0 ? $sql[$i - 1] : ' ';
                 $next = $i + $kwLen < $len ? $sql[$i + $kwLen] : ' ';
-                if (!self::isIdentifierByte($prev) && $prev !== '.' && $prev !== '@' && !self::isIdentifierByte($next)) {
+                // A table name, a user variable or a named placeholder such as :set is not the keyword.
+                if (!self::isIdentifierByte($prev) && $prev !== '.' && $prev !== '@' && $prev !== ':' && !self::isIdentifierByte($next)) {
                     return $i;
                 }
             }

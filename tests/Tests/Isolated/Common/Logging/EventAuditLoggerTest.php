@@ -537,6 +537,30 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertSame('patient-record-delete', $events[0]->event);
     }
 
+    public function testPrefixedUpdateIgnoresNamedPlaceholderSet(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            "/* trace */ UPDATE users AS u JOIN users AS v ON u.id = :set JOIN patient_data AS p ON p.pid = u.id SET p.fname = 'a'",
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-update', $events[0]->event);
+    }
+
+    public function testPrefixedDeleteIgnoresNamedPlaceholderWhere(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ DELETE u FROM users AS u JOIN patient_data AS p ON p.pid = :where WHERE u.id = 1',
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-delete', $events[0]->event);
+    }
+
     public function testPrefixedInsertRowSourceSelectAndTableUseTargetTable(): void
     {
         $events = [];
