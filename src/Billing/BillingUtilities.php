@@ -1460,7 +1460,7 @@ class BillingUtilities
             "SELECT count(*) AS count from form_encounter WHERE pid = ? AND encounter = ?",
             [$pid, $encounter_id]
         );
-        if (empty($tmp['count'])) {
+        if (!is_array($tmp) || empty($tmp['count'])) {
             die(xlt('Internal error: the referenced encounter no longer exists.'));
         }
 

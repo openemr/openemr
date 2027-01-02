@@ -225,6 +225,10 @@ class SLEOB
         $ferow = QueryUtils::querySingleRow("SELECT date, last_level_billed " .
             "FROM form_encounter WHERE " .
             "pid = ? AND encounter = ?", [$patient_id, $encounter_id]);
+        if (!is_array($ferow)) {
+            return false;
+        }
+
         $date_of_service = substr((string) $ferow['date'], 0, 10);
         $new_payer_type = 0 + $ferow['last_level_billed'];
         if ($new_payer_type < 3 && !empty($ferow['last_level_billed']) || $new_payer_type == 0) {

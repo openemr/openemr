@@ -165,8 +165,11 @@ class PatientTrackerService extends BaseService
     public function manage_tracker_status($apptdate, $appttime, $eid, $pid, $user, $status = '', $room = '', $enc_id = '')
     {
         # First ensure the eid is not a recurrent appointment. If it is, then do not do anything and return false.
-        $pc_appt =  QueryUtils::querySingleRow("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
-        if ($pc_appt['pc_recurrtype'] != 0) {
+        $pc_appt = QueryUtils::querySingleRow(
+            "SELECT `pc_recurrtype`, `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?",
+            [$eid]
+        );
+        if (!is_array($pc_appt) || $pc_appt['pc_recurrtype'] != 0) {
             return false;
         }
 
@@ -254,7 +257,6 @@ class PatientTrackerService extends BaseService
         }
 
         # Ensure the entry in calendar appt entry has been updated.
-        $pc_appt =  QueryUtils::querySingleRow("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($status != $pc_appt['pc_apptstatus']) {
             QueryUtils::sqlStatementThrowException("UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ? WHERE `pc_eid` = ?", [$status,$eid]);
         }
