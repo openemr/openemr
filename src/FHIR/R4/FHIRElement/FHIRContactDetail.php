@@ -82,10 +82,7 @@ class FHIRContactDetail extends FHIRElement implements \JsonSerializable
      */
     public $telecom = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContactDetail';
+    private string $_fhirElementName = 'ContactDetail';
 
     /**
      * The name of an individual to contact.

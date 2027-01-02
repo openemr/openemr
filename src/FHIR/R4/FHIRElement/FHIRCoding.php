@@ -100,10 +100,7 @@ class FHIRCoding extends FHIRElement implements \JsonSerializable
      */
     public $userSelected;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Coding';
+    private string $_fhirElementName = 'Coding';
 
     /**
      * The identification of the code system that defines the meaning of the symbol in the code.

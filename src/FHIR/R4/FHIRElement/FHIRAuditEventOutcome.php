@@ -75,10 +75,7 @@ class FHIRAuditEventOutcome extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEventOutcome';
+    private string $_fhirElementName = 'AuditEventOutcome';
 
     /**
      * @return string

@@ -112,10 +112,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      */
     public $data;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Signature';
+    private string $_fhirElementName = 'Signature';
 
     /**
      * An indication of the reason that the entity signed this document. This may be explicitly included as part of the signature information and can be used when determining accountability for various actions concerning the document.

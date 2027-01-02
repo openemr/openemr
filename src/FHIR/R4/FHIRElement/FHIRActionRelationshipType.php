@@ -75,10 +75,7 @@ class FHIRActionRelationshipType extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionRelationshipType';
+    private string $_fhirElementName = 'ActionRelationshipType';
 
     /**
      * @return string

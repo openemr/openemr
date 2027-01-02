@@ -39,15 +39,9 @@ class AppointmentService extends BaseService
 
     const CATEGORY_CONSTANT_NO_SHOW = 'no_show';
 
-    /**
-     * @var EncounterService
-     */
-    private $encounterService;
+    private ?EncounterService $encounterService = null;
 
-    /**
-     * @var PatientService
-     */
-    private $patientService;
+    private ?PatientService $patientService = null;
 
     public function __construct()
     {

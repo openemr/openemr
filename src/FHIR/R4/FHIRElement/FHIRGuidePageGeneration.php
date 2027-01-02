@@ -75,10 +75,7 @@ class FHIRGuidePageGeneration extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GuidePageGeneration';
+    private string $_fhirElementName = 'GuidePageGeneration';
 
     /**
      * @return string

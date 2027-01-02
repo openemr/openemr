@@ -32,7 +32,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * @var string The url that users will be sent to inside OpenEMR to view a CCDA
      */
-    private $viewCcdaUrl;
+    private readonly string $viewCcdaUrl;
 
     public function __construct(private readonly CcdaGenerator $generator)
     {

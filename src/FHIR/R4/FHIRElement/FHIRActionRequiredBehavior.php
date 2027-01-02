@@ -75,10 +75,7 @@ class FHIRActionRequiredBehavior extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionRequiredBehavior';
+    private string $_fhirElementName = 'ActionRequiredBehavior';
 
     /**
      * @return string

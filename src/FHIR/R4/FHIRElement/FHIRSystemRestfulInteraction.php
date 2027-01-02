@@ -75,10 +75,7 @@ class FHIRSystemRestfulInteraction extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SystemRestfulInteraction';
+    private string $_fhirElementName = 'SystemRestfulInteraction';
 
     /**
      * @return string

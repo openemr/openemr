@@ -24,11 +24,8 @@ use Psr\Log\LoggerInterface;
 
 class FhirCareTeamRestController
 {
-    /**
-     * @var FhirCareTeamService
-     */
-    private $fhirCareTeamService;
-    private $fhirService;
+    private ?FhirCareTeamService $fhirCareTeamService = null;
+    private readonly FhirResourcesService $fhirService;
 
     private ?OEGlobalsBag $oeGlobalsBag = null;
     private readonly LoggerInterface $logger;

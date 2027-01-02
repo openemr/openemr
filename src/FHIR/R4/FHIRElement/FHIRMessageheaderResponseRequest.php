@@ -75,10 +75,7 @@ class FHIRMessageheaderResponseRequest extends FHIRElement implements \JsonSeria
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'messageheaderResponseRequest';
+    private string $_fhirElementName = 'messageheaderResponseRequest';
 
     /**
      * @return string

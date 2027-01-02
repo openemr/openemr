@@ -75,10 +75,7 @@ class FHIRNarrativeStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NarrativeStatus';
+    private string $_fhirElementName = 'NarrativeStatus';
 
     /**
      * @return string

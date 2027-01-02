@@ -75,10 +75,7 @@ class FHIRConstraintSeverity extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConstraintSeverity';
+    private string $_fhirElementName = 'ConstraintSeverity';
 
     /**
      * @return string

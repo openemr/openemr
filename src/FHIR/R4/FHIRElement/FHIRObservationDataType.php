@@ -75,10 +75,7 @@ class FHIRObservationDataType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ObservationDataType';
+    private string $_fhirElementName = 'ObservationDataType';
 
     /**
      * @return string

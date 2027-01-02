@@ -75,10 +75,7 @@ class FHIRLocationStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'LocationStatus';
+    private string $_fhirElementName = 'LocationStatus';
 
     /**
      * @return string

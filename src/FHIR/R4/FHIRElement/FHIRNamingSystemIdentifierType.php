@@ -75,10 +75,7 @@ class FHIRNamingSystemIdentifierType extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NamingSystemIdentifierType';
+    private string $_fhirElementName = 'NamingSystemIdentifierType';
 
     /**
      * @return string

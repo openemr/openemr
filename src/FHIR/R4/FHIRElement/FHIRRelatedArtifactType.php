@@ -75,10 +75,7 @@ class FHIRRelatedArtifactType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RelatedArtifactType';
+    private string $_fhirElementName = 'RelatedArtifactType';
 
     /**
      * @return string

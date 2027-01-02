@@ -76,10 +76,7 @@ class FHIRInteger extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'integer';
+    private string $_fhirElementName = 'integer';
 
     /**
      * @return string

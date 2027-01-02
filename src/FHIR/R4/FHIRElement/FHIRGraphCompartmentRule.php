@@ -75,10 +75,7 @@ class FHIRGraphCompartmentRule extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GraphCompartmentRule';
+    private string $_fhirElementName = 'GraphCompartmentRule';
 
     /**
      * @return string

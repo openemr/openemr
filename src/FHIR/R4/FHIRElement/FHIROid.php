@@ -76,10 +76,7 @@ class FHIROid extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'oid';
+    private string $_fhirElementName = 'oid';
 
     /**
      * @return string

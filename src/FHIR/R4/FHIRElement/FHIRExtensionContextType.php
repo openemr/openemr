@@ -75,10 +75,7 @@ class FHIRExtensionContextType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExtensionContextType';
+    private string $_fhirElementName = 'ExtensionContextType';
 
     /**
      * @return string

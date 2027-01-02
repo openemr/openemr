@@ -75,10 +75,7 @@ class FHIREnableWhenBehavior extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EnableWhenBehavior';
+    private string $_fhirElementName = 'EnableWhenBehavior';
 
     /**
      * @return string

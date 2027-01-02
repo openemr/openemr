@@ -19,10 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 final class FhirExportServiceLocatorTest extends TestCase
 {
-    /**
-     * @var FhirExportServiceLocator
-     */
-    private $object;
+    private ?FhirExportServiceLocator $object = null;
 
     protected function setUp(): void
     {

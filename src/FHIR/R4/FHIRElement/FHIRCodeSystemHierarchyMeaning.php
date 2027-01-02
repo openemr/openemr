@@ -75,10 +75,7 @@ class FHIRCodeSystemHierarchyMeaning extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystemHierarchyMeaning';
+    private string $_fhirElementName = 'CodeSystemHierarchyMeaning';
 
     /**
      * @return string

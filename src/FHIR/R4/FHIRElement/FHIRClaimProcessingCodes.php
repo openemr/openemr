@@ -75,10 +75,7 @@ class FHIRClaimProcessingCodes extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimProcessingCodes';
+    private string $_fhirElementName = 'ClaimProcessingCodes';
 
     /**
      * @return string

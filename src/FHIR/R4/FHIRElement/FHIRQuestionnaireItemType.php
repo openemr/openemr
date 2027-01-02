@@ -75,10 +75,7 @@ class FHIRQuestionnaireItemType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireItemType';
+    private string $_fhirElementName = 'QuestionnaireItemType';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRChargeItemStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItemStatus';
+    private string $_fhirElementName = 'ChargeItemStatus';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRHTTPVerb extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HTTPVerb';
+    private string $_fhirElementName = 'HTTPVerb';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRSpecimenContainedPreference extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenContainedPreference';
+    private string $_fhirElementName = 'SpecimenContainedPreference';
 
     /**
      * @return string

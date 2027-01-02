@@ -75,10 +75,7 @@ class FHIRStrandType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'strandType';
+    private string $_fhirElementName = 'strandType';
 
     /**
      * @return string

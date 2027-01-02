@@ -112,10 +112,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      */
     public $resource;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RelatedArtifact';
+    private string $_fhirElementName = 'RelatedArtifact';
 
     /**
      * The type of relationship to the related artifact.

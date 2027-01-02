@@ -34,12 +34,12 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
     /**
      * @var array Holds the cached resource paths for vital observation records
      */
-    private $fhirVitalObservationResourcePaths = [];
+    private array $fhirVitalObservationResourcePaths = [];
 
     /**
      * @var array Holds the cached resource paths for social history observation records
      */
-    private $fhirSocialObservationResourcePaths = [];
+    private array $fhirSocialObservationResourcePaths = [];
 
     /**
      * @var array Holds the cached resource paths for SDOH observation records

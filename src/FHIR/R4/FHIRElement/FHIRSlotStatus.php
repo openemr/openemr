@@ -75,10 +75,7 @@ class FHIRSlotStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SlotStatus';
+    private string $_fhirElementName = 'SlotStatus';
 
     /**
      * @return string

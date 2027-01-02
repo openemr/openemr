@@ -75,10 +75,7 @@ class FHIRSpecimenStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenStatus';
+    private string $_fhirElementName = 'SpecimenStatus';
 
     /**
      * @return string

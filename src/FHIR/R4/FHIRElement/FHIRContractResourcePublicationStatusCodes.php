@@ -75,10 +75,7 @@ class FHIRContractResourcePublicationStatusCodes extends FHIRElement implements 
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContractResourcePublicationStatusCodes';
+    private string $_fhirElementName = 'ContractResourcePublicationStatusCodes';
 
     /**
      * @return string

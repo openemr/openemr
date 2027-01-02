@@ -88,10 +88,7 @@ class FHIRContributor extends FHIRElement implements \JsonSerializable
      */
     public $contact = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contributor';
+    private string $_fhirElementName = 'Contributor';
 
     /**
      * The type of contributor.

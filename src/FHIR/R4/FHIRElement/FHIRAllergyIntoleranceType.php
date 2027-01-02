@@ -75,10 +75,7 @@ class FHIRAllergyIntoleranceType extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AllergyIntoleranceType';
+    private string $_fhirElementName = 'AllergyIntoleranceType';
 
     /**
      * @return string

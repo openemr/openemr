@@ -320,10 +320,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      */
     public $url;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Extension';
+    private string $_fhirElementName = 'Extension';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary

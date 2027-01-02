@@ -75,10 +75,7 @@ class FHIRContributorType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContributorType';
+    private string $_fhirElementName = 'ContributorType';
 
     /**
      * @return string

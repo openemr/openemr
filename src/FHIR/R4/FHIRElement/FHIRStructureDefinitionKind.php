@@ -75,10 +75,7 @@ class FHIRStructureDefinitionKind extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureDefinitionKind';
+    private string $_fhirElementName = 'StructureDefinitionKind';
 
     /**
      * @return string

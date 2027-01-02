@@ -70,9 +70,9 @@ class AuthUtils
      */
     private const OIDC_AUTH_PASS_PREFIX = 'oidc:';
 
-    private $loginAuth = false; // standard login authentication
-    private $apiAuth = false;   // api login authentication
-    private $portalApiAuth = false;   // patient portal api login authentication
+    private bool $loginAuth = false; // standard login authentication
+    private bool $apiAuth = false;   // api login authentication
+    private bool $portalApiAuth = false;   // patient portal api login authentication
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 

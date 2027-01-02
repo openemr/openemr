@@ -75,10 +75,7 @@ class FHIRSearchComparator extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SearchComparator';
+    private string $_fhirElementName = 'SearchComparator';
 
     /**
      * @return string

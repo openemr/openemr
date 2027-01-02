@@ -75,10 +75,7 @@ class FHIRVConfidentialityClassification extends FHIRElement implements \JsonSer
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'vConfidentialityClassification';
+    private string $_fhirElementName = 'vConfidentialityClassification';
 
     /**
      * @return string

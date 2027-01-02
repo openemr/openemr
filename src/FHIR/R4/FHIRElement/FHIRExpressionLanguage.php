@@ -75,10 +75,7 @@ class FHIRExpressionLanguage extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExpressionLanguage';
+    private string $_fhirElementName = 'ExpressionLanguage';
 
     /**
      * @return string

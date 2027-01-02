@@ -130,10 +130,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Address';
+    private string $_fhirElementName = 'Address';
 
     /**
      * The purpose of this address.

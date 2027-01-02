@@ -75,10 +75,7 @@ class FHIRGraphCompartmentUse extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GraphCompartmentUse';
+    private string $_fhirElementName = 'GraphCompartmentUse';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRContractResourceStatusCodes extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContractResourceStatusCodes';
+    private string $_fhirElementName = 'ContractResourceStatusCodes';
 
     /**
      * @return string

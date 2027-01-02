@@ -75,10 +75,7 @@ class FHIRReferenceHandlingPolicy extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ReferenceHandlingPolicy';
+    private string $_fhirElementName = 'ReferenceHandlingPolicy';
 
     /**
      * @return string

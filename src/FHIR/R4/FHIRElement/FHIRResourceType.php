@@ -75,10 +75,7 @@ class FHIRResourceType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResourceType';
+    private string $_fhirElementName = 'ResourceType';
 
     /**
      * @return string

@@ -100,10 +100,7 @@ class FHIRContactPoint extends FHIRElement implements \JsonSerializable
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContactPoint';
+    private string $_fhirElementName = 'ContactPoint';
 
     /**
      * Telecommunications form for contact point - what communications system is required to make use of the contact.

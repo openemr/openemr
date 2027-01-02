@@ -75,10 +75,7 @@ class FHIRDiscriminatorType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DiscriminatorType';
+    private string $_fhirElementName = 'DiscriminatorType';
 
     /**
      * @return string

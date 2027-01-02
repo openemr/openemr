@@ -76,10 +76,7 @@ class FHIRString extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'string';
+    private string $_fhirElementName = 'string';
 
     /**
      * @return string

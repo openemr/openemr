@@ -75,10 +75,7 @@ class FHIRCompositionAttestationMode extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CompositionAttestationMode';
+    private string $_fhirElementName = 'CompositionAttestationMode';
 
     /**
      * @return string

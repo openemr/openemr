@@ -75,10 +75,7 @@ class FHIRSlicingRules extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SlicingRules';
+    private string $_fhirElementName = 'SlicingRules';
 
     /**
      * @return string

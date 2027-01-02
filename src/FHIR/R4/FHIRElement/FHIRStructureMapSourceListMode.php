@@ -75,10 +75,7 @@ class FHIRStructureMapSourceListMode extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapSourceListMode';
+    private string $_fhirElementName = 'StructureMapSourceListMode';
 
     /**
      * @return string

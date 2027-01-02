@@ -75,10 +75,7 @@ class FHIRStructureMapTargetListMode extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapTargetListMode';
+    private string $_fhirElementName = 'StructureMapTargetListMode';
 
     /**
      * @return string

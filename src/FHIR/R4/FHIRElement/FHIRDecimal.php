@@ -76,10 +76,7 @@ class FHIRDecimal extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'decimal';
+    private string $_fhirElementName = 'decimal';
 
     /**
      * @return string

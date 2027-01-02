@@ -28,12 +28,12 @@ class CommandContext
     /**
      * @var string The root directory of the OpenEMR installation
      */
-    private $rootPath;
+    private string $rootPath = '';
 
     /**
      * @var string The name of the script executing this command
      */
-    private $scriptName;
+    private string $scriptName = '';
 
     public function getRootPath(): string
     {

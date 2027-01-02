@@ -75,10 +75,7 @@ class FHIRMedicationStatusCodes extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationStatusCodes';
+    private string $_fhirElementName = 'MedicationStatusCodes';
 
     /**
      * @return string

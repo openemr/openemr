@@ -75,10 +75,7 @@ class FHIRAssertionDirectionType extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AssertionDirectionType';
+    private string $_fhirElementName = 'AssertionDirectionType';
 
     /**
      * @return string

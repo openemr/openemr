@@ -75,10 +75,7 @@ class FHIRAppointmentStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AppointmentStatus';
+    private string $_fhirElementName = 'AppointmentStatus';
 
     /**
      * @return string

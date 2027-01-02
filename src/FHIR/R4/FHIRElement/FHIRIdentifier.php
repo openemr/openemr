@@ -106,10 +106,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      */
     public $assigner;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Identifier';
+    private string $_fhirElementName = 'Identifier';
 
     /**
      * The purpose of this identifier.

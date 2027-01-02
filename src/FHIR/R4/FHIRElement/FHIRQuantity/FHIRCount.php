@@ -70,10 +70,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
  */
 class FHIRCount extends FHIRQuantity implements \JsonSerializable
 {
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Count';
+    private string $_fhirElementName = 'Count';
 
     /**
      * @return string

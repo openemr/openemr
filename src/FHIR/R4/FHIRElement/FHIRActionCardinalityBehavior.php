@@ -75,10 +75,7 @@ class FHIRActionCardinalityBehavior extends FHIRElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionCardinalityBehavior';
+    private string $_fhirElementName = 'ActionCardinalityBehavior';
 
     /**
      * @return string

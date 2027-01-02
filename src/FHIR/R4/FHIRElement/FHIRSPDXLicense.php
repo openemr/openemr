@@ -75,10 +75,7 @@ class FHIRSPDXLicense extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SPDXLicense';
+    private string $_fhirElementName = 'SPDXLicense';
 
     /**
      * @return string

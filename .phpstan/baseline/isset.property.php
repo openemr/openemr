@@ -20696,10 +20696,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/R4/FHIRResourceContainer.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\RestControllers\\\\FHIR\\\\FhirCareTeamRestController\\:\\:\\$fhirCareTeamService \\(OpenEMR\\\\Services\\\\FHIR\\\\FhirCareTeamService\\) in isset\\(\\) is not nullable\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/FHIR/FhirCareTeamRestController.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

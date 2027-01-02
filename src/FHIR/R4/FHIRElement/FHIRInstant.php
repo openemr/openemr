@@ -76,10 +76,7 @@ class FHIRInstant extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'instant';
+    private string $_fhirElementName = 'instant';
 
     /**
      * @return string

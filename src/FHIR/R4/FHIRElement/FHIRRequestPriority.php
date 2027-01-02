@@ -75,10 +75,7 @@ class FHIRRequestPriority extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestPriority';
+    private string $_fhirElementName = 'RequestPriority';
 
     /**
      * @return string

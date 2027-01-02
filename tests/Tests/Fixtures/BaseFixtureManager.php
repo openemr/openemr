@@ -21,9 +21,9 @@ abstract class BaseFixtureManager
 {
     // use a prefix so we can easily remove fixtures
     const FIXTURE_PREFIX = "test-fixture";
-    private $hasInstalledFixtured;
+    private bool $hasInstalledFixtured;
     /** @var array<string, mixed>[] */
-    private $fixtures = [];
+    private array $fixtures = [];
 
     public function __construct(private $fileName = "", private $tableName = "")
     {

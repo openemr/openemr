@@ -75,10 +75,7 @@ class FHIRDeviceMetricOperationalStatus extends FHIRElement implements \JsonSeri
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetricOperationalStatus';
+    private string $_fhirElementName = 'DeviceMetricOperationalStatus';
 
     /**
      * @return string

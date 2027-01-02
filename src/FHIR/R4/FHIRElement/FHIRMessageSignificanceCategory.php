@@ -75,10 +75,7 @@ class FHIRMessageSignificanceCategory extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageSignificanceCategory';
+    private string $_fhirElementName = 'MessageSignificanceCategory';
 
     /**
      * @return string

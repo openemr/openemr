@@ -75,10 +75,7 @@ class FHIRQuantityComparator extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuantityComparator';
+    private string $_fhirElementName = 'QuantityComparator';
 
     /**
      * @return string

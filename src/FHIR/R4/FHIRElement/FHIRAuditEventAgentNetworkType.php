@@ -75,10 +75,7 @@ class FHIRAuditEventAgentNetworkType extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEventAgentNetworkType';
+    private string $_fhirElementName = 'AuditEventAgentNetworkType';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRAssertionOperatorType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AssertionOperatorType';
+    private string $_fhirElementName = 'AssertionOperatorType';
 
     /**
      * @return string

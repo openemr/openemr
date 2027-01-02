@@ -71,10 +71,7 @@ class FHIRSampledDataDataType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SampledDataDataType';
+    private string $_fhirElementName = 'SampledDataDataType';
 
     /**
      * @return string

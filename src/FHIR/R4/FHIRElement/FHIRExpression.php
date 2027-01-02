@@ -100,10 +100,7 @@ class FHIRExpression extends FHIRElement implements \JsonSerializable
      */
     public $reference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Expression';
+    private string $_fhirElementName = 'Expression';
 
     /**
      * A brief, natural language description of the condition that effectively communicates the intended semantics.

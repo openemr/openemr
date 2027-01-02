@@ -35,7 +35,7 @@ class Gacl
     /*
     --- phpGACL Configuration path/file ---
     */
-    private $config_file = '';
+    private string $config_file = '';
 
     /*
     --- Private properties ---

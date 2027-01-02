@@ -71,7 +71,7 @@ class TherapyGroupsController extends BaseController
     }
 
     // Max length of notes preview in groups list
-    private $notes_preview_proper_length = 30;
+    private int $notes_preview_proper_length = 30;
 
 
     /**

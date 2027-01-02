@@ -76,10 +76,7 @@ class FHIRMarkdown extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'markdown';
+    private string $_fhirElementName = 'markdown';
 
     /**
      * @return string

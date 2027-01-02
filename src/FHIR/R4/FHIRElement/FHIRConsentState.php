@@ -75,10 +75,7 @@ class FHIRConsentState extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConsentState';
+    private string $_fhirElementName = 'ConsentState';
 
     /**
      * @return string

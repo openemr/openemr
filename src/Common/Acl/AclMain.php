@@ -127,7 +127,7 @@ use OpenEMR\Gacl\Gacl;
 class AclMain
 {
     // Holds the static Gacl object
-    private static $gaclObject;
+    private static ?Gacl $gaclObject = null;
 
     /**
      * Per-request memo of the ('admin', 'super') probe result, keyed by user.

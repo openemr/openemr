@@ -82,10 +82,7 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      */
     public $high;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Range';
+    private string $_fhirElementName = 'Range';
 
     /**
      * The low limit. The boundary is inclusive.

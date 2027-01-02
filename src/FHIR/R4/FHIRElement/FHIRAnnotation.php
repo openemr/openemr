@@ -92,10 +92,7 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
      */
     public $text;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Annotation';
+    private string $_fhirElementName = 'Annotation';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRReference

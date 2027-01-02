@@ -75,10 +75,7 @@ class FHIREventTiming extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EventTiming';
+    private string $_fhirElementName = 'EventTiming';
 
     /**
      * @return string

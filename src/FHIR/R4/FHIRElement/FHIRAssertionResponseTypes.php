@@ -75,10 +75,7 @@ class FHIRAssertionResponseTypes extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AssertionResponseTypes';
+    private string $_fhirElementName = 'AssertionResponseTypes';
 
     /**
      * @return string

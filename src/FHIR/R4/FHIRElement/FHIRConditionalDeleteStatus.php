@@ -75,10 +75,7 @@ class FHIRConditionalDeleteStatus extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConditionalDeleteStatus';
+    private string $_fhirElementName = 'ConditionalDeleteStatus';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRSearchParamType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SearchParamType';
+    private string $_fhirElementName = 'SearchParamType';
 
     /**
      * @return string

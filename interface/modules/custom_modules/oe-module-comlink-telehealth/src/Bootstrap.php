@@ -51,7 +51,7 @@ class Bootstrap
     const MODULE_NAME = "";
     const MODULE_MENU_NAME = "TeleHealth";
 
-    private $moduleDirectoryName;
+    private readonly string $moduleDirectoryName;
 
     /**
      * The OpenEMR Twig Environment
@@ -64,47 +64,26 @@ class Bootstrap
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 
-    /**
-     * @var TeleHealthPatientPortalController
-     */
-    private $patientPortalController;
+    private ?TeleHealthPatientPortalController $patientPortalController = null;
 
-    /**
-     * @var TeleHealthVideoRegistrationController
-     */
-    private $registrationController;
+    private ?TeleHealthVideoRegistrationController $registrationController = null;
 
-    /**
-     * @var TeleHealthUserAdminController
-     */
-    private $adminSettingsController;
+    private ?TeleHealthUserAdminController $adminSettingsController = null;
 
-    /**
-     * @var TeleHealthPatientAdminController
-     */
-    private $patientAdminSettingsController;
+    private ?TeleHealthPatientAdminController $patientAdminSettingsController = null;
 
-    /**
-     * @var TeleHealthPersonSettingsRepository
-     */
-    private $personSettingsRepository;
+    private ?TeleHealthPersonSettingsRepository $personSettingsRepository = null;
 
-    /**
-     * @var TeleHealthProviderRepository
-     */
-    private $providerRepository;
+    private ?TeleHealthProviderRepository $providerRepository = null;
 
     private readonly LoggerInterface $logger;
 
-    /**
-     * @var TeleHealthCalendarController
-     */
-    private $calendarController;
+    private ?TeleHealthCalendarController $calendarController = null;
 
     /**
      * @var array Hashmap of Service classname => Service used for dependency injection
      */
-    private $serviceRegistry = [];
+    private array $serviceRegistry = [];
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
@@ -230,7 +209,7 @@ class Bootstrap
     {
         // return the public path with the fully qualified domain name in it
         // qualified_site_addr already has the webroot in it.
-        return OEGlobalsBag::getInstance()->get('qualified_site_addr') . self::MODULE_INSTALLATION_PATH . ($this->moduleDirectoryName ?? '') . '/' . 'public' . '/';
+        return OEGlobalsBag::getInstance()->get('qualified_site_addr') . self::MODULE_INSTALLATION_PATH . $this->moduleDirectoryName . '/' . 'public' . '/';
     }
 
     private function getAssetPath(): string

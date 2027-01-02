@@ -23,10 +23,7 @@ use OpenEMR\Validators\ProcessingResult;
 
 class FhirOperationDefinitionRestController
 {
-    /**
-     * @var FhirResourcesService
-     */
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {

@@ -75,10 +75,7 @@ class FHIRFHIRSubstanceStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FHIRSubstanceStatus';
+    private string $_fhirElementName = 'FHIRSubstanceStatus';
 
     /**
      * @return string

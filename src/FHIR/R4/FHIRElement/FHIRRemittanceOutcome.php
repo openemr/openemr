@@ -75,10 +75,7 @@ class FHIRRemittanceOutcome extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RemittanceOutcome';
+    private string $_fhirElementName = 'RemittanceOutcome';
 
     /**
      * @return string

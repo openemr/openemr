@@ -75,10 +75,7 @@ class FHIRStructureMapTransform extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapTransform';
+    private string $_fhirElementName = 'StructureMapTransform';
 
     /**
      * @return string

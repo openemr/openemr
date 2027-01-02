@@ -75,10 +75,7 @@ class FHIRDocumentMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentMode';
+    private string $_fhirElementName = 'DocumentMode';
 
     /**
      * @return string

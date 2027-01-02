@@ -112,10 +112,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      */
     public $period;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HumanName';
+    private string $_fhirElementName = 'HumanName';
 
     /**
      * Identifies the purpose for this name.

@@ -75,10 +75,7 @@ class FHIRRepositoryType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'repositoryType';
+    private string $_fhirElementName = 'repositoryType';
 
     /**
      * @return string

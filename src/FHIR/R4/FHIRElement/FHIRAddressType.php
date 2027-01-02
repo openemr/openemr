@@ -75,10 +75,7 @@ class FHIRAddressType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AddressType';
+    private string $_fhirElementName = 'AddressType';
 
     /**
      * @return string

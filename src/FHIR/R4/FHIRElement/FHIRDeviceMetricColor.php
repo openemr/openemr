@@ -75,10 +75,7 @@ class FHIRDeviceMetricColor extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetricColor';
+    private string $_fhirElementName = 'DeviceMetricColor';
 
     /**
      * @return string

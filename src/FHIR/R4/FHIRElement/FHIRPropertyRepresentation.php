@@ -75,10 +75,7 @@ class FHIRPropertyRepresentation extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PropertyRepresentation';
+    private string $_fhirElementName = 'PropertyRepresentation';
 
     /**
      * @return string

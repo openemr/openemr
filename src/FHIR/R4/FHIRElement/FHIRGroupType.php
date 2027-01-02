@@ -75,10 +75,7 @@ class FHIRGroupType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GroupType';
+    private string $_fhirElementName = 'GroupType';
 
     /**
      * @return string

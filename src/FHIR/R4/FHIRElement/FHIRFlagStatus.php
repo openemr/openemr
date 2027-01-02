@@ -75,10 +75,7 @@ class FHIRFlagStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FlagStatus';
+    private string $_fhirElementName = 'FlagStatus';
 
     /**
      * @return string

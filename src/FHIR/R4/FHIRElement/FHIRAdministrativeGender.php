@@ -75,10 +75,7 @@ class FHIRAdministrativeGender extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AdministrativeGender';
+    private string $_fhirElementName = 'AdministrativeGender';
 
     /**
      * @return string

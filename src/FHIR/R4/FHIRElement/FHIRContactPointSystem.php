@@ -75,10 +75,7 @@ class FHIRContactPointSystem extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ContactPointSystem';
+    private string $_fhirElementName = 'ContactPointSystem';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRRestfulCapabilityMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RestfulCapabilityMode';
+    private string $_fhirElementName = 'RestfulCapabilityMode';
 
     /**
      * @return string

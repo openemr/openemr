@@ -75,10 +75,7 @@ class FHIRAggregationMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AggregationMode';
+    private string $_fhirElementName = 'AggregationMode';
 
     /**
      * @return string

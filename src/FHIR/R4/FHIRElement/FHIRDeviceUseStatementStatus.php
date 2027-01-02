@@ -75,10 +75,7 @@ class FHIRDeviceUseStatementStatus extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceUseStatementStatus';
+    private string $_fhirElementName = 'DeviceUseStatementStatus';
 
     /**
      * @return string

@@ -124,10 +124,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      */
     public $sort = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DataRequirement';
+    private string $_fhirElementName = 'DataRequirement';
 
     /**
      * The type of the required data, specified as the type name of a resource. For profiles, this value is set to the type of the base resource of the profile.

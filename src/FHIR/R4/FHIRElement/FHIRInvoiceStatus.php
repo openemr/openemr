@@ -75,10 +75,7 @@ class FHIRInvoiceStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InvoiceStatus';
+    private string $_fhirElementName = 'InvoiceStatus';
 
     /**
      * @return string

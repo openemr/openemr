@@ -75,10 +75,7 @@ class FHIRCompartmentType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CompartmentType';
+    private string $_fhirElementName = 'CompartmentType';
 
     /**
      * @return string

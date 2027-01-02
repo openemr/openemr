@@ -75,10 +75,7 @@ class FHIRStructureMapGroupTypeMode extends FHIRElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapGroupTypeMode';
+    private string $_fhirElementName = 'StructureMapGroupTypeMode';
 
     /**
      * @return string

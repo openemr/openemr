@@ -75,10 +75,7 @@ class FHIRInvoicePriceComponentType extends FHIRElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InvoicePriceComponentType';
+    private string $_fhirElementName = 'InvoicePriceComponentType';
 
     /**
      * @return string

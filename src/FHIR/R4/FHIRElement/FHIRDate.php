@@ -75,10 +75,7 @@ class FHIRDate extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'date';
+    private string $_fhirElementName = 'date';
 
     /**
      * @return string

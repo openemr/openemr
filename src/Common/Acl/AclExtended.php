@@ -30,7 +30,7 @@ use OpenEMR\Services\VersionService;
 class AclExtended
 {
     // Holds the static GaclApi object
-    private static $gaclApiObject;
+    private static ?GaclApi $gaclApiObject = null;
 
     /**
      * Per-request memo of getUserPermissions() results, keyed by username.

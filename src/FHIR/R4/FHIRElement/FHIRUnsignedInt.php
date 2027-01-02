@@ -75,10 +75,7 @@ class FHIRUnsignedInt extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'unsignedInt';
+    private string $_fhirElementName = 'unsignedInt';
 
     /**
      * @return string

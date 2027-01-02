@@ -75,10 +75,7 @@ class FHIRVisionBase extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VisionBase';
+    private string $_fhirElementName = 'VisionBase';
 
     /**
      * @return string

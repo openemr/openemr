@@ -75,10 +75,7 @@ class FHIRDiagnosticReportStatus extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DiagnosticReportStatus';
+    private string $_fhirElementName = 'DiagnosticReportStatus';
 
     /**
      * @return string

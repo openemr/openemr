@@ -75,10 +75,7 @@ class FHIRGroupMeasure extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GroupMeasure';
+    private string $_fhirElementName = 'GroupMeasure';
 
     /**
      * @return string

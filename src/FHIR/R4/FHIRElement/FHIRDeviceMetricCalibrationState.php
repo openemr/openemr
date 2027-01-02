@@ -75,10 +75,7 @@ class FHIRDeviceMetricCalibrationState extends FHIRElement implements \JsonSeria
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetricCalibrationState';
+    private string $_fhirElementName = 'DeviceMetricCalibrationState';
 
     /**
      * @return string

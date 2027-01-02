@@ -75,10 +75,7 @@ class FHIRSearchModifierCode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SearchModifierCode';
+    private string $_fhirElementName = 'SearchModifierCode';
 
     /**
      * @return string

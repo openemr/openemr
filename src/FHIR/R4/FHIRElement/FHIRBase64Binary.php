@@ -76,10 +76,7 @@ class FHIRBase64Binary extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'base64Binary';
+    private string $_fhirElementName = 'base64Binary';
 
     /**
      * @return string

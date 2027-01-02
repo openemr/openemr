@@ -70,10 +70,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
  */
 class FHIRAge extends FHIRQuantity implements \JsonSerializable
 {
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Age';
+    private string $_fhirElementName = 'Age';
 
     /**
      * @return string

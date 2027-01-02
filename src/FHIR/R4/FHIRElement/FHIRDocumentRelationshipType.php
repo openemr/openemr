@@ -75,10 +75,7 @@ class FHIRDocumentRelationshipType extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentRelationshipType';
+    private string $_fhirElementName = 'DocumentRelationshipType';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRBindingStrength extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BindingStrength';
+    private string $_fhirElementName = 'BindingStrength';
 
     /**
      * @return string

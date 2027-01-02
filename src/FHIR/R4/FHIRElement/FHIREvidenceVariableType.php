@@ -75,10 +75,7 @@ class FHIREvidenceVariableType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EvidenceVariableType';
+    private string $_fhirElementName = 'EvidenceVariableType';
 
     /**
      * @return string

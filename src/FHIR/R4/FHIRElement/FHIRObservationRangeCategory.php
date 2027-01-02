@@ -75,10 +75,7 @@ class FHIRObservationRangeCategory extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ObservationRangeCategory';
+    private string $_fhirElementName = 'ObservationRangeCategory';
 
     /**
      * @return string

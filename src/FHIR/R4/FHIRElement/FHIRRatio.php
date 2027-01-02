@@ -82,10 +82,7 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      */
     public $denominator;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Ratio';
+    private string $_fhirElementName = 'Ratio';
 
     /**
      * The value of the numerator.
