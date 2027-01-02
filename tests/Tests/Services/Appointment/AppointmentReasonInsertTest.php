@@ -87,6 +87,15 @@ final class AppointmentReasonInsertTest extends TestCase
         $this->assertSame('SNOMED-CT:222;;SNOMED-CT:111;SNOMED-CT:555', $stored->codes);
     }
 
+    public function testAListTitleWithANoBreakSpaceKeepsItsCode(): void
+    {
+        $this->option('appt_reasons', 'g', "Knee\u{a0}pain", 7, 1, 'SNOMED-CT:777', 'early');
+
+        $posted = AppointmentReason::posted(new ParameterBag(['form_reason' => "Knee pain $this->tag"]), true, 0);
+
+        $this->assertSame('SNOMED-CT:777', $posted?->codes);
+    }
+
     public function testNoReasonIsStoredAsNull(): void
     {
         foreach ([new AppointmentReason(), null] as $reason) {

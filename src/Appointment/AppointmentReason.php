@@ -200,8 +200,9 @@ final readonly class AppointmentReason
     private static function split(string $text): array
     {
         $reasons = [];
-        foreach (explode(';', $text) as $part) {
-            $reason = trim(Preg::replace('/\s+/', ' ', $part));
+        // The spaces JavaScript's \s matches, a no-break space among them, as the Reason field does.
+        foreach (explode(';', mb_scrub($text)) as $part) {
+            $reason = trim(Preg::replace('/[\s\p{Z}\x{FEFF}]+/u', ' ', $part));
             if ($reason !== '') {
                 $reasons[mb_strtolower($reason)] ??= $reason;
             }

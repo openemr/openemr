@@ -70,6 +70,8 @@ final class AppointmentReasonTest extends TestCase
             'typed in another case' => ['fever', 'fever', 'SNOMED-CT:386661006'],
             'twice' => ['Fever; Diabetes; FEVER', 'Fever; Diabetes', 'SNOMED-CT:386661006;SNOMED-CT:73211009'],
             'lines and spaces' => ["  My \r\n  knee  ;Fever ", 'My knee; Fever', ';SNOMED-CT:386661006'],
+            'a no-break space' => ["Form\u{a0}review;\u{a0}Fever\u{a0}", 'Form review; Fever', ';SNOMED-CT:386661006'],
+            'not valid UTF-8' => ["Fever; a\xff", 'Fever; a?', 'SNOMED-CT:386661006;'],
             'a number' => ['12', '12', ''],
         ];
     }
