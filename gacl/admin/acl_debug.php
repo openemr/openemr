@@ -31,6 +31,15 @@ $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
     case 'Submit':
         $gacl_api->debug_text('Submit!!');
+        $smarty->assign('aco_section_value', $_GET['aco_section_value']);
+        $smarty->assign('aco_value', $_GET['aco_value']);
+        $smarty->assign('aro_section_value', $_GET['aro_section_value']);
+        $smarty->assign('aro_value', $_GET['aro_value']);
+        $smarty->assign('axo_section_value', $_GET['axo_section_value']);
+        $smarty->assign('axo_value', $_GET['axo_value']);
+        $smarty->assign('root_aro_group_id', $_GET['root_aro_group_id']);
+        $smarty->assign('root_axo_group_id', $_GET['root_axo_group_id']);
+
         $result = $gacl_api->acl_query(
             $_GET['aco_section_value'],
             $_GET['aco_value'],
@@ -42,6 +51,11 @@ switch ($getAction) {
             $_GET['root_axo_group_id'],
             true
         );
+
+        if ($result === false) {
+            $smarty->assign('acls', null);
+            break;
+        }
 
         // Grab all relevant columns
         $result['query'] = str_replace(
@@ -85,14 +99,6 @@ switch ($getAction) {
         }
 
         $smarty->assign('acls', ($acls ?? null));
-        $smarty->assign('aco_section_value', $_GET['aco_section_value']);
-        $smarty->assign('aco_value', $_GET['aco_value']);
-        $smarty->assign('aro_section_value', $_GET['aro_section_value']);
-        $smarty->assign('aro_value', $_GET['aro_value']);
-        $smarty->assign('axo_section_value', $_GET['axo_section_value']);
-        $smarty->assign('axo_value', $_GET['axo_value']);
-        $smarty->assign('root_aro_group_id', $_GET['root_aro_group_id']);
-        $smarty->assign('root_axo_group_id', $_GET['root_axo_group_id']);
         break;
     default:
         $smarty->assign('acls', null);
