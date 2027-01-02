@@ -14,13 +14,14 @@
 
 namespace OpenEMR\Modules\EhiExporter\Models;
 
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\EhiExporter\Models\ExportResult;
 
 class EhiExportJobTask
 {
     public ?EhiExportJob $ehiExportJob;
 
-    public ?\Document $document;
+    public ?Document $document;
 
     public ?int $ehi_task_id = null;
     public ?int $ehi_export_job_id = null;

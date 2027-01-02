@@ -37,17 +37,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/orders/qoe.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Default value of the parameter \\#1 \\$foreign_id \\(string\\) of method Document\\:\\:documents_factory\\(\\) is incompatible with type int\\.$#',
+    'message' => '#^Default value of the parameter \\#1 \\$foreign_id \\(string\\) of method OpenEMR\\\\Documents\\\\Document\\:\\:documents_factory\\(\\) is incompatible with type int\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Default value of the parameter \\#1 \\$id \\(string\\) of method Document\\:\\:__construct\\(\\) is incompatible with type int\\.$#',
+    'message' => '#^Default value of the parameter \\#1 \\$id \\(string\\) of method OpenEMR\\\\Documents\\\\Document\\:\\:__construct\\(\\) is incompatible with type int\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Default value of the parameter \\#1 \\$id \\(string\\) of method Note\\:\\:__construct\\(\\) is incompatible with type int\\.$#',
+    'message' => '#^Default value of the parameter \\#1 \\$id \\(string\\) of method OpenEMR\\\\Documents\\\\Note\\:\\:__construct\\(\\) is incompatible with type int\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];

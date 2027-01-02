@@ -15,7 +15,6 @@
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use Doctrine\DBAL\Exception as DBALException;
-use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -24,6 +23,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;

@@ -12637,87 +12637,87 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/ClinicalTypes/codes.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:__construct\\(\\) has parameter \\$foreign_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:__construct\\(\\) has parameter \\$foreign_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:factory_company\\(\\) has parameter \\$foreign_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:factory_company\\(\\) has parameter \\$foreign_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_country\\(\\) has parameter \\$country with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_country\\(\\) has parameter \\$country with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_line1\\(\\) has parameter \\$line1 with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_line1\\(\\) has parameter \\$line1 with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_line2\\(\\) has parameter \\$line2 with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_line2\\(\\) has parameter \\$line2 with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_plus_four\\(\\) has parameter \\$plus_four with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_plus_four\\(\\) has parameter \\$plus_four with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Company\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Company\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:i_once\\(\\) has parameter \\$file with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\Controller\\:\\:i_once\\(\\) has parameter \\$file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Core\\\\Controller\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
@@ -12767,372 +12767,372 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:can_patient_access\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:can_patient_access\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:createDocument\\(\\) has parameter \\$eid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:createDocument\\(\\) has parameter \\$eid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:decrypt_content\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:decrypt_content\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:getDocumentForUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:getDocumentForUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_ccr_type\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_ccr_type\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_couch_docid\\(\\) has parameter \\$str with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_couch_docid\\(\\) has parameter \\$str with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_couch_revid\\(\\) has parameter \\$str with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_couch_revid\\(\\) has parameter \\$str with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_deleted\\(\\) has parameter \\$deleted with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_deleted\\(\\) has parameter \\$deleted with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_docdate\\(\\) has parameter \\$docdate with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_docdate\\(\\) has parameter \\$docdate with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_drive_uuid\\(\\) has parameter \\$drive_uuid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_drive_uuid\\(\\) has parameter \\$drive_uuid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_encounter_check\\(\\) has parameter \\$encounter_check with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_encounter_check\\(\\) has parameter \\$encounter_check with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_encounter_id\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_encounter_id\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_encrypted\\(\\) has parameter \\$encrypted with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_encrypted\\(\\) has parameter \\$encrypted with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_foreign_reference_id\\(\\) has parameter \\$reference_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_foreign_reference_id\\(\\) has parameter \\$reference_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_foreign_reference_table\\(\\) has parameter \\$table_name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_foreign_reference_table\\(\\) has parameter \\$table_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_hash\\(\\) has parameter \\$hash with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_hash\\(\\) has parameter \\$hash with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_imported\\(\\) has parameter \\$imported with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_imported\\(\\) has parameter \\$imported with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_list_id\\(\\) has parameter \\$list_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_list_id\\(\\) has parameter \\$list_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_mimetype\\(\\) has parameter \\$mimetype with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_mimetype\\(\\) has parameter \\$mimetype with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_owner\\(\\) has parameter \\$owner with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_owner\\(\\) has parameter \\$owner with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_pages\\(\\) has parameter \\$pages with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_pages\\(\\) has parameter \\$pages with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_path_depth\\(\\) has parameter \\$path_depth with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_path_depth\\(\\) has parameter \\$path_depth with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_revision\\(\\) has parameter \\$revision with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_revision\\(\\) has parameter \\$revision with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_size\\(\\) has parameter \\$size with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_size\\(\\) has parameter \\$size with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_storagemethod\\(\\) has parameter \\$str with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_storagemethod\\(\\) has parameter \\$str with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_thumb_url\\(\\) has parameter \\$url with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_thumb_url\\(\\) has parameter \\$url with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_type\\(\\) has parameter \\$type with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_type\\(\\) has parameter \\$type with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:set_url\\(\\) has parameter \\$url with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:set_url\\(\\) has parameter \\$url with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:update_imported\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:update_imported\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_address\\(\\) has parameter \\$aobj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_address\\(\\) has parameter \\$aobj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_address_line1\\(\\) has parameter \\$line with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_address_line1\\(\\) has parameter \\$line with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_address_line2\\(\\) has parameter \\$line with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_address_line2\\(\\) has parameter \\$line with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_alt_cms_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_alt_cms_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_attn\\(\\) has parameter \\$attn with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_attn\\(\\) has parameter \\$attn with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_cms_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_cms_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_cqm_sop\\(\\) has parameter \\$code with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_cqm_sop\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_eligibility_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_eligibility_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_fax\\(\\) has parameter \\$fax with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_fax\\(\\) has parameter \\$fax with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_form_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_form_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_inactive\\(\\) has parameter \\$inactive with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_inactive\\(\\) has parameter \\$inactive with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_ins_type_code\\(\\) has parameter \\$type with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_ins_type_code\\(\\) has parameter \\$type with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_phone\\(\\) has parameter \\$phone with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_phone\\(\\) has parameter \\$phone with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_x12_default_eligibility_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_x12_default_eligibility_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_x12_default_partner_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_x12_default_partner_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceCompany\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceCompany\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:insurance_numbers_factory\\(\\) has parameter \\$provider_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:insurance_numbers_factory\\(\\) has parameter \\$provider_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_group_number\\(\\) has parameter \\$num with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_group_number\\(\\) has parameter \\$num with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_insurance_company_id\\(\\) has parameter \\$num with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_insurance_company_id\\(\\) has parameter \\$num with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_provider_id\\(\\) has parameter \\$num with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_provider_id\\(\\) has parameter \\$num with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_provider_number\\(\\) has parameter \\$num with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_provider_number\\(\\) has parameter \\$num with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_provider_number_type\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_provider_number_type\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_rendering_provider_number\\(\\) has parameter \\$num with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_rendering_provider_number\\(\\) has parameter \\$num with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InsuranceNumbers\\:\\:set_rendering_provider_number_type\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\InsuranceNumbers\\:\\:set_rendering_provider_number_type\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:persist\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:set_date\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:set_foreign_id\\(\\) has parameter \\$fid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:set_owner\\(\\) has parameter \\$owner with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:set_owner\\(\\) has parameter \\$owner with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:set_revision\\(\\) has parameter \\$revision with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:set_revision\\(\\) has parameter \\$revision with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Note\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Note\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
@@ -13247,302 +13247,302 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Person.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_address\\(\\) has parameter \\$aobj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_address\\(\\) has parameter \\$aobj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_address_line1\\(\\) has parameter \\$line with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_address_line1\\(\\) has parameter \\$line with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_address_line2\\(\\) has parameter \\$line with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_address_line2\\(\\) has parameter \\$line with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_city\\(\\) has parameter \\$city with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_email\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_email\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_fax\\(\\) has parameter \\$fax with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_fax\\(\\) has parameter \\$fax with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_fax_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_fax_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_form_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_form_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_name\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_ncpdp\\(\\) has parameter \\$ncpdp with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_ncpdp\\(\\) has parameter \\$ncpdp with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_npi\\(\\) has parameter \\$npi with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_npi\\(\\) has parameter \\$npi with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_phone\\(\\) has parameter \\$phone with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_phone\\(\\) has parameter \\$phone with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_state\\(\\) has parameter \\$state with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_transmit_method\\(\\) has parameter \\$tm with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_transmit_method\\(\\) has parameter \\$tm with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_zip\\(\\) has parameter \\$zip with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Pharmacy\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:toString\\(\\) has parameter \\$html with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:__construct\\(\\) has parameter \\$_prefix with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:__construct\\(\\) has parameter \\$_prefix with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:gen_lists_medication\\(\\) has parameter \\$list_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:gen_lists_medication\\(\\) has parameter \\$list_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:prescriptions_factory\\(\\) has parameter \\$order_by with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:prescriptions_factory\\(\\) has parameter \\$order_by with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:prescriptions_factory\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:prescriptions_factory\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_active\\(\\) has parameter \\$active with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_active\\(\\) has parameter \\$active with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_created_by\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_created_by\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_date_added\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_date_added\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_date_modified\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_date_modified\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_dosage\\(\\) has parameter \\$dosage with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_dosage\\(\\) has parameter \\$dosage with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_drug\\(\\) has parameter \\$drug with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_drug\\(\\) has parameter \\$drug with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_drug_id\\(\\) has parameter \\$drug_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_drug_id\\(\\) has parameter \\$drug_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_encounter\\(\\) has parameter \\$enc with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_encounter\\(\\) has parameter \\$enc with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_filled_by_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_filled_by_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_filled_date\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_filled_date\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_form\\(\\) has parameter \\$form with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_form\\(\\) has parameter \\$form with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_interval\\(\\) has parameter \\$interval with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_interval\\(\\) has parameter \\$interval with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_medication\\(\\) has parameter \\$med with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_medication\\(\\) has parameter \\$med with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_note\\(\\) has parameter \\$note with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_note\\(\\) has parameter \\$note with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_ntx\\(\\) has parameter \\$ntx with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_ntx\\(\\) has parameter \\$ntx with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_patient_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_patient_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_per_refill\\(\\) has parameter \\$pr with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_per_refill\\(\\) has parameter \\$pr with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_pharmacist_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_pharmacist_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_pharmacy_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_pharmacy_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_provider\\(\\) has parameter \\$pobj with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_provider\\(\\) has parameter \\$pobj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_provider_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_provider_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_quantity\\(\\) has parameter \\$qty with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_quantity\\(\\) has parameter \\$qty with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_refills\\(\\) has parameter \\$refills with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_refills\\(\\) has parameter \\$refills with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_route\\(\\) has parameter \\$route with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_route\\(\\) has parameter \\$route with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_rxnorm_drugcode\\(\\) has parameter \\$rxnorm_drugcode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_rxnorm_drugcode\\(\\) has parameter \\$rxnorm_drugcode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_start_date\\(\\) has parameter \\$date with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_start_date\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_start_date_d\\(\\) has parameter \\$day with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_start_date_d\\(\\) has parameter \\$day with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_start_date_m\\(\\) has parameter \\$month with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_start_date_m\\(\\) has parameter \\$month with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_start_date_y\\(\\) has parameter \\$year with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_start_date_y\\(\\) has parameter \\$year with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_substitute\\(\\) has parameter \\$sub with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_substitute\\(\\) has parameter \\$sub with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_txDate\\(\\) has parameter \\$txdate with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_txDate\\(\\) has parameter \\$txdate with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_unit\\(\\) has parameter \\$unit with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_unit\\(\\) has parameter \\$unit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Prescription\\:\\:set_updated_by\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Prescription\\:\\:set_updated_by\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PrescriptionPatient\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\PrescriptionPatient\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PrescriptionPatient.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Provider\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Provider\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Provider.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Provider\\:\\:providers_factory\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\Provider\\:\\:providers_factory\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Provider.class.php',
 ];
@@ -13857,162 +13857,162 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Tree.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:__construct\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_id_number\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_id_number\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_name\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_name\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_processing_format\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_processing_format\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_attachment_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_attachment_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_claim_status_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_claim_status_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_client_id\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_client_id\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_dtp03\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_dtp03\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_eligibility_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_eligibility_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_gs02\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_gs02\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_gs03\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_gs03\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa01\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa01\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa02\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa02\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa03\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa03\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa04\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa04\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa05\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa05\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa07\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa07\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa14\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa14\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_isa15\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_isa15\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_per06\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_per06\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_receiver_id\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_receiver_id\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sender_id\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sender_id\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_host\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_host\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_local_dir\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_local_dir\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_login\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_login\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_pass\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_pass\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_port\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_port\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_sftp_remote_dir\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_sftp_remote_dir\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_submitter_id\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_submitter_id\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_token_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_token_endpoint\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method X12Partner\\:\\:set_x12_version\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\X12Partner\\:\\:set_x12_version\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];

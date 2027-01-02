@@ -28,6 +28,7 @@
 */
 
 
+use OpenEMR\Billing\InsuranceCompany;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
 use OpenEMR\Common\Orders\Hl7OrderResult;

@@ -12,7 +12,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property Pharmacy\\:\\:\\$patient\\.$#',
+    'message' => '#^Access to an undefined property OpenEMR\\\\Rx\\\\Pharmacy\\:\\:\\$patient\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];

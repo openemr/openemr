@@ -23,6 +23,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\PatientService;
 
 if (!AclMain::aclCheckCore('patients', 'notes', '', ['write', 'addonly'])) {
@@ -85,7 +86,7 @@ if (!CsrfUtils::verifyCsrfToken($csrf, session: $session)) {
 
         if ($documentId !== false) {
             // now we need to lookup the document
-            $document = new \Document($documentId);
+            $document = new Document($documentId);
 
             // make sure the user can access this document
             if (!$document->can_access()) {

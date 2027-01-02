@@ -15,6 +15,7 @@ namespace OpenEMR\Services\FHIR\Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Documents\Document;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
@@ -36,12 +37,12 @@ class BaseDocumentDownloader implements IDocumentDownloader
      * Given a Document object it will return an HTTP response that either includes the entire document or has opened
      * a stream to the document to be sent back to the HTTP requesting agent.
      *
-     * @param \Document $document The document object that is to be downloaded.
+     * @param Document $document The document object that is to be downloaded.
      */
-    public function downloadDocument(\Document $document): ResponseInterface
+    public function downloadDocument(Document $document): ResponseInterface
     {
         if (!empty($document->get_date_expires())) {
-            $dateTime = \DateTime::createFromFormat(\Document::EXPIRES_DATE_FORMAT, $document->get_date_expires());
+            $dateTime = \DateTime::createFromFormat(Document::EXPIRES_DATE_FORMAT, $document->get_date_expires());
             $expires = $dateTime->format(self::EXPIRES_HEADER_DATE_TIME_FORMAT);
         } else {
             $expires = 0;

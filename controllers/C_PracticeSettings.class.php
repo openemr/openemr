@@ -13,6 +13,7 @@
  */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 
 class PracticeSettingsController extends Controller

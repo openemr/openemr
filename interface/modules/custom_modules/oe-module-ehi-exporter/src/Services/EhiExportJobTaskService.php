@@ -14,6 +14,7 @@
 namespace OpenEMR\Modules\EhiExporter\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
 use OpenEMR\Modules\EhiExporter\Models\ExportResult;
 use OpenEMR\Services\BaseService;
@@ -42,7 +43,7 @@ class EhiExportJobTaskService extends BaseService
             $ehiExportJobTask->error_message = $taskRecord['error_message'];
             $ehiExportJobTask->setStatus($taskRecord['status']);
             if (isset($ehiExportJobTask->export_document_id)) {
-                $ehiExportJobTask->document = new \Document($ehiExportJobTask->export_document_id);
+                $ehiExportJobTask->document = new Document($ehiExportJobTask->export_document_id);
             }
 
             if (isset($taskRecord['exported_result'])) {

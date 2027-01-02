@@ -24,6 +24,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -40,9 +42,13 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+$id = EncounterFormAccess::requireRequestId(CurrentRequest::get()->request, 'id', 'newGroupEncounter');
+FormAclGuard::assertCanSave('newGroupEncounter', $id);
+$group_id = EncounterFormAccess::requireOpenGroup('newGroupEncounter', ['write']);
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'newGroupEncounter');
+
 $facilityService = new FacilityService();
 
-$group_id = $session->get('therapy_group');
 $provider_id = $userauthorized ? $session->get('authUserID') : 0;
 
 $date             = (CurrentRequest::get()->request->has('form_date'))            ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_date')) : '';
@@ -111,7 +117,7 @@ if ($mode === 'new') {
         $date
     );
 } elseif ($mode === 'update') {
-    $id = InputString::of(CurrentRequest::get()->request, "id");
+    $id = EncounterFormAccess::requirePositiveFormId($id, 'newGroupEncounter');
     $result = sqlQuery("SELECT encounter, sensitivity FROM form_groups_encounter WHERE id = ?", [$id]);
     if ($result['sensitivity'] && !AclMain::aclCheckCore('sensitivities', $result['sensitivity'])) {
         AccessDeniedHelper::deny('Unauthorized access to sensitive group encounter');

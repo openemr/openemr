@@ -15,6 +15,7 @@ namespace OpenEMR\Services\FHIR;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
 use OpenEMR\Services\FHIR\DocumentReference\FhirPatientDocumentReferenceService;
@@ -218,7 +219,7 @@ class FhirDocRefService
             throw new \Exception("Failed to generate ccda");
         }
         // should only be one
-        $docs = \Document::getDocumentsForForeignReferenceId('ccda', $createdEvent->getCcdaId());
+        $docs = Document::getDocumentsForForeignReferenceId('ccda', $createdEvent->getCcdaId());
         if (!empty($docs)) {
             $doc = $docs[0];
         } else {

@@ -53,12 +53,10 @@ class EncounterSignable extends DbRowSignable implements SignableIF
 
     public function isLocked()
     {
-        $locked = false;
         if (OEGlobalsBag::getInstance()->getBoolean('lock_esign_all')) {
-            $locked = parent::isLocked();
+            return parent::isLocked();
         }
-
-        return $locked;
+        return false;
     }
 }
 

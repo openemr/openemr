@@ -13,6 +13,7 @@ namespace PrescriptionTemplates\Controller;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Rx\Prescription;
 
 class PrescriptionTemplatesController extends AbstractActionController
 {
@@ -25,7 +26,7 @@ class PrescriptionTemplatesController extends AbstractActionController
         $prescriptions = [];
         $p = null;
         foreach ($ids as $id) {
-            $p = new \Prescription($id);
+            $p = new Prescription($id);
 
             $prescriptions[$p->provider->id] ??= [];
 

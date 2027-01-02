@@ -13,7 +13,15 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
+
+EncounterFormAccess::requireOpenGroup('newGroupEncounter');
+EncounterFormAccess::requirePositiveFormId(
+    EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'newGroupEncounter'),
+    'newGroupEncounter',
+);
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();

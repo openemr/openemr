@@ -17,7 +17,6 @@
 namespace OpenEMR\Billing;
 
 use Composer\Pcre\Preg;
-use InsuranceCompany;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;

@@ -17,6 +17,7 @@ require_once(__DIR__ . "/../../controllers/C_Document.class.php");
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
@@ -159,7 +160,7 @@ class DocumentService extends BaseService
         }
 
         // Store the document in OpenEMR
-        $doc = new \Document();
+        $doc = new Document();
         $ret = $doc->createDocument($pid, $categoryId, $fileData["name"], mime_content_type($fileData["tmp_name"]), $file, eid: $eid);
         if (!empty($ret)) {
             error_log("OpenEMR API Error: There was an error in attempt to upload a patient document");
@@ -288,7 +289,7 @@ class DocumentService extends BaseService
             $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
             while ($row = sqlFetchArray($statementResults)) {
                 // if the current user cannot access the document we do not allow it be passed back as a reference.
-                $document = new \Document($row['id']);
+                $document = new Document($row['id']);
                 if (!$document->can_access($username)) {
                     continue;
                 }

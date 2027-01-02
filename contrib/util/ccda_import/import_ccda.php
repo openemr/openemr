@@ -160,6 +160,7 @@ require_once($openemrPath . "/interface/globals.php");
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

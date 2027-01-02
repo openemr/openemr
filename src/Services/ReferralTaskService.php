@@ -27,6 +27,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\FHIR\FhirTaskService;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
@@ -85,7 +86,7 @@ class ReferralTaskService
      * without a database. Each reply is a new Document, the record being made rather than a service, so
      * a test can only swap in how one is made.
      *
-     * @param (\Closure(): \Document)|null $documentFactory makes the Document a reply is filed as
+     * @param (\Closure(): Document)|null $documentFactory makes the Document a reply is filed as
      */
     public function __construct(
         private readonly UserService $userService,
@@ -126,9 +127,9 @@ class ReferralTaskService
         return $this->logger ??= ServiceContainer::getLogger();
     }
 
-    private function newDocument(): \Document
+    private function newDocument(): Document
     {
-        return $this->documentFactory === null ? new \Document() : ($this->documentFactory)();
+        return $this->documentFactory === null ? new Document() : ($this->documentFactory)();
     }
 
     /**

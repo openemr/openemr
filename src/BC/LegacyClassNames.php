@@ -23,6 +23,10 @@ namespace OpenEMR\BC;
  * covers the other order: code that names the old class first. It loads the
  * new class, whose file makes the alias, and emits a deprecation.
  *
+ * The deprecation is best-effort. Once the new class has loaded, later uses
+ * of the old name resolve to the alias and never reach this loader, so they
+ * emit nothing. They keep working either way.
+ *
  * It runs only when no other autoloader finds a class, so code that uses the
  * new names never reaches it. A stub class under the old name would fail the
  * same naming check, which is why the old names are aliases.
@@ -38,17 +42,25 @@ final class LegacyClassNames
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdfImg::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF_IMG',
         \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUb04FormPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04Form_PDF',
+        \OpenEMR\Billing\Company::class => 'Company',
+        \OpenEMR\Billing\InsuranceCompany::class => 'InsuranceCompany',
+        \OpenEMR\Billing\InsuranceNumbers::class => 'InsuranceNumbers',
         \OpenEMR\Billing\OFX::class => 'OFX',
         \OpenEMR\Billing\POSRef::class => 'POSRef',
+        \OpenEMR\Billing\Provider::class => 'Provider',
+        \OpenEMR\Billing\X12Partner::class => 'X12Partner',
         \OpenEMR\Common\Auth\Totp::class => 'Totp',
         \OpenEMR\Common\TreeMenu\TreeMenu::class => 'HTML_TreeMenu',
         \OpenEMR\Common\TreeMenu\TreeMenuDhtml::class => 'HTML_TreeMenu_DHTML',
         \OpenEMR\Common\TreeMenu\TreeMenuListbox::class => 'HTML_TreeMenu_Listbox',
         \OpenEMR\Common\TreeMenu\TreeMenuPresentation::class => 'HTML_TreeMenu_Presentation',
         \OpenEMR\Common\TreeMenu\TreeNode::class => 'HTML_TreeNode',
+        \OpenEMR\Core\Controller::class => 'Controller',
         \OpenEMR\Cqm\PQRIXml::class => 'PQRIXml',
         \OpenEMR\Cqm\QRDAXml::class => 'QRDAXml',
         \OpenEMR\Cqm\XmlWriterOemr::class => 'XmlWriterOemr',
+        \OpenEMR\Documents\Document::class => 'Document',
+        \OpenEMR\Documents\Note::class => 'Note',
         \OpenEMR\Documents\Storage\CouchDB::class => 'CouchDB',
         \OpenEMR\Documents\Thumbnail\Thumbnail::class => 'Thumbnail',
         \OpenEMR\Documents\Thumbnail\ThumbnailGenerator::class => 'ThumbnailGenerator',
@@ -59,6 +71,9 @@ final class LegacyClassNames
         \OpenEMR\Pdf\PdfLabel::class => 'PDF_Label',
         \OpenEMR\Pdf\RotatedTextPdf::class => 'eFPDF',
         \OpenEMR\Rx\Person::class => 'Person',
+        \OpenEMR\Rx\Pharmacy::class => 'Pharmacy',
+        \OpenEMR\Rx\Prescription::class => 'Prescription',
+        \OpenEMR\Rx\PrescriptionPatient::class => 'PrescriptionPatient',
         \OpenEMR\Services\Email\MyMailer::class => 'MyMailer',
         'TherapyGroups' => 'Therapy_Groups',
         'TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',

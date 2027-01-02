@@ -12,6 +12,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\TreeMenu\TreeMenu;
 use OpenEMR\Common\TreeMenu\TreeMenuDhtml;
 use OpenEMR\Common\TreeMenu\TreeNode;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 

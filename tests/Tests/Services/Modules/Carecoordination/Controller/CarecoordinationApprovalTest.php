@@ -16,7 +16,6 @@ namespace OpenEMR\Tests\Services\Modules\CareCoordination\Controller;
 
 use Carecoordination\Controller\CarecoordinationController;
 use Carecoordination\Model\CarecoordinationTable;
-use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
 use Laminas\Http\Request;
@@ -30,6 +29,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
