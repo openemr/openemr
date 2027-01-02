@@ -446,6 +446,144 @@ final class EventAuditLoggerTest extends TestCase
         ];
     }
 
+    public function testPrefixedDeleteWhereWithoutSpaceBeforeParenUsesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent("/* trace */ DELETE FROM users WHERE(username = 'billing')", true);
+        $this->assertCount(1, $events);
+        $this->assertSame('security-administration-delete', $events[0]->event);
+    }
+
+    public function testPrefixedDeleteDerivedTableWhereDoesNotHideTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ DELETE p FROM (SELECT 1 AS id FROM x WHERE id = 1) AS s JOIN patient_data AS p ON p.pid = s.id',
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-delete', $events[0]->event);
+    }
+
+    public function testPrefixedUpdateSetDirectlyBeforeQuotedIdentifierUsesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent("/* trace */ UPDATE users SET`username`='billing' WHERE id = 1", true);
+        $this->assertCount(1, $events);
+        $this->assertSame('security-administration-update', $events[0]->event);
+    }
+
+    public function testPrefixedInsertWithQuotedSchemaParenAndValuesPreservesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 7);
+        $logger->auditSQLEvent(
+            '/* trace */ INSERT INTO `tenant(1)`.`patient_data` (pid) VALUES (?)',
+            true,
+            [7]
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-insert', $events[0]->event);
+        $this->assertSame(7, $events[0]->patientId);
+
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 7);
+        $logger->auditSQLEvent(
+            '/* trace */ INSERT INTO `my values`.`patient_data` (pid) VALUES (?)',
+            true,
+            [7]
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-insert', $events[0]->event);
+    }
+
+    public function testPrefixedReplaceWithQuotedSchemaParenPreservesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 7);
+        $logger->auditSQLEvent(
+            '/* trace */ REPLACE INTO `tenant(1)`.`patient_data` (pid) VALUES (?)',
+            true,
+            [7]
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-replace', $events[0]->event);
+    }
+
+    public function testPrefixedUpdateIgnoresUserVariableNamedSet(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            "/* trace */ UPDATE users AS u JOIN users AS v ON u.id = @set JOIN patient_data AS p ON p.pid = u.id SET p.fname = 'a'",
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-update', $events[0]->event);
+    }
+
+    public function testPrefixedDeleteIgnoresUserVariableNamedWhere(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ DELETE u FROM users AS u JOIN patient_data AS p ON p.pid = @where WHERE u.id = 1',
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-delete', $events[0]->event);
+    }
+
+    public function testPrefixedUpdateIgnoresNamedPlaceholderSet(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            "/* trace */ UPDATE users AS u JOIN users AS v ON u.id = :set JOIN patient_data AS p ON p.pid = u.id SET p.fname = 'a'",
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-update', $events[0]->event);
+    }
+
+    public function testPrefixedDeleteIgnoresNamedPlaceholderWhere(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ DELETE u FROM users AS u JOIN patient_data AS p ON p.pid = :where WHERE u.id = 1',
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-delete', $events[0]->event);
+    }
+
+    public function testPrefixedInsertRowSourceSelectAndTableUseTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ INSERT INTO users (username) SELECT fname FROM patient_data WHERE pid = ?',
+            true,
+            [42]
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('security-administration-insert', $events[0]->event);
+
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ INSERT INTO `quoted``name`.`patient_data` SET pid = ?',
+            true,
+            [42]
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-insert', $events[0]->event);
+    }
+
     /**
      * A logger with patient-record and security-administration events on that
      * appends every recorded event to $events.
