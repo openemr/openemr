@@ -174,6 +174,7 @@ rows() {
         # The PHP upgrade runner can emit audit rows during bootstrap; these are runtime data, not database.sql seeds.
         case "${table}" in
             log|log_comment_encrypt|api_log|api_write_audit) continue ;;
+            *) : ;;
         esac
         cols=$(q -e "SET SESSION group_concat_max_len = 1000000;
                      SELECT GROUP_CONCAT(CONCAT('\`', f.column_name, '\`') ORDER BY f.ordinal_position)

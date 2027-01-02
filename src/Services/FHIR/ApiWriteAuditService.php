@@ -74,7 +74,7 @@ final class ApiWriteAuditService
             ? Json::encode($afterResource)
             : null;
 
-        return QueryUtils::sqlInsertNoLog(
+        QueryUtils::sqlStatementThrowException(
             <<<'SQL'
                 INSERT INTO `api_write_audit` (
                     `client_id`, `user_id`, `patient_id`, `resource_type`, `resource_uuid`,
@@ -92,8 +92,15 @@ final class ApiWriteAuditService
                 $request->getAccessTokenId(),
                 $beforeSnapshot,
                 $afterSnapshot,
-            ]
+            ],
+            noLog: true
         );
+        $insertRecord = QueryUtils::querySingleRow('SELECT LAST_INSERT_ID() AS `id`', log: false);
+        $insertId = is_array($insertRecord) ? $this->integerValue($insertRecord['id'] ?? null) : null;
+        if ($insertId === null) {
+            throw new \UnexpectedValueException('The API write audit insert did not return a valid ID');
+        }
+        return $insertId;
     }
 
     private function sessionInteger(SessionInterface $session, string $key): ?int

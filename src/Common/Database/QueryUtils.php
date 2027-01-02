@@ -423,18 +423,6 @@ class QueryUtils
     }
 
     /**
-     * Inserts a row without recording its SQL or bound values in the query audit log.
-     *
-     * @param list<mixed> $binds
-     * @throws SqlQueryException
-     */
-    public static function sqlInsertNoLog(string $statement, array $binds = []): int
-    {
-        self::sqlStatementThrowException($statement, $binds, true);
-        return self::getADODB()->Insert_ID();
-    }
-
-    /**
      * Shared getter for SQL selects.
      *
      * @param string $sqlUpToFromStatement - The sql string up to (and including) the FROM line.
@@ -544,8 +532,10 @@ class QueryUtils
     public static function inTransaction(callable $action): mixed
     {
         self::startTransaction();
+
         try {
             $return = $action();
+
             self::commitTransaction();
             return $return;
         } catch (Throwable $e) {
