@@ -48,6 +48,12 @@ function edih_997_errdata($obj997): array
     //
     foreach ($segments as $seg) {
         $sar = [];
+        if (is_string($seg) && str_starts_with($seg, 'ISA')) {
+            // TA1 belongs to its own interchange
+            $sub_icn = '';
+            continue;
+        }
+
         if (strncmp((string) $seg, 'TA1' . $de, 4) == 0) {
             $sar = explode($de, (string) $seg);
             //
@@ -88,6 +94,8 @@ function edih_997_errdata($obj997): array
             //
             $diag['err'][$idx]['subtype'] = 'f' . $subtype;
             $diag['err'][$idx]['substn'] = $substn;
+            $diag['err'][$idx]['sub_icn'] = $sub_icn;
+            $diag['err'][$idx]['gsn'] = $fg_id;
             //
             $diag['err'][$idx]['ik3segid'] = $sar[1] ?? '';
             $diag['err'][$idx]['ik3segpos'] = $sar[2] ?? '';
@@ -224,10 +232,12 @@ function edih_997_err_report($err_array): string
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     //
+    $parsed = [];
     foreach ($err_array['err'] as $k => $v) {
         //
         $ct = $k + 1;
-        $icn = $sub_icn ?? '';
+        $err = is_array($v) ? $v : [];
+        $icn = $err['sub_icn'] ?? '';
         $stn = $v['substn'] ?? '';
         $rtp = $v['subtype'] ?? '';
         //
@@ -235,24 +245,23 @@ function edih_997_err_report($err_array): string
         $str_html .= "Error " . text($ct) . " ";
         $str_html .= ($stn) ? "<em>ST</em> " . text($stn) . " <br />" : "<br />";
         //
-        if ($icn && $stn && $rtp) {
-            $trc = sprintf("%s%04d", $icn, $stn);
-            $srch = ['s_val' => $trc, 's_col' => 4,'r_cols' => 'All'];
-            // array('s_val'=>'0024', 's_col'=>9, 'r_cols'=>array(1, 2, 7)),
-            $trn_ar = csv_search_record($rtp, 'claim', $srch);
-            if (is_array($trn_ar) && count($trn_ar)) {
-                // 'f837':array('PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider' );
-                // 'f276':array('PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'); break;
-                // 'f270':array('PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'); break;
-                $pt_name = $trn_ar[0][0]; // $trn_ar['PtName'];
-                $clm01 = ($rtp == 'f837') ? $trn_ar[0][2] : $trn_ar[0][4]; // $trn_ar['CLM01'] : $trn_ar['BHT03'];
-                $svcdate = $trn_ar[0][1]; // ($rtp == 'f270') ? $trn_ar['ReqDate'] : $trn_ar['SvcDate'];
-                $btfn = $trn_ar[0][5]; // $trn_ar['FileName'];
+        $gsn = $err['gsn'] ?? '';
+        if (is_string($icn) && $icn && is_string($stn) && $stn && is_string($rtp) && $rtp && is_string($gsn)) {
+            $trc = sprintf("%s%04s", $icn, $stn);
+            $pt_info = edih_rsp_st_match($trc, $rtp, $gsn, $parsed);
+            if ($pt_info !== []) {
+                $pt_name = $pt_info['pt_name'];
+                $clm01 = $pt_info['clm01'];
+                $svcdate = $pt_info['svcdate'];
+                $btfn = $pt_info['batch_name'];
                 $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?" . QueryString::buildUntyped([
                     'gtbl' => 'claim',
                     'fname' => $btfn,
                     'ftype' => $rtp,
-                    'pid' => $clm01,
+                    // the 278 display selects its transaction by bht03
+                    ($rtp === 'f278' ? 'bht03' : 'pid') => $clm01,
+                    // another 278 set can use that bht03 as its account reference
+                    ...($rtp === 'f278' ? ['icn' => $icn, 'stn' => $stn, 'gsn' => $gsn] : []),
                     'fmt' => 'seg',
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;

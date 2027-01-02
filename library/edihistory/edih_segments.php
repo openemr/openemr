@@ -1185,8 +1185,9 @@ function edih_997_text($segments, $delimiter): string
  * @param bool   $trace    false: $claimid is pt transaction, true: $claimid is trace from 835 or 999
  * @param string $err_info the prepared error info from a 997/999 response
  * @return string  html for display of file segments
+ * @param array<string, string> $envelope ISA13, GS06 and ST02 of the one transaction set to show
  */
-function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = false, $err_info = ''): string
+function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = false, $err_info = '', array $envelope = []): string
 {
     //
     $str_html = '';
@@ -1229,7 +1230,10 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     }
 
     //
-    if ($claimid) {
+    if ($envelope !== []) {
+        // the envelope wins over claimid, which another set may share
+        $segments = $x12obj->edih_x12_slice($envelope + ['keys' => true]);
+    } elseif ($claimid) {
         // claimid can be for transaction, payment, or error response
         if ($trace && array_key_exists($claimid, $env_ar['ISA'])) {
             $arg_ar = ['ISA13' => $claimid, 'keys' => true];

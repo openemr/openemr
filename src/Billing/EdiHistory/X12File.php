@@ -901,6 +901,66 @@ class X12File
 
 
     /**
+     * Identifiers of one transaction set of a parsed file, read from its own
+     * segments, up to its SE or the next ST (SE01 is not trusted)
+     *
+     * @param string $icn ISA13 of the interchange
+     * @param string $stn ST02, leading zeros are not significant
+     * @param string $gsn GS06, or an empty string to search every functional group
+     *
+     * @return array{stn: string, bht03: string, claims: list<string>}|null
+     *         null unless exactly one transaction set matches
+     */
+    public function edih_submitted_transaction(string $icn, string $stn, string $gsn = ''): ?array
+    {
+        $de = is_array($this->delimiters) ? ($this->delimiters['e'] ?? null) : null;
+        $sets = is_array($this->envelopes) ? ($this->envelopes['ST'] ?? null) : null;
+        if (!is_string($de) || $de === '' || !is_array($sets)) {
+            return null;
+        }
+
+        $matches = [];
+        foreach ($sets as $set) {
+            if (!is_array($set) || ($set['icn'] ?? null) !== $icn) {
+                continue;
+            }
+
+            $number = $set['stn'] ?? null;
+            $group = $set['gsn'] ?? null;
+            $start = $set['start'] ?? null;
+            if (!is_string($number) || ltrim($number, '0') !== ltrim($stn, '0') || !is_int($start)) {
+                continue;
+            }
+
+            if ($gsn !== '' && (!is_string($group) || ltrim($group, '0') !== ltrim($gsn, '0'))) {
+                continue;
+            }
+
+            $matches[] = ['stn' => $number, 'start' => $start];
+        }
+
+        if (count($matches) !== 1) {
+            return null;
+        }
+
+        $bht03 = '';
+        $claims = [];
+        foreach (array_slice($this->segments, $matches[0]['start'] + 1) as $segment) {
+            if (str_starts_with($segment, 'SE' . $de) || str_starts_with($segment, 'ST' . $de)) {
+                break;
+            }
+
+            if ($bht03 === '' && str_starts_with($segment, 'BHT' . $de)) {
+                $bht03 = explode($de, $segment)[3] ?? '';
+            } elseif (str_starts_with($segment, 'CLM' . $de)) {
+                $claims[] = explode($de, $segment)[1] ?? '';
+            }
+        }
+
+        return ['stn' => $matches[0]['stn'], 'bht03' => $bht03, 'claims' => $claims];
+    }
+
+    /**
      * extract the segments representing a transaction for CLM01 pt-encounter number
      * note: there may be more than one in a file, all matching are returned
      * 27x transactions will have unique BHT03 that could be used as the claimid argument
