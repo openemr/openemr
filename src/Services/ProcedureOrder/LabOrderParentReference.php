@@ -59,7 +59,7 @@ final readonly class LabOrderParentReference
         $parentResultIdentifier = str_replace(
             $escapeCharacter,
             $componentSeparator,
-            Hl7Field::firstComponent($resultParts[0] ?? '', $componentSeparator)
+            Hl7Field::firstComponent($resultParts[0], $componentSeparator)
         );
         $parentResultSubId = Hl7Field::firstComponent($resultParts[1] ?? '', $componentSeparator);
 
