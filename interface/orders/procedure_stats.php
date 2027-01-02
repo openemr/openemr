@@ -77,10 +77,15 @@ $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " 
   "FROM layout_options WHERE " .
   "form_id = 'DEM' AND uor > 0 AND field_id NOT LIKE 'em%' " .
   "ORDER BY group_id, seq, title");
+// Only a layout field that is a real patient_data column can be selected by this report.
+// Fields such as additional_addresses and related_persons are layout-only (their data is
+// stored in other tables) and would make the column-name escape below abort the report.
+$patientDataColumns = sqlListFields('patient_data');
 while ($lrow = sqlFetchArray($lres)) {
     $fid = $lrow['field_id'];
     if (
         in_array($fid, ['fname', 'mname', 'lname', 'additional_addresses'])
+        || !in_array($fid, $patientDataColumns, true)
     ) {
         continue;
     }
