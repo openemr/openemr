@@ -500,11 +500,14 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             $yestime = '1';
                         }
 
-                        $timecheck = round(abs($to_time - ($from_time ?? null)) / 60, 0);
-                        if ($timecheck >= $statalert && ($statalert > '0')) { // Determine if the time in status limit has been reached.
-                            echo "<td class='text-center  js-blink-infinite small' nowrap>  "; // and if so blink
+                        $hasStartTime = is_int($from_time) && is_int($to_time);
+                        $timecheck = $hasStartTime ? round(abs($to_time - $from_time) / 60, 0) : 0;
+                        $hasArrived = is_string($newarrive) && strtotime($newarrive) !== false;
+                        $alertLimit = is_numeric($statalert) ? (int) $statalert : 0;
+                        if (\OpenEMR\Appointment\FlowBoard\StatusTimeAlert::isOverLimit($yestime == '1' && $hasArrived, $hasStartTime, $timecheck, $alertLimit)) { // Determine if the time in status limit has been reached.
+                            echo "<td class='detail text-center js-blink-infinite small' nowrap>  "; // and if so alert
                         } else {
-                            echo "<td class='detail text-center' nowrap> "; // and if not do not blink
+                            echo "<td class='detail text-center' nowrap> "; // and if not do not alert
                         }
                         if (($yestime == '1') && ($timecheck >= 1) && (strtotime((string) $newarrive) != '')) {
                             echo text($timecheck . ' ' . ($timecheck >= 2 ? xl('minutes') : xl('minute')));
@@ -893,17 +896,6 @@ function myLocalJS(SessionInterface $session): void
                 }, parsetime);
             <?php } ?>
 
-            $('.js-blink-infinite').each(function () {
-                // set up blinking text
-                var elem = $(this);
-                setInterval(function () {
-                    if (elem.css('visibility') === 'hidden') {
-                        elem.css('visibility', 'visible');
-                    } else {
-                        elem.css('visibility', 'hidden');
-                    }
-                }, 500);
-            });
             // toggle of the check box status for drug screen completed and ajax call to update the database
             $('body').on('click', '.drug_screen_completed', function () {
                 top.restoreSession();
