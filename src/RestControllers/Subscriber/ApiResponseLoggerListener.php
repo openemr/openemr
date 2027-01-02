@@ -129,6 +129,10 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
                 'request_body' => $logRequestBody,
                 'response' => $logResponse
             ];
+            $apiWriteAuditId = $request->attributes->get('apiWriteAuditId');
+            if (is_int($apiWriteAuditId) && $apiWriteAuditId > 0) {
+                $api['api_write_audit_id'] = $apiWriteAuditId;
+            }
             if ($patientId === 0) {
                 $patientId = null; // entries in log table are blank for no patient_id, whereas in api_log are 0, which is why above $api value uses 0 when empty
             }

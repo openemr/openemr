@@ -1,6 +1,30 @@
 <schemaMeta xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="schemameta.xsd" >
     <tables>
 
+        <table name="api_log" comments="API request and response audit log entries">
+            <column name="api_write_audit_id" comments="API write audit record associated with this request, when present">
+                <foreignKey table="api_write_audit" column="id" />
+            </column>
+        </table>
+        <table name="api_write_audit" comments="Immutable audit records for successful OAuth2 FHIR resource writes">
+            <column name="id" comments="Unique identifier for the audit record"/>
+            <column name="created_time" comments="Time when the successful FHIR write was recorded"/>
+            <column name="client_id" comments="OAuth2 client identifier that performed the write"/>
+            <column name="user_id" comments="OpenEMR user id associated with the request, when available">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="patient_id" comments="OpenEMR patient id affected by the write, when known">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="resource_type" comments="FHIR resource type written"/>
+            <column name="resource_uuid" comments="UUID of the FHIR resource written"/>
+            <column name="action" comments="Successful write operation recorded"/>
+            <column name="scope" comments="OAuth2 scope authorizing the write"/>
+            <column name="token_id" comments="Identifier of the access token authorizing the write"/>
+            <column name="before_snapshot" comments="Persisted resource before an update when Full Logging is enabled"/>
+            <column name="after_snapshot" comments="Persisted resource after a write when Full Logging is enabled"/>
+        </table>
+
         <table name="patient_data" comments="Main patient record that contains patient demographic information">
             <column name="id" comments="Surrogate id of the record used as the primary incrementing key"/>
             <column name="uuid" comments="UUID of the record"/>

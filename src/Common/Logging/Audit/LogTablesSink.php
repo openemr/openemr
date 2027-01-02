@@ -82,6 +82,7 @@ readonly class LogTablesSink implements SinkInterface
                 'request_body' => $api['request_body'],
                 'response' => $api['response'],
                 'created_time' => $event->current_datetime,
+                'api_write_audit_id' => $api['api_write_audit_id'] ?? null,
             ];
             $checksumGenerateApi = hash('sha3-512', implode('', array_values($apiLogData)));
         }

@@ -26,6 +26,7 @@ namespace OpenEMR\Common\Logging\Audit;
  *   request_url: string,
  *   request_body: string,
  *   response: string,
+ *   api_write_audit_id?: int|null,
  * }
  */
 readonly class Event
