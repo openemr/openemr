@@ -16,11 +16,11 @@ namespace OpenEMR\Services\Cda;
 
 use Application\Model\ApplicationTable;
 use Carecoordination\Model\CarecoordinationTable;
-use Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\ClinicalNotesFormIds;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\FormService;

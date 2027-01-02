@@ -24,6 +24,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;

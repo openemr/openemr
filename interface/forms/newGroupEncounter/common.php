@@ -25,6 +25,8 @@ use OpenEMR\Billing\POSRef;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -34,7 +36,8 @@ $facilityService = new FacilityService();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if ($viewmode) {
-    $id = $_REQUEST['id'] ?? '';
+    // view.php checked the query's id, so read that one and not a posted one.
+    $id = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
     $result = sqlQuery("SELECT * FROM form_groups_encounter WHERE id = ?", [$id]);
     $encounter = $result['encounter'];
     if ($result['sensitivity'] && !AclMain::aclCheckCore('sensitivities', $result['sensitivity'])) {

@@ -18,7 +18,7 @@
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,10 +27,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Modules\FaxSMS;
 
 use Composer\Autoload\ClassLoader;
-use Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\EtherFaxActions;
@@ -46,8 +46,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 use ReflectionProperty;
+use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\Http\MultipartBuilder;
 use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
@@ -371,6 +373,48 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
     }
 
     /**
+     * A fax RingCentral rejects shows its message as plain HTML-escaped text:
+     * the dialog inserts the response as HTML, so a JSON-escaped message
+     * would show quotes and \uXXXX sequences for translated text.
+     */
+    public function testRingCentralRejectionShowsTheMessageAsText(): void
+    {
+        $vendor = $this->getMockBuilder(RCFaxClient::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['authenticate', 'readAuthorizedFaxDocument'])
+            ->getMock();
+        $vendor->method('authenticate')->willReturn(1);
+        $vendor->method('readAuthorizedFaxDocument')
+            ->willReturn(['content' => self::CONTENT, 'name' => 'letter.pdf']);
+
+        $builder = $this->createStub(MultipartBuilder::class);
+        $builder->method('setBody')->willReturnSelf();
+        $builder->method('add')->willReturnSelf();
+        $builder->method('request')->willReturn($this->createStub(RequestInterface::class));
+        $sdk = $this->createStub(RingCentralSdk::class);
+        $sdk->method('createMultipartBuilder')->willReturn($builder);
+        $platform = $this->createStub(Platform::class);
+        $platform->method('sendRequest')
+            ->willThrowException(new ApiException(null, new \RuntimeException('rejected', 500)));
+        $this->initialize($vendor, RCFaxClient::class, 'rcsdk', $sdk);
+        $this->initialize($vendor, RCFaxClient::class, 'platform', $platform);
+        $this->initialize($vendor, RCFaxClient::class, 'crypto', ServiceContainer::getCrypto());
+        $this->initialize($vendor, RCFaxClient::class, 'uploadStaging', FaxUploadStaging::create());
+        $this->initialize($vendor, RCFaxClient::class, 'logger', new NullLogger());
+        $this->setRequest($vendor, [
+            'isDocuments' => '1',
+            'docid' => '84259',
+            'phone' => '5551234567',
+            'email' => '',
+        ]);
+
+        $this->assertSame(
+            'Error: The fax service reported an error, so the fax may not have been sent. Check the fax service before sending it again. See the system log for details.',
+            $vendor->sendFax()
+        );
+    }
+
+    /**
      * The email copy of a document send carries the authorized document's
      * bytes, never the request's `file` value, which skipped the send/ path
      * check and could name any readable server file.
@@ -390,6 +434,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
             ->willReturn(null);
         $this->initialize($vendor, RCFaxClient::class, 'crypto', ServiceContainer::getCrypto());
         $this->initialize($vendor, RCFaxClient::class, 'uploadStaging', FaxUploadStaging::create());
+        $this->initialize($vendor, RCFaxClient::class, 'logger', new NullLogger());
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '84259',
@@ -404,8 +449,12 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         $globals->set('SMTP_HOST', 'smtp.example.test');
         try {
             // The fax request itself fails (no RingCentral platform); the email
-            // copy is handed over before that.
-            $this->assertStringStartsWith('Error:', (string) $vendor->sendFax());
+            // copy is handed over before that, and the error warns of it, so a
+            // retry doesn't email a second copy.
+            $this->assertSame(
+                'Error: The fax may not have been sent. Check the fax service before sending it again. See the system log for details.<br />An email copy may already have been sent. Leave the email address empty when you start the fax again.',
+                $vendor->sendFax()
+            );
         } finally {
             $globals->set('SMTP_HOST', $smtpHost);
         }

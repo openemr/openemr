@@ -40,10 +40,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Patient;
 
-use Document;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\AppointmentService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;

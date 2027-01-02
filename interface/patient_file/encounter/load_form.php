@@ -76,8 +76,8 @@ if ($formId === null) {
 $formDir = $requestQuery->getString('formname');
 
 if ($formId > 0) {
-    $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if ($formOwner === null || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $sessionPid)) {
+    $formOwner = EncounterFormAccess::fetchOpenFormOwner($formId, $formDir, $sessionPid);
+    if ($formOwner === null) {
         AccessDeniedHelper::deny(
             sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
             'security-access',

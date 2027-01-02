@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Services\ProcedureOrder;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\ProcedureOrder\RequisitionException;
 use OpenEMR\Tests\Fixtures\ProcedureOrderFixtureManager;
 use OpenEMR\Tests\Fixtures\ProcedureProviderFixtureManager;
@@ -50,7 +51,7 @@ final class RequisitionFormIntegrationTest extends TestCase
         $globals = OEGlobalsBag::getInstance();
         $this->previousConfig = $globals->get('oer_config');
         $this->previousStorageMethod = $globals->get('document_storage_method');
-        $globals->set('document_storage_method', \Document::STORAGE_METHOD_FILESYSTEM);
+        $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
         $this->previousRequest = $_REQUEST;
         $_REQUEST['debug'] = '';
         $this->orderFixtures = new ProcedureOrderFixtureManager(null, null, new ProcedureProviderFixtureManager());

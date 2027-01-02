@@ -33,6 +33,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Documents\DocumentSelectInput;
 use OpenEMR\Services\DocumentService;
 use OpenEMR\Services\PatientService;
@@ -103,7 +104,7 @@ if (!empty($searchparm)) {
 // brute force this. Note this does O(2n) mysql queries for each document record
 $result = [];
 foreach ($searchResult as $docResult) {
-    $document = new \Document($docResult['id']);
+    $document = new Document($docResult['id']);
     if ($document->can_access()) {
         $result[] = $docResult;
     }

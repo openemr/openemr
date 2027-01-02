@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Events\PatientDocuments;
 
-use Document;
+use OpenEMR\Documents\Document;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class PatientRetrieveOffsiteDocument extends Event

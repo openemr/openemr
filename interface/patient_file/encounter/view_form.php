@@ -84,11 +84,8 @@ if ($billingLink !== null) {
 }
 
 if ($formId > 0) {
-    $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if (
-        $formOwner === null
-        || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $accessPid, $formOwner['encounter'], $accessEncounter)
-    ) {
+    $formOwner = EncounterFormAccess::fetchOpenFormOwner($formId, $formDir, $accessPid, $accessEncounter);
+    if ($formOwner === null || ($accessEncounter !== null && $formOwner['encounter'] !== $accessEncounter)) {
         AccessDeniedHelper::deny(
             sprintf('Form %d/%s not accessible by pid %d', $formId, $formDir, $accessPid),
             'security-access',

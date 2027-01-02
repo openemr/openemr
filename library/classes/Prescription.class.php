@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Rx;
+
 // Below list of terms are deprecated, but we keep this list
 //   to keep track of the official openemr drugs terms and
 //   corresponding ID's for reference. Official is referring
@@ -84,6 +86,7 @@
 
 
 
+use OpenEMR\Billing\Provider;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
@@ -1258,3 +1261,6 @@ class Prescription extends ORDataObject
         return is_numeric($count) ? (int) $count : 0;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Prescription::class, 'Prescription');

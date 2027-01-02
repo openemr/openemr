@@ -21,6 +21,7 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\FHIR\Document\BaseDocumentDownloader;
 use OpenEMR\Services\FHIR\Document\IDocumentDownloader;
 use OpenEMR\Services\PatientService;
@@ -156,13 +157,13 @@ class FhirDocumentRestController
         $this->mimeTypeHandlers[$mimeType] = $handler;
     }
 
-    private function findDocumentForDocumentId(string $documentId): ?\Document
+    private function findDocumentForDocumentId(string $documentId): ?Document
     {
         if (ValidationUtils::isValidUuid($documentId)) {
-            $document = \Document::getDocumentForUuid($documentId);
+            $document = Document::getDocumentForUuid($documentId);
         } else {
             // use our integer values
-            $document = new \Document($documentId);
+            $document = new Document($documentId);
         }
         return $document;
     }

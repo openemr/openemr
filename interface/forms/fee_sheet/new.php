@@ -45,6 +45,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\AppointmentStatusService;
+use Symfony\Component\HttpFoundation\Response;
 
 // acl check
 if (!AclMain::aclCheckForm('fee_sheet')) { ?>
@@ -652,7 +653,7 @@ if (!$alertmsg && $saveFeeSheet) {
             if ($tmp_form_id) {
                 // Contraceptive method does not match existing contraception data for this visit,
                 // or there is no such data.  Open a new or existing Contraception Summary form.
-                $contraParams = ['formname' => 'LBFcontra', 'id' => $tmp_form_id < 0 ? 0 : $tmp_form_id];
+                $contraParams = ['formname' => 'LBFcontra', 'id' => max(0, $tmp_form_id)];
                 if (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges'])) {
                     $contraParams['from_save_and_checkout'] = 1;
                 }
@@ -727,7 +728,10 @@ $billresult = BillingUtilities::getBillingByEncounter($fs->pid, $fs->encounter, 
 ?>
 <html>
 <head>
-<?php Header::setupHeader(['common', 'knockout', 'jquery-ui', 'jquery-ui-base']);?>
+<?php
+Header::setupHeader(['common', 'knockout', 'jquery-ui', 'jquery-ui-base']);
+(new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
+?>
 <script>
 var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
 var diags = new Array();
@@ -953,7 +957,7 @@ function newEvt() {
  if (f.ProviderID && f.ProviderID.value) {
   url += '&userid=' + parseInt(f.ProviderID.value);
  }
- dlgopen(url, '_blank', 600, 300);
+ dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 600, newAppointmentDialog ? 553 : 300);
  return false;
 }
 

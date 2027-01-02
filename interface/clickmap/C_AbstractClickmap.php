@@ -5,7 +5,9 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) Medical Information Integration, LLC <info@mi-squared.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,7 +16,12 @@
  * to lock the path to this script (so if called from different scripts) use the dirname(FILE) variable
 */
 
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 
@@ -42,6 +49,7 @@ abstract class AbstractClickmapController extends Controller
         $this->assign("DONT_SAVE_LINK", OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl");
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->getWebRoot());
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
+        $this->assign('CSRF_TOKEN_FORM', CsrfUtils::collectCsrfToken(session: SessionWrapperFactory::getInstance()->getActiveSession()));
     }
 
     /**
@@ -88,7 +96,8 @@ abstract class AbstractClickmapController extends Controller
         $model->optionsLabel = isset($optionsLabel) ? "'" . $optionsLabel . "'" : "null";
 
         $data = $model->get_data();
-        $model->data = $data != "" ? "'" . $data . "'" : "null";
+        // The template prints this into its script as is.
+        $model->data = is_string($data) && $data !== '' ? js_escape($data) : 'null';
         $model->hideNav = "false";
     }
 
@@ -139,24 +148,34 @@ abstract class AbstractClickmapController extends Controller
      */
     public function default_action_process()
     {
-        if ($_POST['process'] != "true") {
+        $request = CurrentRequest::get()->request;
+        if (InputString::of($request, 'process') !== 'true') {
             return;
         }
 
-        $model = $this->createModel($_POST['id']);
-        parent::populate_object($model);
+        $formDir = $this->createModel()->getCode();
+        // An empty or missing id adds a form.
+        $formId = EncounterFormAccess::requireRequestId($request, 'id', $formDir);
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formId, $formDir);
+
+        $model = $formId > 0 ? $this->createModel((string) $formId) : $this->createModel();
+        // populate_object() takes a reference, which would lose the model's type.
+        $populated = $model;
+        parent::populate_object($populated);
+        EncounterFormAccess::requireUnchangedFormId($model->get_id(), $formId, $formDir);
+        EncounterFormAccess::applySessionPidToForm($model);
         $model->persist();
         if (OEGlobalsBag::getInstance()->get('encounter') == "") {
             OEGlobalsBag::getInstance()->set('encounter', date("Ymd"));
         }
 
-        if (empty($_POST['id'])) {
+        if ($formId === 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 $model->getTitle(),
                 $model->id,
-                $model->getCode(),
+                $formDir,
                 OEGlobalsBag::getInstance()->get('pid'),
                 $session->get('userauthorized')
             );

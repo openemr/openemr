@@ -19,6 +19,7 @@ require_once($srcdir . "/options.inc.php");
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
+use OpenEMR\Documents\Document;
 
 // form parameter docid can be passed to restrict the display to a document.
 $docid = empty($_REQUEST['docid']) ? 0 : intval($_REQUEST['docid']);

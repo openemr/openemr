@@ -376,7 +376,7 @@ class AclMain
     // Permissions check for a specified encounter form type.
     // Note $return_value may be an array of return values.
     //
-    public static function aclCheckForm($formdir, $user = '', $return_value = '')
+    public static function aclCheckForm($formdir, $user = '', $return_value = ''): bool
     {
         $tmp = getRegistryEntryByDirectory($formdir, 'aco_spec');
         return self::aclCheckAcoSpec($tmp['aco_spec'], $user, $return_value);

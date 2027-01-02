@@ -21,6 +21,8 @@ use OpenEMR\Services\FormService;
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
  *
+ * @deprecated since 8.7.0; use GroupAttendanceForm::findId(), which also matches the form to its record.
+ *
  * @return array|null
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
@@ -178,6 +180,8 @@ function getAttendanceStatus($status)
 /**
  * Returns the number after the greatest id number in the table
  *
+ * @deprecated since 8.7.0; two requests at once get the same number. Let the database assign the id.
+ *
  * @return int
  */
 function largest_id_plus_one($table)
@@ -189,6 +193,8 @@ function largest_id_plus_one($table)
 
 /**
  * Returns greatest id number in the table
+ *
+ * @deprecated since 8.7.0; only largest_id_plus_one() uses it.
  *
  * @return mixed
  */

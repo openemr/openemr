@@ -6,13 +6,12 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
-use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -20,10 +19,12 @@ use OpenEMR\Common\Utils\FileUtils;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
+use OpenEMR\Modules\FaxSMS\Exception\FaxException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
@@ -465,14 +466,21 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 }
             }
 
+            // The mailer doesn't report whether the email copy went out. Warn
+            // that it may have, so a fax retry doesn't request a second one.
+            $emailCopyNote = ($hasEmail && $smtpEnabled && !$error)
+                ? '<br />' . xlt('An email copy may already have been sent. Leave the email address empty when you start the fax again.')
+                : '';
+
             // Request to send the fax
             try {
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
-                // debug error log
-                error_log($phone . ' ' . $fileName . ' ' . $comments . ' ' . $name);
                 return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
+            } catch (FaxException $e) {
+                return 'Error: ' . text($e->getMessage()) . $emailCopyNote;
             } catch (\Throwable $e) {
-                return 'Error: ' . text(js_escape($e->getMessage()));
+                $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
+                return 'Error: ' . xlt('The fax may not have been sent. Check the fax service before sending it again. See the system log for details.') . $emailCopyNote;
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
@@ -497,7 +505,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @throws Exception
+     * @throws FaxException with a message that is safe to show the user; the
+     *         provider's error is logged and kept as the previous exception
      */
     private function sendFaxRequest(string $phone, string $content, $fileName = '', string $comments = 'No Comment', string $name = ''): void
     {
@@ -538,26 +547,36 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 ->request('/account/~/extension/~/fax');
             $this->platform->sendRequest($request);
         } catch (ApiException $e) {
-            throw new Exception($this->handleApiException($e));
+            throw new FaxException($this->handleApiException($e), previous: $e);
         }
     }
 
+    /**
+     * Log a failed fax request and renew the session when it has expired.
+     *
+     * The provider's error stays in the log; the returned message is safe
+     * to show the user.
+     */
     private function handleApiException(ApiException $e): string
     {
-        $error = $e->apiResponse ? $e->apiResponse->text() : $e->getMessage();
+        $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
+        $error = $e->getMessage();
 
-        if (stripos((string)$error, 'invalid_grant') !== false) {
+        if (stripos($error, 'invalid_grant') !== false) {
             try {
                 $this->platform->login(['jwt' => $this->credentials['jwt']]);
                 if ($this->platform->loggedIn()) {
                     $this->cacheAuthData($this->platform);
-                    return 'Fax Successfully Sent';
+                    // The send already removed the staged upload, so the
+                    // open dialog can't resend it: the user starts over.
+                    return xl('The fax service session expired and was renewed, but the fax was not sent. Close this window and start the fax again.');
                 }
-            } catch (\Throwable $ex) {
-                return "Re-authentication Error: " . text($ex->getMessage());
+            } catch (ApiException | \UnexpectedValueException $ex) {
+                $this->logger->error('RingCentral re-authentication failed', ['exception' => $ex]);
+                return xl('The fax service session expired and could not be renewed. Check the fax service credentials.');
             }
         }
-        return "API Error: " . text($e->getMessage()) . " - " . text($e->getCode()) . "\n" . text(json_encode($e->apiResponse ? $e->apiResponse->json() : [], JSON_PRETTY_PRINT));
+        return xl('The fax service reported an error, so the fax may not have been sent. Check the fax service before sending it again. See the system log for details.');
     }
 
     public function getExtensionFromContentType(string $contentType): string

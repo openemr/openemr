@@ -19,11 +19,12 @@ require_once("functions.php");
 require_once(__DIR__ . "/../../../library/group.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\GroupAttendanceForm;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
-use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -31,9 +32,10 @@ use OpenEMR\Core\OEGlobalsBag;
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $encounter = EncounterSessionUtil::getEncounter();
-$therapy_group = (PatientSessionUtil::getPid() === 0)
-    ? (SessionWrapperFactory::getInstance()->getActiveSession()->get('therapy_group') ?? 0)
-    : 0;
+$therapy_group = EncounterFormAccess::requireOpenGroup('group_attendance');
+$form_id = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'group_attendance');
+$form_owner = EncounterFormAccess::fetchOpenFormOwner($form_id, 'group_attendance', 0, $encounter);
+GroupAttendanceForm::requireOwnRecord($form_id, $therapy_group, $form_owner['encounter'] ?? 0);
 
 // Check acl
 $can_view = AclMain::aclCheckCore("groups", "gadd", false, 'view');
@@ -48,11 +50,8 @@ $statuses_in_meeting = getGroupAttendanceStatuses();
 $returnurl = 'encounter_top.php';
 
 // If editing form, get participants from therapy_groups_participant_attendance table. Otherwise get from therapy_groups_participants table.
-if (CurrentRequest::get()->query->has('id')) {// clicked edit form
-    $form_id = InputString::of(CurrentRequest::get()->query, 'id');
-} else {// In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
-    $result = get_form_id_of_existing_attendance_form($encounter, $therapy_group);
-    $form_id = $result['form_id'];
+if ($form_id === 0) {// In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
+    $form_id = GroupAttendanceForm::findId($therapy_group, $encounter) ?? 0;
 }
 
 
@@ -61,6 +60,7 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
 } else {// new form
     $participants = getParticipants($therapy_group, true);
 }
+$save_query = QueryString::build($form_id > 0 ? ['mode' => 'update', 'id' => $form_id] : ['mode' => 'new']);
 
 ?>
 <html>
@@ -73,11 +73,8 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
 
 <body class="body_top">
 <div class="container-fluid">
-<?php if ($form_id) { ?>
-<form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo attr($rootdir . '/forms/group_attendance/save.php?' . QueryString::buildUntyped(['mode' => 'update', 'id' => $form_id]));?>" name="my_form">
-<?php } else { ?>
-<form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo $rootdir;?>/forms/group_attendance/save.php?mode=new" name="my_form">
-<?php } ?>
+<form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo attr($rootdir . '/forms/group_attendance/save.php?' . $save_query);?>" name="my_form">
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: SessionWrapperFactory::getInstance()->getActiveSession()); ?>" />
     <div id="add_participant">
         <div class="button_wrap">
             <span class='title'><?php echo xlt('Group Attendance Form'); ?></span>

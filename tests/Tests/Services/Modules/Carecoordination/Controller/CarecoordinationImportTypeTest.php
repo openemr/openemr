@@ -16,7 +16,6 @@ namespace OpenEMR\Tests\Services\Modules\CareCoordination\Controller;
 
 use Carecoordination\Controller\CarecoordinationController;
 use Carecoordination\Model\CarecoordinationTable;
-use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
 use Documents\Plugin\Documents;
@@ -27,6 +26,7 @@ use Laminas\Stdlib\Parameters;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 use PHPUnit\Framework\Attributes\DataProvider;

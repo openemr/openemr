@@ -10,8 +10,10 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -90,7 +92,7 @@ class SMARTSessionTokenContextBuilder
             $context['smart_style_url'] = $this->getSmartStyleURL();
         } catch (\JsonException | \InvalidArgumentException $ex) {
             $this->logger()->error("SMARTSessionTokenContextBuilder->getEHRLaunchContext() Failed to decode launch context parameter", ['exception' => $ex]);
-            throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context');
+            throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context', previous: $ex);
         }
         $this->logger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() ehr launch context is ", $context);
         return $context;

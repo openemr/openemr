@@ -19,6 +19,7 @@
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,7 +37,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
 ?>
 <?php $edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');?>
-<?php $edit_encounter = AclMain::aclCheckCore("groups", "glog", false, 'write');?>
+<?php $edit_encounter = AclMain::aclCheckCore("groups", "glog", false, 'write') && FormAclGuard::mayAdd('newGroupEncounter');?>
 <?php $view = AclMain::aclCheckCore("groups", "gadd", false, 'view');?>
 
 <?php require 'header.php'; ?>

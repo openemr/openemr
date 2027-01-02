@@ -31,6 +31,7 @@ use OpenEMR\Common\ORDataObject\ContactAddress;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Document;
 use OpenEMR\Services\AddressBookOrganizationService;
 use OpenEMR\Services\CareTeamService;
 use OpenEMR\Services\Cda\CdaVitalsExportQuery;
@@ -3624,7 +3625,7 @@ class EncounterccdadispatchTable
     public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0, ?int $chosenReferralId = null): GeneratedCcdaResult
     {
         $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$content);
-        $document = new \Document();
+        $document = new Document();
         $document_type ??= '';
 
         // we need to populate the category id based upon the document_type
