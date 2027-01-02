@@ -387,11 +387,14 @@ class AclMain
     //
     public static function aclCheckIssue($type, $user = '', $return_value = ''): bool
     {
-        $issueTypes = IssueTypeRegistry::issueTypes();
-        if (empty($issueTypes[$type][5])) {
+        if (!is_string($type) || $type === '') {
             return true;
         }
-        return self::aclCheckAcoSpec($issueTypes[$type][5], $user, $return_value);
+        $acoSpec = IssueTypeRegistry::acoSpecForType($type);
+        if ($acoSpec === null) {
+            return true;
+        }
+        return self::aclCheckAcoSpec($acoSpec, $user, $return_value);
     }
 
     // Fetches aco for given postcalendar category
