@@ -67,6 +67,8 @@ $cryptoGen = new CryptoGen();
 $form_pid = $_POST['form_pid'] ?? ($_GET['patient'] ?? $pid);
 $payment_id = 0;
 $session_id = 0;
+$paymentRequest = CurrentRequest::get()->request;
+$paymentType = $paymentRequest->getString('radio_type_of_payment');
 
 ?>
 <!DOCTYPE html>
@@ -115,21 +117,31 @@ if (!empty($_POST['form_save'])) {
     }
 
     $prepaymentAmount = null;
-    if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] == 'pre_payment') {
-        $prepaymentAmount = ValidationUtils::parsePositiveAmount($_REQUEST['form_prepayment'] ?? null);
+    if ($alertmsg === '' && $paymentType === 'pre_payment') {
+        $prepaymentAmount = ValidationUtils::parsePositiveAmount($paymentRequest->get('form_prepayment'));
         if ($prepaymentAmount === null) {
             $alertmsg = xl('Payment amount must be a positive number.');
         }
     }
 
-    if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
-        if (!empty($_POST['form_upay']) && is_array($_POST['form_upay'])) {
-            foreach ($_POST['form_upay'] as $payment) {
-                if (ValidationUtils::parsePositiveAmount($payment) === null) {
-                    $alertmsg = xl('Payment amount must be a positive number.');
-                    break;
-                }
+    /** @var array<int|string, float> $paymentAmounts */
+    $paymentAmounts = [];
+    if ($alertmsg === '' && $paymentType !== 'pre_payment') {
+        $hasPositivePayment = false;
+        foreach ($paymentRequest->all('form_upay') as $encounterId => $payment) {
+            if ($payment === null || (is_string($payment) && trim($payment) === '')) {
+                continue;
             }
+            $amount = ValidationUtils::parsePositiveAmount($payment);
+            if ($amount === null) {
+                $alertmsg = xl('Payment amount must be a positive number.');
+                break;
+            }
+            $paymentAmounts[$encounterId] = $amount;
+            $hasPositivePayment = true;
+        }
+        if ($alertmsg === '' && !$hasPositivePayment) {
+            $alertmsg = xl('Payment amount must be a positive number.');
         }
     }
 
@@ -162,32 +174,32 @@ if (!empty($_POST['form_save'])) {
         );
     }
 
-    if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] == 'pre_payment') {
-            $payment_id = sqlInsert(
-                "insert into ar_session set " .
-                "payer_id = ?" .
-                ", patient_id = ?" .
-                ", user_id = ?" .
-                ", closed = ?" .
-                ", reference = ?" .
-                ", check_date =  now() , deposit_date = now() " .
-                ",  pay_total = ?" .
-                ", payment_type = 'patient'" .
-                ", description = ?" .
-                ", adjustment_code = 'pre_payment'" .
-                ", post_to_date = now() " .
-                ", payment_method = ?",
-                [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepaymentAmount, $NameNew, $form_method]
-            );
+    if ($alertmsg === '' && $paymentType === 'pre_payment') {
+        if ($prepaymentAmount === null) {
+            throw new \LogicException('Validated prepayment amount is missing.');
+        }
+        $payment_id = sqlInsert(
+            "insert into ar_session set " .
+            "payer_id = ?" .
+            ", patient_id = ?" .
+            ", user_id = ?" .
+            ", closed = ?" .
+            ", reference = ?" .
+            ", check_date =  now() , deposit_date = now() " .
+            ",  pay_total = ?" .
+            ", payment_type = 'patient'" .
+            ", description = ?" .
+            ", adjustment_code = 'pre_payment'" .
+            ", post_to_date = now() " .
+            ", payment_method = ?",
+            [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepaymentAmount, $NameNew, $form_method]
+        );
 
-         frontPayment($form_pid, 0, $form_method, $form_source, $prepaymentAmount, 0, $timestamp);// insertion to 'payments' table.
+        frontPayment($form_pid, 0, $form_method, $form_source, $prepaymentAmount, 0, $timestamp);// insertion to 'payments' table.
     }
 
-    if ($alertmsg === '' && $_POST['form_upay'] && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
-        foreach ($_POST['form_upay'] as $enc => $payment) {
-            $payment = ValidationUtils::parsePositiveAmount($payment);
-            if ($payment !== null) {
-                $amount = $payment;
+    if ($alertmsg === '' && $paymentAmounts !== [] && $paymentType !== 'pre_payment') {
+        foreach ($paymentAmounts as $enc => $amount) {
                  $zero_enc = $enc;
                 if (!$enc) {
                     $enc = calendar_arrived($form_pid);
@@ -211,7 +223,7 @@ if (!empty($_POST['form_save'])) {
                 }
 
                 //----------------------------------------------------------------------------------------------------
-                if ($_REQUEST['radio_type_of_payment'] == 'copay') {// copay saving to ar_session and ar_activity tables
+                if ($paymentType === 'copay') {// copay saving to ar_session and ar_activity tables
                     $session_id = sqlInsert(
                         "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                         " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
@@ -236,8 +248,8 @@ if (!empty($_POST['form_save'])) {
                     frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);// insertion to 'payments' table.
                 }
 
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
-                    if ($_REQUEST['radio_type_of_payment'] == 'cash') {
+                if ($paymentType === 'invoice_balance' || $paymentType === 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                    if ($paymentType === 'cash') {
                         sqlStatement(
                             "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
                             [4, $enc, $form_pid]
@@ -355,9 +367,8 @@ if (!empty($_POST['form_save'])) {
 
                     //--------------------------------------------------------------------------------------------------------------------
                 }// invoice_balance
-            }// if ($amount = 0 + $payment)
         }// foreach
-    }// if ($_POST['form_upay'])
+    }// payment amounts
 }// if ($_POST['form_save'])
 
 if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receipt']))) {
@@ -391,10 +402,10 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
     "pid = ? AND dtime = ?", [$form_pid, $timestamp]);
 
     // Create key for deleting, just in case.
-    $ref_id = ($_REQUEST['radio_type_of_payment'] == 'copay') ? $session_id : $payment_id;
+    $ref_id = ($paymentType === 'copay') ? $session_id : $payment_id;
     $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', $timestamp) . '.' . $ref_id;
 
-    if ($_REQUEST['radio_type_of_payment'] != 'pre_payment') {
+    if ($paymentType !== 'pre_payment') {
         // get facility from encounter
         $tmprow = sqlQuery("SELECT `facility_id` FROM `form_encounter` WHERE `encounter` = ?", [$payrow['encounter']]);
         $frow = $facilityService->getById($tmprow['facility_id']);

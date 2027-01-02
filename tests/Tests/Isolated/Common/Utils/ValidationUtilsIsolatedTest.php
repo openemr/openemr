@@ -362,6 +362,7 @@ final class ValidationUtilsIsolatedTest extends TestCase
             'scientific notation' => ['1e3', 1000.0],
             'smallest positive cent' => ['0.01', 0.01],
             'leading whitespace' => [' 42.5', 42.5],
+            'rounded to cents before acceptance' => ['42.345', 42.35],
         ];
     }
 
@@ -385,6 +386,7 @@ final class ValidationUtilsIsolatedTest extends TestCase
             'zero float' => [0.0],
             'zero string' => ['0'],
             'zero with decimals' => ['0.00'],
+            'positive amount below half a cent' => ['0.001'],
             'negative float' => [-10.5],
             'negative string' => ['-0.01'],
             // Tampered or mistyped request input.

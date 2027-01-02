@@ -100,11 +100,16 @@ class ValidationUtils
     public static function parsePositiveAmount(mixed $value): ?float
     {
         $amount = self::validateFloat($value);
-        if ($amount === false || $amount <= 0) {
+        if ($amount === false) {
             return null;
         }
 
-        return $amount;
+        $roundedAmount = round($amount, 2);
+        if ($roundedAmount <= 0) {
+            return null;
+        }
+
+        return $roundedAmount;
     }
 
     /**

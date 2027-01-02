@@ -62,7 +62,6 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -599,11 +598,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     if (!empty($_POST['form_save'])) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-        $checkoutPaymentAmount = ValidationUtils::parsePositiveAmount($_POST['form_amount'] ?? null);
-        if ($checkoutPaymentAmount === null) {
-            die(xlt('Payment amount must be a positive number.'));
-        }
-
       // On a save, do the following:
       // Flag drug_sales and billing items as billed.
       // Post the corresponding invoice with its payment(s) to sql-ledger
@@ -643,7 +637,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
           "pid = ? AND encounter = ? AND " .
           "code_type = 'TAX'", [$form_pid,$form_encounter]);
 
-        $form_amount = $checkoutPaymentAmount;
+        $form_amount = $_POST['form_amount'];
         $lines = $_POST['line'];
 
         for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
@@ -725,7 +719,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 
       // Post payment.
         if ($_POST['form_amount']) {
-            $amount = sprintf('%01.2f', $checkoutPaymentAmount);
+            $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
             // Fetching the existing code and modifier
