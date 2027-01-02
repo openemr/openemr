@@ -494,3 +494,31 @@
     }
   }
 }
+
+// A status past its time limit (patient_tracker.php adds .js-blink-infinite to the cell).
+// CSS drives the flashing, so it keeps going after the board reloads #flb_table.
+@keyframes flb-status-alert {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+#flb_table td.js-blink-infinite {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+  animation: flb-status-alert 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flb_table td.js-blink-infinite {
+    animation: none;
+  }
+}
+
+@media print {
+  #flb_table td.js-blink-infinite {
+    animation: none;
+    outline: none;
+    font-weight: bold;
+  }
+}
