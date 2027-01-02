@@ -344,16 +344,16 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("update users set physician_type = ? where id = ? ", [$_POST["physician_type"], $_POST["id"]]);
         }
 
-        if (isset($_POST["main_menu_role"])) {
-              $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role') ?? '';
-              sqlStatement("update `users` set `main_menu_role` = ? where `id` = ? ", [$mainMenuRole, $_POST["id"]]);
+        $roleRequest = CurrentRequest::get()->request;
+        if ($roleRequest->has('main_menu_role') || $roleRequest->has('patient_menu_role')) {
+            $actor = $session->get('authUser');
+            $provider = $session->get('authProvider');
+            (new \OpenEMR\Common\Auth\MenuRoleUpdater())->updateFromRequest(
+                $roleRequest,
+                is_string($actor) ? $actor : '',
+                is_string($provider) ? $provider : '',
+            );
         }
-
-        if (isset($_POST["patient_menu_role"])) {
-            $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role') ?? '';
-            sqlStatement("update `users` set `patient_menu_role` = ? where `id` = ? ", [$patientMenuRole, $_POST["id"]]);
-        }
-
         if (isset($_POST["erxprid"])) {
             sqlStatement("update users set weno_prov_id = ? where id = ? ", [$_POST["erxprid"], $_POST["id"]]);
         }
