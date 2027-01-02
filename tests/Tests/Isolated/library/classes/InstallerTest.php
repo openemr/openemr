@@ -3075,7 +3075,6 @@ final class InstallerTest extends TestCase
     public function testInstallGaclGivesEachGroupOneAclPerReturnValue(): void
     {
         $mockInstaller = $this->createMockInstaller();
-        $this->assertInstanceOf(Installer::class, $mockInstaller);
         $mockGacl = $this->createMock(\OpenEMR\Gacl\GaclApi::class);
 
         $mockInstaller->method('newGaclApi')->willReturn($mockGacl);
