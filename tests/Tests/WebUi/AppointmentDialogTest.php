@@ -25,6 +25,7 @@ use Lcobucci\Clock\SystemClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
@@ -82,6 +83,7 @@ final class AppointmentDialogTest extends TestCase
             $title = 'Fixture visit ' . self::letters();
             $form = $this->dialog($admin, $slot)->filterXPath('//form[@id="theform"]')->form();
             $saved = $admin->post($this->baseUrl . self::DIALOG . '?eid=0', ['form_params' => array_replace($form->getPhpValues(), [
+                'csrf_token_form' => $token,
                 'form_action' => 'save',
                 'form_pid' => $pid,
                 'form_category' => '5',
@@ -105,13 +107,15 @@ final class AppointmentDialogTest extends TestCase
             }
             self::assertSame('Kept by both dialogs', $values['form_comments'] ?? null);
 
-            $this->deleteAppointment($admin, $eid, $values);
+            self::assertSame(403, $this->postDelete($admin, $eid, $values, '')->getStatusCode(), 'a delete without the token is refused');
+            self::assertSame($eid, $this->findAppointment($admin, $date, $pid), 'the refused delete leaves the appointment');
+            self::assertSame(200, $this->postDelete($admin, $eid, $values, $token)->getStatusCode());
             self::assertNull($this->findAppointment($admin, $date, $pid), 'the appointment is deleted');
             $eid = null;
         } finally {
             try {
                 if ($eid !== null && $form !== null) {
-                    $this->deleteAppointment($admin, $eid, $form->getPhpValues());
+                    self::assertSame(200, $this->postDelete($admin, $eid, $form->getPhpValues(), $token)->getStatusCode());
                 }
             } finally {
                 $this->setRedesign($admin, $before);
@@ -122,13 +126,13 @@ final class AppointmentDialogTest extends TestCase
     /**
      * @param array<mixed> $values the dialog's form
      */
-    private function deleteAppointment(Client $admin, string $eid, array $values): void
+    private function postDelete(Client $admin, string $eid, array $values, string $token): ResponseInterface
     {
-        $deleted = $admin->post($this->baseUrl . self::DIALOG . '?eid=' . $eid, ['form_params' => array_replace($values, [
+        return $admin->post($this->baseUrl . self::DIALOG . '?eid=' . $eid, ['form_params' => array_replace($values, [
+            'csrf_token_form' => $token,
             'form_action' => 'delete',
             'recurr_affect' => '',
         ])]);
-        self::assertSame(200, $deleted->getStatusCode());
     }
 
     private function dialog(Client $http, string $query): Crawler

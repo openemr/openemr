@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Api;
 
+use Composer\Pcre\Preg;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
@@ -41,6 +42,7 @@ final class RepeatSeriesSplitSaveTest extends TestCase
 
     private string $baseUrl = '';
     private Client $http;
+    private string $csrfToken = '';
     private ?string $multiSetting = null;
 
     protected function setUp(): void
@@ -57,7 +59,8 @@ final class RepeatSeriesSplitSaveTest extends TestCase
         $login = $this->http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
             'form_params' => ['authUser' => 'admin', 'clearPass' => 'pass', 'languageChoice' => '1', 'new_login_session_management' => '1'],
         ]);
-        self::assertStringContainsString('csrf_token_js', (string) $login->getBody(), 'signed in');
+        self::assertSame(1, Preg::match('/csrf_token_js\s*=\s*"([0-9a-f]{40})"/', (string) $login->getBody(), $match), 'signed in');
+        $this->csrfToken = $match[1] ?? '';
     }
 
     protected function tearDown(): void
@@ -226,6 +229,7 @@ final class RepeatSeriesSplitSaveTest extends TestCase
     {
         $response = $this->http->post($this->baseUrl . '/interface/main/calendar/add_edit_event.php?' . QueryString::build(['eid' => $eventId]), [
             'form_params' => [
+                'csrf_token_form' => $this->csrfToken,
                 'form_action' => 'save',
                 'recurr_affect' => $scope,
                 'selected_date' => $date,
