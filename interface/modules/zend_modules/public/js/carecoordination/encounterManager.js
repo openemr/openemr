@@ -108,17 +108,17 @@ $(function () {
 	$(".check_pid").click(function(){
 		pid = $(this).val();
 		if($(this).is(":checked")){
-			$(".check_"+pid).attr("checked",true);
+			$(".check_"+pid).prop("checked",true);
 		}else{
-			$(".check_"+pid).attr("checked",false);
+			$(".check_"+pid).prop("checked",false);
 		}
 
 		pid_check_len = $(".check_pid").length;
 		pid_check_checked_len = $(".check_pid:checked").length;
 		if(pid_check_checked_len == pid_check_len){
-			$("#form_select_all").attr("checked",true);
+			$("#form_select_all").prop("checked",true);
 		}else{
-			$("#form_select_all").attr("checked",false);
+			$("#form_select_all").prop("checked",false);
 		}
 	});
 
@@ -141,11 +141,11 @@ $(function () {
 
 	$("#form_select_all").click(function(){
 		if($(this).is(":checked")){
-			$(".check_pid") .attr("checked",true);
-			$(".check_encounter") .attr("checked",true);
+			$(".check_pid") .prop("checked",true);
+			$(".check_encounter") .prop("checked",true);
 		}else{
-			$(".check_pid") .attr("checked",false);
-			$(".check_encounter") .attr("checked",false);
+			$(".check_pid") .prop("checked",false);
+			$(".check_encounter") .prop("checked",false);
 		}
 	});
 
@@ -159,17 +159,17 @@ $(function () {
 		enc_checked_len = $("."+class_names[1]+":checked").length;
 
 		if(enc_len == enc_checked_len) {
-			$(".check_pid_"+pid).attr("checked",true);
+			$(".check_pid_"+pid).prop("checked",true);
 		}else {
-			$(".check_pid_"+pid).attr("checked",false);
+			$(".check_pid_"+pid).prop("checked",false);
 		}
 
 		pid_check_len = $(".check_pid").length;
 		pid_check_checked_len = $(".check_pid:checked").length;
 		if(pid_check_checked_len == pid_check_len){
-			$("#form_select_all").attr("checked",true);
+			$("#form_select_all").prop("checked",true);
 		}else{
-			$("#form_select_all").attr("checked",false);
+			$("#form_select_all").prop("checked",false);
 		}
 	});
 
