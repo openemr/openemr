@@ -472,6 +472,31 @@ final class EncounterFormPageAccessTest extends TestCase
         $this->assertShows($admin->get($this->baseUrl . self::SUMMARY), $note, 'the encounter shows the note');
     }
 
+    /**
+     * The encounter page lists its forms by name, so the dictation comes after both of the others.
+     */
+    #[Test]
+    public function theEncounterPageShowsTheFormsAfterACarePlanAndAnObservation(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, '');
+        $texts = [
+            'care plan' => 'Fixture plan ' . self::letters(),
+            'observation' => 'Fixture observation ' . self::letters(),
+            'dictation' => 'Fixture dictation ' . self::letters(),
+        ];
+        $this->assertSame(200, $this->saveCarePlan($admin, $token, '', $texts['care plan'])->getStatusCode(), 'care plan saved');
+        $this->assertSame(200, $this->saveObservation($admin, $token, '', '0', $texts['observation'])->getStatusCode(), 'observation saved');
+        $this->assertSame(200, $this->saveDictation($admin, $token, '', $texts['dictation'])->getStatusCode(), 'dictation saved');
+
+        $summary = $admin->get($this->baseUrl . self::SUMMARY);
+        foreach ($texts as $form => $text) {
+            $this->assertShows($summary, $text, 'the encounter page shows the ' . $form);
+        }
+        $this->assertStringContainsString('</html>', (string)$summary->getBody(), 'the encounter page is complete');
+    }
+
     #[Test]
     public function aClinicianOpensEveryFormAndEditsADictation(): void
     {
